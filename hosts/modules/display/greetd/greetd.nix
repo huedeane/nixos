@@ -48,12 +48,23 @@ let
   };
 
   # Sway instead of cage, which can only show the greeter on the last connected monitor (the
-  # desktop's DP-2, turned off here so the greeter lands on the main one)
+  # desktop's second one, turned off here so the greeter lands on the main one). That's DP-2
+  # on the dGPU but DP-1 in the iGPU entry.
+  secondOutput = if lib.elem "igpu" config.system.nixos.tags then "DP-1" else "DP-2";
+  # Waits for a screen before opening the greeter: sway aborts mapping a window with none (the
+  # iGPU entry with the KVM still on the VM side), and greetd gives up after a few quick crashes
+  startGreeter = pkgs.writeShellScript "start-greeter" ''
+    until ${pkgs.sway}/bin/swaymsg -r -t get_outputs | ${pkgs.gnugrep}/bin/grep -q '"active": true'; do
+      sleep 1
+    done
+    ${greeter}/bin/ags-greeter
+    ${pkgs.sway}/bin/swaymsg exit
+  '';
   swayConfig = pkgs.writeText "greeter-sway.conf" ''
-    ${lib.optionalString (hostname == "desktop") "output DP-2 disable"}
+    ${lib.optionalString (hostname == "desktop") "output ${secondOutput} disable"}
     default_border none
     seat seat0 xcursor_theme ${cursor.name} 36
-    exec "${greeter}/bin/ags-greeter; ${pkgs.sway}/bin/swaymsg exit"
+    exec ${startGreeter}
   '';
 in
 {
