@@ -5,6 +5,7 @@ import WindowClose from "./features/window-close/window-close"
 import RecordBorder, { handleRecordBorder } from "./features/record-border/record-border"
 import StartupFade, { logout } from "./features/startup-fade/startup-fade"
 import ColumnPeek from "./features/column-peek/column-peek"
+import HotCorner from "./features/hot-corner/hot-corner"
 import PopupDim from "./shared/popup-dim/popup-dim"
 import { lock } from "./features/lock-screen/lock-screen"
 import { toggleLauncher } from "./features/header-bar/launcher/launcher"
@@ -31,5 +32,6 @@ app.start({
     app.get_monitors().map(StartupFade)
     app.get_monitors().map(ColumnPeek)
     app.get_monitors().map(PopupDim)
+    app.get_monitors().map(HotCorner)
   },
 })

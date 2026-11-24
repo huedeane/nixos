@@ -53,7 +53,7 @@ export default function Bar(gdkmonitor: Gdk.Monitor) {
             halign={Gtk.Align.FILL}
           >
             <box $type="start" halign={Gtk.Align.START} spacing={10}>
-              <Application />
+              <Application overview />
               <Workspace gdkmonitor={gdkmonitor} />
               <Media />
             </box>

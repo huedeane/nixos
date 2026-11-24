@@ -1,10 +1,11 @@
-import { createState } from "ags"
+import { createComputed, createState } from "ags"
 import { Astal, Gdk, Gtk } from "ags/gtk4"
 import { execAsync } from "ags/process"
 import GLib from "gi://GLib"
 import app from "ags/gtk4/app"
 import Hyprland from "gi://AstalHyprland"
 import { pointer } from "../../lib/utils"
+import { overviewOpen } from "../../lib/overview"
 import style from "./window-close.scss"
 import { palette } from "../../lib/palette"
 
@@ -99,7 +100,8 @@ export default function WindowClose(gdkmonitor: Gdk.Monitor) {
 
   return (
     <window
-      visible={here((t) => t !== null)}
+      // Hidden in the ScrollOverview, where windows are shrunk into workspace cards
+      visible={createComputed([here, overviewOpen], (h, o) => h !== null && !o)}
       namespace="window-close"
       cssClasses={["window-close"]}
       gdkmonitor={gdkmonitor}

@@ -21,6 +21,15 @@
       flake = false;
     };
 
+    # Hyprland Plugin: niri-like scrolling overview of every workspace
+    hyprland-scroll-overview = {
+      # Compiled against Hyprland, so built from the same input and nixpkgs; new-release is the
+      # branch that tracks Hyprland git
+      url = "github:yayuuu/hyprland-scroll-overview/new-release";
+      inputs.hyprland.follows = "hyprland";
+      inputs.nixpkgs.follows = "hyprland/nixpkgs";
+    };
+
     # Encryption
     sops-nix = {
       url = "github:mic92/sops-nix";

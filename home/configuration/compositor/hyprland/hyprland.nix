@@ -10,6 +10,7 @@
 let
   dirPath = "${config.home.homeDirectory}/.config/nixos/home/configuration/compositor/hyprland";
   hyprlandPkgs = inputs.hyprland.packages.${pkgs.stdenv.hostPlatform.system};
+  scrollOverview = inputs.hyprland-scroll-overview.packages.${pkgs.stdenv.hostPlatform.system}.scrolloverview;
   startupBlankCursor =
     pkgs.runCommand "startup-blank-cursor"
       {
@@ -65,6 +66,28 @@ in
           enable_persistent_workspaces = true,
           enable_wrapping              = false,
           link_monitors                = false,
+        })
+      '';
+    };
+    # Required from hyprland.lua like smw, so it also loads in edit mode (where hyprland.lua is the
+    # repo file rather than the generated one)
+    extraLuaFiles."scrolloverview" = {
+      autoLoad = true;
+      content = ''
+        hl.plugin.load("${scrollOverview}/lib/libscrolloverview.so")
+        hl.config({
+          plugin = {
+            scrolloverview = {
+              gesture_distance = 300,
+              scale            = 0.5,
+              workspace_gap    = 20,
+              layout           = "vertical",
+              wallpaper        = 2,
+              blur             = true,
+              shadow           = { enabled = false },
+              input            = { scrolling_mode = 3 },
+            },
+          },
         })
       '';
     };

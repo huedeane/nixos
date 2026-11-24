@@ -1,5 +1,15 @@
 ---@diagnostic disable: undefined-global
+-- Every bind also works inside the overview's submap, which would otherwise block them
+do
+  local bind = hl.bind
+  hl.bind = function(keys, action, opts)
+    opts = opts or {}
+    if opts.submap_universal == nil then opts.submap_universal = true end
+    return bind(keys, action, opts)
+  end
+end
 require("smw")
+require("scrolloverview")
 require("monitors")
 
 -- https://wiki.hyprland.org/Configuring/
@@ -317,6 +327,9 @@ hl.bind(mainMod .. " + Return", hl.dsp.exec_cmd("ags request launcher"))
 hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("ags request notifications"))
 -- Window Manager
 hl.bind(mainMod .. " + W", hl.dsp.exec_cmd(rofi_window))
+-- Overview: leader + Windows key, either order, on release (another key in between cancels it)
+hl.bind(mainMod .. " + SUPER_L", function() toggle_overview() end, { release = true })
+hl.bind("SUPER + " .. mainMod .. "_L", function() toggle_overview() end, { release = true })
 -- Lock: leader + Windows key + L; hypridle runs the ags lock screen, the same as when idle or
 -- going to sleep
 hl.bind(mainMod .. " + SUPER + L", hl.dsp.exec_cmd("loginctl lock-session"))
@@ -463,6 +476,61 @@ hl.bind("Escape", function()
   if recording() then hl.dispatch(hl.dsp.exec_cmd("screen-gif.sh cancel")) end
   hl.dispatch(hl.dsp.exec_cmd("ags request close-popups"))
 end, { non_consuming = true })
+
+---------------
+--- PLUGINS ---
+---------------
+
+-- Overview (scrolloverview, options in hyprland.nix)
+-- Global for ags; the plugin's internal _dispatch runs outside a keybind, unlike overview()
+function toggle_overview()
+  if hl.plugin.scrolloverview then hl.plugin.scrolloverview._dispatch("overview", "toggle all") end
+end
+
+-- Opens only, for hovering the bar's button
+function open_overview()
+  if hl.plugin.scrolloverview then hl.plugin.scrolloverview._dispatch("overview", "open all") end
+end
+
+-- Overview wheel: windows (mode 3), workspaces while either Shift is held (mode 2)
+local shift_held = { left = false, right = false }
+local function set_shift_held(side, held)
+  shift_held[side] = held
+  local mode = (shift_held.left or shift_held.right) and 2 or 3
+  hl.config({ plugin = { scrolloverview = { input = { scrolling_mode = mode } } } })
+end
+
+-- Active while the overview is open (ags watches it); replaces the built-in keys with the defaults
+if hl.plugin.scrolloverview then
+  local so = hl.plugin.scrolloverview
+  local own = { submap_universal = false }
+  hl.define_submap("scrolloverview", function()
+    hl.bind("left", so.navigate("left"), own)
+    hl.bind("right", so.navigate("right"), own)
+    hl.bind("up", so.navigate("up"), own)
+    hl.bind("down", so.navigate("down"), own)
+    -- "select" alone only picks, so close too, like the built-in Enter
+    for _, key in ipairs({ "return", "kp_enter" }) do
+      hl.bind(key, function()
+        so.overview("select")
+        so.overview("off")
+      end, own)
+    end
+    hl.bind("escape", so.overview("off"), own)
+    -- Releases are universal, so letting go of Shift after closing still resets the wheel
+    for side, key in pairs({ left = "Shift_L", right = "Shift_R" }) do
+      hl.bind(key, function() set_shift_held(side, true) end,
+        { transparent = true, non_consuming = true, submap_universal = false })
+      hl.bind("SHIFT + " .. key, function() set_shift_held(side, false) end,
+        { release = true, transparent = true, non_consuming = true, submap_universal = true })
+    end
+    hl.bind("mouse:272", function()
+      so.overview("select")
+      so.window("select")
+      so.overview("off")
+    end, { mouse = true, submap_universal = false })
+  end)
+end
 
 ------------------------------
 --- WINDOWS AND WORKSPACES ---
