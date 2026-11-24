@@ -144,8 +144,8 @@ function LockWindow({ monitor, main, lockedAt, notifications, onUnlock }: Window
             <MachineInfo />
             <box hexpand />
             <PowerButtons
-              onReboot={() => execAsync(["systemctl", "reboot"]).catch(console.error)}
-              onPowerOff={() => execAsync(["systemctl", "poweroff"]).catch(console.error)}
+              onReboot={() => shutdown("reboot")}
+              onPowerOff={() => shutdown("poweroff")}
             />
           </box>
         </overlay>
@@ -156,6 +156,18 @@ function LockWindow({ monitor, main, lockedAt, notifications, onUnlock }: Window
 
 // Held while locked, so a second request doesn't start another lock
 let current: Gtk4SessionLock.Instance | null = null
+
+// `ags request locked`: ags-reload.sh holds its restart until this says "no", since restarting
+// ags while locked kills the lock
+export const isLocked = () => (current ? "yes" : "no")
+
+// Exits Hyprland before rebooting, outside ags's scope; a plain `systemctl reboot` stops ags
+// first, flashing Hyprland's "lockscreen app died" screen until the compositor went down
+const shutdown = (action: "reboot" | "poweroff") =>
+  execAsync([
+    "systemd-run", "--user", "--collect", "--quiet", "sh", "-c",
+    `hyprctl dispatch 'hl.dsp.exit()'; systemctl ${action}`,
+  ]).catch(console.error)
 
 // `ags request lock`: hypridle's lock_cmd, so the keybind (loginctl lock-session), idling and
 // sleeping all end up here

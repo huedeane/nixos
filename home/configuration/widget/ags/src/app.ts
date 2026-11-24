@@ -7,7 +7,7 @@ import StartupFade, { logout } from "./features/startup-fade/startup-fade"
 import ColumnPeek from "./features/column-peek/column-peek"
 import HotCorner from "./features/hot-corner/hot-corner"
 import PopupDim from "./shared/popup-dim/popup-dim"
-import { lock } from "./features/lock-screen/lock-screen"
+import { isLocked, lock } from "./features/lock-screen/lock-screen"
 import { toggleLauncher } from "./features/header-bar/launcher/launcher"
 import { toggleNotifications } from "./shared/notification/notification"
 import { closePopups, focusPopup } from "./lib/utils"
@@ -22,6 +22,7 @@ app.start({
     if (argv[0] === "close-popups") return res(closePopups())
     if (argv[0] === "logout") return res(logout())
     if (argv[0] === "lock") return res(lock())
+    if (argv[0] === "locked") return res(isLocked())
     if (argv[0] === "dim") return res(dimBars(argv.slice(1)))
     res(`unknown request: ${argv.join(" ")}`)
   },
