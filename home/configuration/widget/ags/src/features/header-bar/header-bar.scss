@@ -14,11 +14,11 @@
   filter: brightness(0.6);
 }
 
-// Every bar component rises into place and fades in when ags starts
-@keyframes bar-rise {
+// Every bar component falls into place from above and fades in once the startup fade finishes
+@keyframes bar-fall {
   from {
     opacity: 0;
-    transform: translateY(40px);
+    transform: translateY(-40px);
   }
   to {
     opacity: 1;
@@ -26,6 +26,10 @@
   }
 }
 
-.header-bar .component {
-  animation: bar-rise 500ms cubic-bezier(0.22, 1, 0.36, 1);
+.header-bar:not(.revealed) .component {
+  opacity: 0;
+}
+
+.header-bar.revealed .component {
+  animation: bar-fall 1000ms cubic-bezier(0.22, 1, 0.36, 1);
 }

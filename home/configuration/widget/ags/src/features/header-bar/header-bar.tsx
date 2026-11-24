@@ -2,6 +2,7 @@ import { Astal, Gtk, Gdk } from "ags/gtk4"
 import { createBinding, createComputed, createState } from "ags"
 import { MonitorFocusContext } from "../../lib/context"
 import { hyprLua } from "../../lib/utils"
+import { revealed } from "../../shared/startup/startup"
 import app from "ags/gtk4/app"
 import style from "./header-bar.scss"
 import Hyprland from "gi://AstalHyprland"
@@ -48,7 +49,7 @@ export default function Bar(gdkmonitor: Gdk.Monitor) {
       <MonitorFocusContext value={focused}>
         {() => (
           <centerbox
-            cssClasses={["header-bar"]}
+            cssClasses={revealed((r) => (r ? ["header-bar", "revealed"] : ["header-bar"]))}
             hexpand
             halign={Gtk.Align.FILL}
           >

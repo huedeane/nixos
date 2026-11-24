@@ -3,6 +3,7 @@ import app from "ags/gtk4/app"
 import GLib from "gi://GLib"
 import { execAsync } from "ags/process"
 import cairo from "cairo"
+import { shouldFade, setRevealed } from "../../shared/startup/startup"
 import style from "./startup-fade.scss"
 
 app.apply_css(style)
@@ -29,11 +30,6 @@ const waitForWallpaper = async () => {
   }
 }
 
-// Only fade once per Hyprland session, not on every ags restart
-const flag = `${GLib.get_user_runtime_dir()}/ags-startup-fade-${GLib.getenv("HYPRLAND_INSTANCE_SIGNATURE") ?? ""}`
-const shouldFade = !GLib.file_test(flag, GLib.FileTest.EXISTS)
-if (shouldFade) GLib.file_set_contents(flag, "")
-
 export default function StartupFade(gdkmonitor: Gdk.Monitor) {
   if (!shouldFade) return null
   const { TOP, BOTTOM, LEFT, RIGHT } = Astal.WindowAnchor
@@ -59,6 +55,7 @@ export default function StartupFade(gdkmonitor: Gdk.Monitor) {
           self.add_css_class("faded")
           await sleep(FADE_MS + 100)
           execAsync(["hyprctl", "eval", "show_startup_cursor()"]).catch(console.error)
+          setRevealed(true)
           self.destroy()
         }
         if (self.get_mapped()) onMap()
