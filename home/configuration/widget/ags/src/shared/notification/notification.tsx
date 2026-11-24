@@ -6,6 +6,7 @@ import app from "ags/gtk4/app"
 import { centerOnScreen, clearHover, closeOnFocusLoss, pointer, trackFullRedraw } from "../../lib/utils"
 import { NotificationPanel, getSource, paint, DIM } from "../../features/notification-panel/notification-panel"
 import type { Source } from "../../features/notification-panel/notification-panel"
+import { dimAround } from "../popup-dim/popup-dim"
 import style from "./notification.scss"
 
 app.apply_css(style)
@@ -71,12 +72,15 @@ export default function Notification({
             panels.push(entry)
             onCleanup(() => panels.splice(panels.indexOf(entry), 1))
             trackFullRedraw(self)
+            dimAround(self)
             closeOnFocusLoss(self)
             self.connect("show", () => {
               centerOnScreen(self)
+              self.add_css_class("slide-in")
               self.get_parent()?.add_css_class("open")
             })
             self.connect("closed", () => {
+              self.remove_css_class("slide-in")
               const button = self.get_parent()
               button?.remove_css_class("open")
               if (button) clearHover(button)

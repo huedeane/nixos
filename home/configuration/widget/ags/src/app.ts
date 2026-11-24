@@ -1,10 +1,11 @@
 import app from "ags/gtk4/app"
 import style from "./style.scss"
-import HeaderBar from "./features/header-bar/header-bar"
+import HeaderBar, { dimBars } from "./features/header-bar/header-bar"
 import WindowClose from "./features/window-close/window-close"
 import RecordBorder, { handleRecordBorder } from "./features/record-border/record-border"
 import StartupFade, { logout } from "./features/startup-fade/startup-fade"
 import ColumnPeek from "./features/column-peek/column-peek"
+import PopupDim from "./shared/popup-dim/popup-dim"
 import { lock } from "./features/lock-screen/lock-screen"
 import { toggleLauncher } from "./features/header-bar/launcher/launcher"
 import { toggleNotifications } from "./shared/notification/notification"
@@ -20,6 +21,7 @@ app.start({
     if (argv[0] === "close-popups") return res(closePopups())
     if (argv[0] === "logout") return res(logout())
     if (argv[0] === "lock") return res(lock())
+    if (argv[0] === "dim") return res(dimBars(argv.slice(1)))
     res(`unknown request: ${argv.join(" ")}`)
   },
   main() {
@@ -28,5 +30,6 @@ app.start({
     app.get_monitors().map(RecordBorder)
     app.get_monitors().map(StartupFade)
     app.get_monitors().map(ColumnPeek)
+    app.get_monitors().map(PopupDim)
   },
 })

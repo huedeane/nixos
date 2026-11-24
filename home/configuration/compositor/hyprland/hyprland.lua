@@ -75,7 +75,8 @@ do
     -- Hyprland only hands XWayland its cursor when the server starts (still blank then), so reset the X root cursor
     hl.exec_cmd("XCURSOR_THEME=" .. x_theme .. " xsetroot -cursor_name left_ptr")
     -- uwsm finalize already exported the blank themes to systemd/dbus; push the real ones so launched apps inherit them
-    hl.exec_cmd("dbus-update-activation-environment --systemd HYPRCURSOR_THEME=" .. hypr_theme .. " XCURSOR_THEME=" .. x_theme)
+    hl.exec_cmd("dbus-update-activation-environment --systemd HYPRCURSOR_THEME=" ..
+      hypr_theme .. " XCURSOR_THEME=" .. x_theme)
   end
 
   local file = io.open(marker, "r")
@@ -254,11 +255,11 @@ hl.config({
 -- https://wiki.hyprland.org/Configuring/Variables/#misc
 hl.config({
   misc = {
-    force_default_wallpaper = 0,
-    disable_hyprland_logo   = true,
-    disable_splash_rendering = true,
+    force_default_wallpaper    = 0,
+    disable_hyprland_logo      = true,
+    disable_splash_rendering   = true,
     -- Black until the startup fade overlay maps, matching the greeter's fade-out
-    background_color        = "#000000",
+    background_color           = "#000000",
     -- Lets `ags request lock` take over again if ags dies while locked (run it from a TTY),
     -- instead of being stuck on the "lock app died" screen
     allow_session_lock_restore = true,
@@ -447,103 +448,11 @@ hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = tr
 hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
 hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true })
 
--- Super+Shift+F: an open ags popup (launcher, notifications) wins, otherwise focus the
--- topmost floating window on this monitor (repeat to cycle). Either way the cursor is parked
--- in its middle, hidden until the mouse actually moves
-local cursor_timer = nil
-
--- Global so ags can call it through `hyprctl dispatch` for its popups
-function park_cursor(center)
-  hl.config({ cursor = { invisible = true } })
-  hl.dispatch(hl.dsp.cursor.move(center))
-
-  if cursor_timer then cursor_timer:set_enabled(false) end
-  cursor_timer = hl.timer(function()
-    local pos = hl.get_cursor_pos()
-    if pos and (math.abs(pos.x - center.x) > 1 or math.abs(pos.y - center.y) > 1) then
-      hl.config({ cursor = { invisible = false } })
-      cursor_timer:set_enabled(false)
-    end
-  end, { timeout = 100, type = "repeat" })
-end
-
-local function floating_windows(monitor)
-  local windows = {}
-  for _, w in ipairs(hl.get_windows({ floating = true, mapped = true })) do
-    local on_screen = w.workspace and w.workspace.id == monitor.active_workspace.id
-    local pinned_here = w.pinned and w.monitor and w.monitor.id == monitor.id
-    if not w.hidden and (on_screen or pinned_here) then windows[#windows + 1] = w end
-  end
-  -- Most recently focused first; focusing raises a float, so that's also the topmost
-  table.sort(windows, function(a, b) return a.focus_history_id < b.focus_history_id end)
-  return windows
-end
-
--- Global so ags can fall back to it when no popup is open
-function focus_topmost_float()
-  local monitor = hl.get_active_monitor()
-  if not monitor or not monitor.active_workspace then return end
-  local windows = floating_windows(monitor)
-  if #windows == 0 then return end
-
-  -- Already on the topmost float: go to the one focused longest ago, which walks through
-  -- all of them on repeated presses
-  local active = hl.get_active_window()
-  local target = windows[1]
-  if active and target.address == active.address then target = windows[#windows] end
-
-  hl.dispatch(hl.dsp.focus({ window = "address:" .. target.address }))
-  park_cursor({ x = target.at.x + target.size.x / 2, y = target.at.y + target.size.y / 2 })
-end
-
--- Focus a new float and park the cursor on it once it has settled (size rules and centering
--- land after the open event). Focus can't be left to the open event: with the cursor over
--- another window, Hyprland hands focus straight back to that one
--- Pending timers are kept referenced here: an unreferenced timer can be garbage collected
--- before it fires
-local float_timers = {}
-
-local function park_on_float(address)
-  if float_timers[address] then float_timers[address]:set_enabled(false) end
-  float_timers[address] = hl.timer(function()
-    float_timers[address] = nil
-    local w
-    for _, c in ipairs(hl.get_windows({ floating = true, mapped = true })) do
-      if c.address == address then w = c end
-    end
-    -- Unnamed XWayland floats are drag helpers (no_focus rule below)
-    if not w or w.hidden or w.class == "" then return end
-    local monitor = w.monitor
-    local on_screen = w.pinned or (w.workspace and monitor and monitor.active_workspace
-      and w.workspace.id == monitor.active_workspace.id)
-    if not on_screen then return end
-    hl.dispatch(hl.dsp.focus({ window = "address:" .. address }))
-    park_cursor({ x = w.at.x + w.size.x / 2, y = w.at.y + w.size.y / 2 })
-  end, { timeout = 150, type = "oneshot" })
-end
-
-hl.on("window.open", function(w)
-  if w then park_on_float(w.address) end
-end)
-
--- ags answers for its popups and calls focus_topmost_float itself when none is open; the
--- fallback covers ags not running
+-- Super+Shift+F: an ags popup if one is open, else the topmost float (focus_topmost_float below)
 hl.bind(mainMod .. " + SHIFT + F",
   hl.dsp.exec_cmd("ags request focus-popup || hyprctl dispatch 'function() focus_topmost_float() end'"))
 
 -- Screen recording: only active while screen-gif.sh is recording, keys still reach apps
-local function recording()
-  local pidfile = io.open((os.getenv("XDG_RUNTIME_DIR") or "/tmp") .. "/screen-gif/pid")
-  if not pidfile then return false end
-  local pid = pidfile:read("*l")
-  pidfile:close()
-  local comm = pid and io.open("/proc/" .. pid .. "/comm")
-  if not comm then return false end
-  local name = comm:read("*l")
-  comm:close()
-  return name == "wf-recorder"
-end
-
 hl.bind("CTRL + S", function()
   if recording() then hl.dispatch(hl.dsp.exec_cmd("screen-gif.sh save")) end
 end, { non_consuming = true })
@@ -600,6 +509,13 @@ hl.layer_rule({
   no_anim = true,
 })
 
+-- The ags popup dim switches on and off at once, without the layer slide
+hl.layer_rule({
+  name    = "layerrule-popup-dim",
+  match   = { namespace = "^(popup-dim)$" },
+  no_anim = true,
+})
+
 hl.layer_rule({
   name      = "layerrule-hyprpaper",
   match     = { namespace = "^(hyprpaper)$" },
@@ -628,17 +544,21 @@ hl.window_rule({
 })
 
 hl.window_rule({
-  name  = "windowrule-tui",
-  match = { class = "^(tui-.*)$" },
-  float = true,
-  size  = { "monitor_w*0.80", "monitor_h*0.70" },
+  name       = "windowrule-tui",
+  match      = { class = "^(tui-.*)$" },
+  float      = true,
+  size       = { "monitor_w*0.80", "monitor_h*0.70" },
+  -- Dims everything else (decoration.dim_around), like rofi
+  dim_around = true,
 })
 
 hl.window_rule({
-  name  = "windowrule-filechooser",
-  match = { title = "^(termfilechooser)$" },
-  float = true,
-  size  = { "monitor_w*0.80", "monitor_h*0.70" },
+  name       = "windowrule-filechooser",
+  match      = { title = "^(termfilechooser)$" },
+  float      = true,
+  size       = { "monitor_w*0.80", "monitor_h*0.70" },
+  -- Dims everything else (decoration.dim_around), like rofi
+  dim_around = true,
 })
 
 hl.window_rule({
@@ -750,7 +670,6 @@ hl.on("window.open", function(w)
       }))
       hl.dispatch(hl.dsp.window.center({ window = tw }))
       refocus()
-      park_on_float(tw.address)
     else
       hl.dispatch(hl.dsp.window.float({ action = "unset", window = tw }))
     end
@@ -763,6 +682,113 @@ hl.config({
     focus_on_activate = true,
   },
 })
+
+-----------------
+--- FUNCTIONS ---
+-----------------
+
+-- Super+Shift+F: an open ags popup (launcher, notifications) wins, otherwise focus the
+-- topmost floating window on this monitor (repeat to cycle). Either way the cursor is parked
+-- in its middle, hidden until the mouse actually moves
+local cursor_timer = nil
+
+-- Global so ags can call it through `hyprctl dispatch` for its popups
+function park_cursor(center)
+  hl.config({ cursor = { invisible = true } })
+  hl.dispatch(hl.dsp.cursor.move(center))
+
+  if cursor_timer then cursor_timer:set_enabled(false) end
+  cursor_timer = hl.timer(function()
+    local pos = hl.get_cursor_pos()
+    if pos and (math.abs(pos.x - center.x) > 1 or math.abs(pos.y - center.y) > 1) then
+      hl.config({ cursor = { invisible = false } })
+      cursor_timer:set_enabled(false)
+    end
+  end, { timeout = 100, type = "repeat" })
+end
+
+local function floating_windows(monitor)
+  local windows = {}
+  for _, w in ipairs(hl.get_windows({ floating = true, mapped = true })) do
+    local on_screen = w.workspace and w.workspace.id == monitor.active_workspace.id
+    local pinned_here = w.pinned and w.monitor and w.monitor.id == monitor.id
+    if not w.hidden and (on_screen or pinned_here) then windows[#windows + 1] = w end
+  end
+  -- Most recently focused first; focusing raises a float, so that's also the topmost
+  table.sort(windows, function(a, b) return a.focus_history_id < b.focus_history_id end)
+  return windows
+end
+
+-- Global so ags can fall back to it when no popup is open
+function focus_topmost_float()
+  local monitor = hl.get_active_monitor()
+  if not monitor or not monitor.active_workspace then return end
+  local windows = floating_windows(monitor)
+  if #windows == 0 then return end
+
+  -- Already on the topmost float: go to the one focused longest ago, which walks through
+  -- all of them on repeated presses
+  local active = hl.get_active_window()
+  local target = windows[1]
+  if active and target.address == active.address then target = windows[#windows] end
+
+  hl.dispatch(hl.dsp.focus({ window = "address:" .. target.address }))
+  park_cursor({ x = target.at.x + target.size.x / 2, y = target.at.y + target.size.y / 2 })
+end
+
+-- Screen recording: whether screen-gif.sh is recording (global, used by the binds above)
+function recording()
+  local pidfile = io.open((os.getenv("XDG_RUNTIME_DIR") or "/tmp") .. "/screen-gif/pid")
+  if not pidfile then return false end
+  local pid = pidfile:read("*l")
+  pidfile:close()
+  local comm = pid and io.open("/proc/" .. pid .. "/comm")
+  if not comm then return false end
+  local name = comm:read("*l")
+  comm:close()
+  return name == "wf-recorder"
+end
+
+-- dim_around is drawn below the bar's layer, so ags dims the bar itself (`ags request dim <monitors>`)
+local function dims_around(w)
+  return w.class:match("^tui%-") ~= nil or w.title == "termfilechooser"
+end
+
+-- Kept referenced so it isn't garbage collected before it fires
+local bar_dim_timer = nil
+-- Only changes go to ags, as window.title fires constantly
+local bar_dim_sent = nil
+
+-- Waits for events to settle; global so ags can ask on start (force: send even if unchanged)
+function sync_bar_dim(force)
+  if bar_dim_timer then bar_dim_timer:set_enabled(false) end
+  bar_dim_timer = hl.timer(function()
+    bar_dim_timer = nil
+    local dimmed = {}
+    for _, m in ipairs(hl.get_monitors()) do
+      local shown = {}
+      if m.active_workspace then shown[m.active_workspace.id] = true end
+      if m.active_special_workspace then shown[m.active_special_workspace.id] = true end
+      for _, w in ipairs(hl.get_windows({ mapped = true })) do
+        if not w.hidden and w.workspace and shown[w.workspace.id] and dims_around(w) then
+          dimmed[#dimmed + 1] = m.name
+          break
+        end
+      end
+    end
+    local list = table.concat(dimmed, " ")
+    if list == bar_dim_sent and not force then return end
+    bar_dim_sent = list
+    hl.exec_cmd("ags request dim " .. list)
+  end, { timeout = 50, type = "oneshot" })
+end
+
+for _, event in ipairs({
+  "window.open", "window.close", "window.destroy", "window.title", "window.move_to_workspace",
+  "workspace.active", "workspace.special_active",
+}) do
+  hl.on(event, function() sync_bar_dim() end)
+end
 
 ---@format disable-next
 

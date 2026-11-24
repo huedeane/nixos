@@ -46,6 +46,23 @@ label {
 
 }
 
+// Bar popovers (launcher, notifications) slide down into place as they open; the class is added
+// on show, which starts the animation, and removed on close so the next open runs it again
+@keyframes slide-down {
+  from {
+    opacity: 0;
+    transform: translateY(-24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+popover.slide-in > contents {
+  animation: slide-down 500ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 // Slim scrollbar for the panel lists: faint track, no padding or stepper space
 .list scrollbar {
   margin-left: 8px;

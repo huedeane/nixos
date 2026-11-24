@@ -5,6 +5,7 @@ import { MonitorFocusContext } from "../../../lib/context"
 import app from "ags/gtk4/app"
 import { centerOnScreen, clearHover, closeOnFocusLoss, pointer, trackFullRedraw } from "../../../lib/utils"
 import { LauncherPanel } from "../../launcher-panel/launcher-panel"
+import { dimAround } from "../../../shared/popup-dim/popup-dim"
 import style from "./launcher.scss"
 
 app.apply_css(style)
@@ -38,12 +39,15 @@ export default function Launcher() {
           launchers.push(entry)
           onCleanup(() => launchers.splice(launchers.indexOf(entry), 1))
           trackFullRedraw(self)
+          dimAround(self)
           closeOnFocusLoss(self)
           self.connect("show", () => {
             centerOnScreen(self)
+            self.add_css_class("slide-in")
             self.get_parent()?.add_css_class("open")
           })
           self.connect("closed", () => {
+            self.remove_css_class("slide-in")
             const button = self.get_parent()
             button?.remove_css_class("open")
             if (button) clearHover(button)
