@@ -33,6 +33,7 @@ in
             full-border = ./plugins/full-border.yazi;
             custom-mode = ./plugins/custom-mode.yazi;
             column-header = ./plugins/column-header.yazi;
+            smart-paste = ./plugins/smart-paste.yazi;
           };
           flavors = {
             catppuccin-frappe = ./flavors/catppuccin-frappe.yazi;
