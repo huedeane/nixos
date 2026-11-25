@@ -3,6 +3,7 @@ import { execAsync } from "ags/process"
 import AstalApps from "gi://AstalApps"
 import Gio from "gi://Gio"
 import GLib from "gi://GLib"
+import type GioUnix from "gi://GioUnix"
 
 const RECENT_FILE = `${GLib.get_user_cache_dir()}/ags/launcher-recent.json`
 const SEARCH_URL = "https://duckduckgo.com/?q="
@@ -46,7 +47,8 @@ export const saveRecent = (entries: string[]) => {
 export const launchApp = (a: App) => {
   // uwsm warns about desktop IDs with spaces (Steam shortcuts), even given the file path, so
   // those go through gio, which uwsm only sees as a plain command
-  const file = a.entry.includes(" ") ? a.app.get_filename() : null
+  // AstalApps types `app` as never; it's the GioUnix.DesktopAppInfo the entry was read from
+  const file = a.entry.includes(" ") ? (a.app as unknown as GioUnix.DesktopAppInfo).get_filename() : null
   execAsync(["uwsm", "app", "--", ...(file ? ["gio", "launch", file] : [a.entry])]).catch(console.error)
 }
 

@@ -51,7 +51,8 @@ in
 
             # Typescript / JavaScript / React (JSX/TSX)
             typescript-language-server
-            typescript
+            # 7.x is the native port without the tsserver.js ts_ls runs, and gnim's types need 5.x
+            typescript_5
             emmet-language-server
 
             # Formatter

@@ -126,7 +126,7 @@ export default function LoginCard({
             $={(self) => {
               entry = self
               const text = self.get_delegate() as Gtk.Text
-              for (const signal of ["notify::cursor-position", "notify::selection-bound", "notify::visibility", "map"])
+              for (const signal of ["notify::cursor-position", "notify::selection-bound", "notify::visibility", "map"] as const)
                 self.connect(signal, placeCaret)
               text.connect("notify::has-focus", placeCaret)
               // Wrong password: start over with an empty field, without that counting as an edit
