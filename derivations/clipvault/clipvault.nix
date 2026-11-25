@@ -6,6 +6,10 @@ pkgs.rustPlatform.buildRustPackage {
 
   doCheck = false;
 
+  # libsqlite3-sys links the system SQLite instead of building its own copy
+  nativeBuildInputs = [ pkgs.pkg-config ];
+  buildInputs = [ pkgs.sqlite ];
+
   src = pkgs.fetchFromGitHub {
     owner = "rolv-apneseth";
     repo = "clipvault";
