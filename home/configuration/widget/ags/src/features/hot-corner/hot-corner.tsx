@@ -1,7 +1,12 @@
+// Libraries
 import { Astal, Gdk, Gtk } from "ags/gtk4"
 import app from "ags/gtk4/app"
-import { hyprLua } from "../../lib/utils"
-import style from "./hot-corner.scss"
+
+// Project
+import { openOverview } from "@shared/service/overview"
+
+// Styles
+import style from "./style/hot-corner.scss"
 
 app.apply_css(style)
 
@@ -38,7 +43,7 @@ export default function HotCorner(gdkmonitor: Gdk.Monitor) {
       application={app}
     >
       <box widthRequest={SIZE} heightRequest={SIZE}>
-        <Gtk.EventControllerMotion onEnter={() => hyprLua("open_overview()")} />
+        <Gtk.EventControllerMotion onEnter={openOverview} />
       </box>
     </window>
   )

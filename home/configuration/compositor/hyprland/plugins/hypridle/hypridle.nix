@@ -10,7 +10,7 @@ in
     enable = true;
     settings = {
       general = {
-        # The ags lock screen (widget/ags/src/features/lock-screen); every lock goes through
+        # The ags lock screen (widget/ags/src/layouts/lock-screen); every lock goes through
         # `loginctl lock-session`, which hypridle turns into this
         lock_cmd = "${ags} request lock";
         before_sleep_cmd = "${loginctl} lock-session";

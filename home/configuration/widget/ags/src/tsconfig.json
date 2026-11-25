@@ -13,6 +13,18 @@
     "jsx": "react-jsx",
     "jsxImportSource": "ags/gtk4",
     "paths": {
+      "@shared/*": [
+        "./shared/*"
+      ],
+      "@lib/*": [
+        "./lib/*"
+      ],
+      "@features/*": [
+        "./features/*"
+      ],
+      "@layouts/*": [
+        "./layouts/*"
+      ],
       "astal": [
         "/usr/share/astal/gjs"
       ],

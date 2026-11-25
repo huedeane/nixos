@@ -1,3 +1,4 @@
+// Styles
 import css from "./palette.scss"
 
 // style.scss colours for Pango markup, so hex values live in one place (see palette.scss)

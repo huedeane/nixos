@@ -1,0 +1,10 @@
+@use "../../../../style" as *;
+
+window.popup-dim-window {
+  background: transparent;
+
+  // Drawn black in popup-dim.tsx, at Hyprland's decoration.dim_around strength (0.4)
+  .popup-dim {
+    opacity: 0.4;
+  }
+}

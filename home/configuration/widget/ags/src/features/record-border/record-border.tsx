@@ -1,27 +1,18 @@
-import { createState } from "ags"
+// Libraries
 import { Astal, Gdk } from "ags/gtk4"
 import app from "ags/gtk4/app"
 import cairo from "cairo"
-import style from "./record-border.scss"
+
+// Project
+import { region } from "./service/record-border"
+
+// Styles
+import style from "./style/record-border.scss"
 
 app.apply_css(style)
 
 // Border is drawn just outside the recorded area so it never ends up in the GIF
 const WIDTH = 3
-
-type Region = { x: number; y: number; w: number; h: number }
-
-const [region, setRegion] = createState<Region | null>(null)
-
-// `ags request record-border show X Y W H` / `ags request record-border hide`
-export const handleRecordBorder = (args: string[]) => {
-  const [action, ...nums] = args
-  if (action === "hide") return setRegion(null), "ok"
-  const [x, y, w, h] = nums.map(Number)
-  if (action !== "show" || [x, y, w, h].some((n) => !Number.isFinite(n))) return "usage: record-border show X Y W H | hide"
-  setRegion({ x, y, w, h })
-  return "ok"
-}
 
 export default function RecordBorder(gdkmonitor: Gdk.Monitor) {
   const { TOP, LEFT } = Astal.WindowAnchor

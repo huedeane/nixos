@@ -1,6 +1,0 @@
-@use "../../style" as *;
-
-// Practically invisible, but not empty: Hyprland drops a layer that never draws anything
-window.hot-corner {
-  background: rgba($black, 0.01);
-}

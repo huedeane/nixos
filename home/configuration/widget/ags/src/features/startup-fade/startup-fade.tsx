@@ -1,34 +1,22 @@
+// Libraries
 import { Astal, Gdk } from "ags/gtk4"
 import app from "ags/gtk4/app"
 import GLib from "gi://GLib"
-import { execAsync } from "ags/process"
 import cairo from "cairo"
-import { shouldFade, setRevealed } from "../../shared/startup/startup"
-import style from "./startup-fade.scss"
+
+// Project
+import { shouldFade, setRevealed } from "@shared/service/startup"
+import { sleep } from "@lib/utils"
+import { endSession, hideCursor, showStartupCursor, startWallpaper, waitForWallpaper } from "./service/startup-fade"
+
+// Styles
+import style from "./style/startup-fade.scss"
 
 app.apply_css(style)
 
 // Hold black briefly so the wallpaper and bar can map underneath, then fade out
 const HOLD_MS = 250
 const FADE_MS = 3000
-const WALLPAPER_TIMEOUT_MS = 5000
-
-const sleep = (ms: number) =>
-  new Promise<void>((resolve) =>
-    GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => {
-      resolve()
-      return GLib.SOURCE_REMOVE
-    }),
-  )
-
-const waitForWallpaper = async () => {
-  const deadline = Date.now() + WALLPAPER_TIMEOUT_MS
-  while (Date.now() < deadline) {
-    const active = await execAsync("hyprctl hyprpaper listactive").catch(() => "")
-    if (active.includes("/")) return
-    await sleep(50)
-  }
-}
 
 export default function StartupFade(gdkmonitor: Gdk.Monitor) {
   if (!shouldFade) return null
@@ -49,12 +37,12 @@ export default function StartupFade(gdkmonitor: Gdk.Monitor) {
         const onMap = async () => {
           // Let every click pass through to the windows underneath
           self.get_surface()?.set_input_region(new cairo.Region())
-          await execAsync("systemctl --user start hyprpaper.service").catch(console.error)
+          await startWallpaper()
           await waitForWallpaper()
           await sleep(HOLD_MS)
           self.add_css_class("faded")
           await sleep(FADE_MS + 100)
-          execAsync(["hyprctl", "eval", "show_startup_cursor()"]).catch(console.error)
+          showStartupCursor()
           setRevealed(true)
           self.destroy()
         }
@@ -77,7 +65,7 @@ export function logout() {
   const { TOP, BOTTOM, LEFT, RIGHT } = Astal.WindowAnchor
 
   // Hide the cursor for the whole fade; the session ends before it would need to come back
-  execAsync(["hyprctl", "eval", "hl.config({ cursor = { invisible = true } })"]).catch(console.error)
+  hideCursor()
 
   for (const gdkmonitor of app.get_monitors()) {
     ;(
@@ -104,10 +92,7 @@ export function logout() {
     )
   }
 
-  // Exits Hyprland while the overlay is still up; `uwsm stop` would kill ags (and the black) first,
-  // flashing the wallpaper until the compositor went down. uwsm tears down the rest after the exit
-  sleep(LOGOUT_FADE_MS + 150).then(() =>
-    execAsync(["hyprctl", "dispatch", "hl.dsp.exit()"]).catch(() => execAsync("uwsm stop").catch(console.error)),
-  )
+  // Ends the session once every monitor is black
+  sleep(LOGOUT_FADE_MS + 150).then(endSession)
   return "logging out"
 }

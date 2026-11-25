@@ -1,16 +1,23 @@
+// Libraries
 import app from "ags/gtk4/app"
+
+// Project
+import { dimBars } from "@layouts/header-bar/service/header-bar"
+import { handleRecordBorder } from "@features/record-border/service/record-border"
+import StartupFade, { logout } from "@features/startup-fade/startup-fade"
+import { isLocked, lock } from "@layouts/lock-screen/lock-screen"
+import { toggleLauncher } from "@features/launcher/launcher"
+import { toggleNotifications } from "@features/notification/notification"
+import { closePopups, focusPopup } from "@shared/service/popover"
+import HeaderBar from "@layouts/header-bar/header-bar"
+import WindowClose from "@features/window-close/window-close"
+import RecordBorder from "@features/record-border/record-border"
+import ColumnPeek from "@features/column-peek/column-peek"
+import HotCorner from "@features/hot-corner/hot-corner"
+import PopupDim from "@shared/component/popup-dim/popup-dim"
+
+// Styles
 import style from "./style.scss"
-import HeaderBar, { dimBars } from "./features/header-bar/header-bar"
-import WindowClose from "./features/window-close/window-close"
-import RecordBorder, { handleRecordBorder } from "./features/record-border/record-border"
-import StartupFade, { logout } from "./features/startup-fade/startup-fade"
-import ColumnPeek from "./features/column-peek/column-peek"
-import HotCorner from "./features/hot-corner/hot-corner"
-import PopupDim from "./shared/popup-dim/popup-dim"
-import { isLocked, lock } from "./features/lock-screen/lock-screen"
-import { toggleLauncher } from "./features/header-bar/launcher/launcher"
-import { toggleNotifications } from "./shared/notification/notification"
-import { closePopups, focusPopup } from "./lib/utils"
 
 app.start({
   css: style,
