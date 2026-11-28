@@ -6,6 +6,21 @@ let
     flakeIgnore = [ "E501" ];
   } (builtins.readFile ./music-sync-popm.py);
 
+  # Imports a new album folder into ~/Music in the library format (used by the music-import Claude skill)
+  musicImportPy = pkgs.writers.writePython3Bin "music-import-py" {
+    libraries = [ pkgs.python3Packages.mutagen ];
+    flakeIgnore = [ "E501" ];
+  } (builtins.readFile ./music-import.py);
+
+  musicImport = pkgs.writeShellApplication {
+    name = "music-import";
+    runtimeInputs = [
+      musicImportPy
+      pkgs.ffmpeg
+    ];
+    text = ''exec music-import-py "$@"'';
+  };
+
   musicSync = pkgs.writeShellApplication {
     name = "music-sync";
     runtimeInputs = with pkgs; [
@@ -22,7 +37,10 @@ let
   };
 in
 {
-  home.packages = [ musicSync ];
+  home.packages = [
+    musicSync
+    musicImport
+  ];
 
   # Sync ~/Music (songs + MPD sticker DB) with /mnt/nas/Music; skips when the NAS isn't mounted
   systemd.user.services.music-sync = {
