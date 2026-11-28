@@ -1,0 +1,1 @@
+../home/configuration/terminal/kitty/script/nvim_watcher.py

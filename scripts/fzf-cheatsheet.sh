@@ -1,0 +1,1 @@
+../home/configuration/terminal/fzf/scripts/fzf-cheatsheet.sh

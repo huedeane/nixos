@@ -10,6 +10,7 @@ vim.opt.shiftwidth = 2     -- number of spaces for each indent level
 vim.opt.shiftround = true  -- round indentation to nearest multiple of shiftwidth
 vim.opt.smartindent = true -- automatically insert indents for new lines
 vim.opt.breakindent = true -- wrapped lines continue visually indented
+vim.opt.linebreak = true   -- wrap long lines at word boundaries instead of mid-word
 -- vim.opt.cpoptions:append('i')  -- dont move cursor to start of line on certain movements
 
 -----------

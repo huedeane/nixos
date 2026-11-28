@@ -1,0 +1,1 @@
+../home/configuration/terminal/nix-search-tv/scripts/nixpkgs.sh

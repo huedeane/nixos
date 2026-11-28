@@ -1,1 +1,1 @@
-/home/huedeane/.config/nixos/home/configuration/terminal/fzf/script/fzf-preview.sh
+../home/configuration/terminal/fzf/scripts/fzf-preview.sh

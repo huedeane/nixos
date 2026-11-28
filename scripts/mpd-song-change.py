@@ -1,0 +1,1 @@
+../home/configuration/daemon/mpd/scripts/mpd-song-change.py

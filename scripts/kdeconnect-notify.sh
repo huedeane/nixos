@@ -1,0 +1,1 @@
+../home/configuration/daemon/kdeconnect/kdeconnect-notify.sh

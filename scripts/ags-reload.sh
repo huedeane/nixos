@@ -1,0 +1,1 @@
+../home/configuration/compositor/hyprland/scripts/ags-reload.sh

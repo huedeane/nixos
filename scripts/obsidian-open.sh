@@ -1,0 +1,1 @@
+../home/configuration/application/obsidian/obsidian-open.sh

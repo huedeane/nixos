@@ -1,0 +1,1 @@
+../home/configuration/daemon/music-sync/music-sync-popm.py

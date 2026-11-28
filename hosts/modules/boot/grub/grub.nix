@@ -21,9 +21,10 @@
         sed -i 's/top = 82%/top = 100%-60/' $out/theme.txt
       '';
       # extraEntries always lands above the submenu and os-prober entries, so append
-      # to grub.cfg after install-grub writes it. --class picks the theme icon
+      # to grub.cfg after install-grub writes it. --class picks the theme icon.
+      # Full path to cat: the install script runs under systemd-run without coreutils on PATH
       extraInstallCommands = ''
-        cat ${pkgs.writeText "grub-power-entries.cfg" ''
+        ${pkgs.coreutils}/bin/cat ${pkgs.writeText "grub-power-entries.cfg" ''
           # GRUB has no real separators; a no-op entry fakes one
           menuentry "────────────────────────────────────────" {
             true

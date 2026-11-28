@@ -1,0 +1,1 @@
+../home/configuration/terminal/tmux/scripts/detect-foreground.sh

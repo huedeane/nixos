@@ -1,1 +1,1 @@
-/home/huedeane/.config/nixos/home/configuration/terminal/yazi/scripts/yazi-wrapper.sh
+../home/configuration/terminal/yazi/scripts/yazi-wrapper.sh
