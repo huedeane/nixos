@@ -1,0 +1,75 @@
+# Print the GitHub contribution calendar as a markdown table: python3 -I graph.py [user] [weeks]
+import re
+import sys
+import urllib.request
+from datetime import date, timedelta
+
+user = sys.argv[1] if len(sys.argv) > 1 else "huedeane"
+weeks = int(sys.argv[2]) if len(sys.argv) > 2 else 5
+
+url = f"https://github.com/users/{user}/contributions"
+html = urllib.request.urlopen(url, timeout=15).read().decode()
+
+# Cell id -> date, then each tooltip gives that cell's count
+cells = dict(
+    (m[1], date.fromisoformat(m[0]))
+    for m in re.findall(r'data-date="([\d-]+)" id="([^"]+)" data-level="\d"', html)
+)
+days = {d: 0 for d in cells.values()}
+for cid, text in re.findall(r'for="([^"]+)"[^>]*>([^<]*)</tool-tip>', html):
+    n = re.match(r"(\d+) contribution", text)
+    if cid in cells and n:
+        days[cells[cid]] = int(n[1])
+if not days:
+    sys.exit(f"no contribution data found for {user}")
+
+# Weeks start on Sunday, like GitHub; the last row holds the newest day
+last = max(days)
+first = last - timedelta(days=(last.isoweekday() % 7) + 7 * (weeks - 1))
+
+
+# Local today; GitHub's calendar runs on UTC so it can already show tomorrow
+today = date.today()
+
+
+def cell(d):
+    if d not in days:
+        return ""
+    if days[d] == 0 and d >= today:
+        return f"⬜ {d:%b} {d.day}{' (today)' if d == today else ''}"
+    if days[d] == 0:
+        return f"🟥 ~~{d:%b} {d.day}~~ **empty**"
+    return f"🟩 {d:%b} {d.day}: {days[d]}"
+
+
+# Weekdays down the left, one column per week
+cols = [[first + timedelta(days=7 * w + i) for i in range(7)] for w in range(weeks)]
+head = [""] + [f"{w[0]:%b} {w[0].day} – {w[-1]:%b} {w[-1].day}" for w in cols]
+names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+rows = [[f"**{names[i]}**"] + [cell(w[i]) for w in cols] for i in range(7)]
+
+widths = [max(len(r[i]) for r in rows + [head]) for i in range(len(head))]
+fmt = lambda r: "| " + " | ".join(c.ljust(w) for c, w in zip(r, widths)) + " |"
+print(fmt(head))
+print("|" + "|".join("-" * (w + 2) for w in widths) + "|")
+for r in rows:
+    print(fmt(r))
+
+# Summary: total, days behind (empty days before today), current streak, busiest day
+window = [d for d in days if first <= d <= last]
+total = sum(days[d] for d in window)
+behind = sorted(d for d in window if d < today and days[d] == 0)
+streak, d = 0, today if days.get(today) else today - timedelta(days=1)
+while days.get(d, 0) > 0:
+    streak += 1
+    d -= timedelta(days=1)
+best = max(window, key=lambda d: days[d])
+print(
+    f"\n{total} contributions from {first:%b} {first.day} to {last:%b} {last.day} · "
+    f"streak {streak} day{'' if streak == 1 else 's'} · busiest {best:%b} {best.day} ({days[best]})"
+)
+if behind:
+    dates = ", ".join(f"{d:%b} {d.day}" for d in behind)
+    print(f"\n**🟥 {len(behind)} day{'' if len(behind) == 1 else 's'} behind:** {dates}")
+else:
+    print("\n**🟩 0 days behind**")

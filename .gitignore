@@ -1,2 +1,5 @@
 # Old MPD sticker DB location (now ~/Music/sticker.sql)
 home/configuration/daemon/mpd/etc/sticker.sql
+
+# Claude Code local settings
+.claude/settings.local.json
