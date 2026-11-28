@@ -5,6 +5,28 @@
 // Loaded above the shell's stylesheets (applyCss in common.ts), so every rule stays inside
 // these windows, and inside the parts drawn here: shell widgets placed on a login screen (the
 // bar's music widget) keep their own look
+@keyframes login-shake {
+  0%,
+  100% {
+    transform: none;
+  }
+  15% {
+    transform: translateX(-12px);
+  }
+  30% {
+    transform: translateX(10px);
+  }
+  45% {
+    transform: translateX(-7px);
+  }
+  60% {
+    transform: translateX(5px);
+  }
+  75% {
+    transform: translateX(-2px);
+  }
+}
+
 window.login-screen {
   background: $space-crust;
   font-family: $font-family;
@@ -40,6 +62,11 @@ window.login-screen {
       letter-spacing: px(10.5);
       color: $white;
     }
+  }
+
+  // Wrong password: shake side to side; replays on every failed try, as `failed` clears while checking
+  .login-shake.failed {
+    animation: login-shake 450ms ease-out;
   }
 
   .login-card {

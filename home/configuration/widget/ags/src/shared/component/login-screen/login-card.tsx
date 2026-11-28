@@ -93,92 +93,95 @@ export default function LoginCard({
   }
 
   return (
-    <box
-      cssClasses={failed((f) => (f ? ["login-card", "failed"] : ["login-card"]))}
-      orientation={Gtk.Orientation.VERTICAL}
-      halign={Gtk.Align.CENTER}
-      valign={Gtk.Align.CENTER}
-    >
-      <box cssClasses={["header"]}>
-        <label cssClasses={["title"]} label={title} hexpand xalign={0} />
-        <button
-          cssClasses={["user"]}
-          focusable={false}
-          canTarget={!!onSwitchUser}
-          cursor={onSwitchUser ? pointer : null}
-          onClicked={() => onSwitchUser?.()}
-        >
-          <label label={user} />
-        </button>
-      </box>
-
-      <box cssClasses={["password"]}>
-        <overlay hexpand $={(self) => (field = self)}>
-          <entry
-            cssClasses={shown((s) => (s ? ["shown"] : []))}
-            hexpand
-            visibility={shown}
-            invisibleChar={DOT}
-            placeholderText="password"
-            editable={loggingIn((l) => !l)}
-            onActivate={submit}
-            onChanged={() => clearing || onEdit()}
-            $={(self) => {
-              entry = self
-              const text = self.get_delegate() as Gtk.Text
-              for (const signal of ["notify::cursor-position", "notify::selection-bound", "notify::visibility", "map"] as const)
-                self.connect(signal, placeCaret)
-              text.connect("notify::has-focus", placeCaret)
-              // Wrong password: start over with an empty field, without that counting as an edit
-              // that would hide the error straight away
-              failed.subscribe(() => {
-                if (!failed.get()) return
-                clearing = true
-                self.set_text("")
-                clearing = false
-                self.grab_focus()
-              })
-              GLib.timeout_add(GLib.PRIORITY_DEFAULT, 300, () => (self.grab_focus(), placeCaret(), GLib.SOURCE_REMOVE))
-            }}
-          />
-          <box
-            $type="overlay"
-            cssClasses={["caret"]}
-            canTarget={false}
-            halign={Gtk.Align.START}
-            valign={Gtk.Align.START}
-            visible={false}
-            $={(self) => (caret = self)}
-          />
-        </overlay>
-        <button
-          cssClasses={shown((s) => (s ? ["eye", "active"] : ["eye"]))}
-          focusable={false}
-          cursor={pointer}
-          visible={loggingIn((l) => !l)}
-          onClicked={() => (setShown(!shown.get()), entry.grab_focus())}
-        >
-          <label label={shown((s) => (s ? ICON_EYE_OFF : ICON_EYE))} />
-        </button>
-        <Gtk.Spinner cssClasses={["spinner"]} spinning visible={loggingIn} />
-      </box>
-
-      <box cssClasses={["status"]}>
-        <box cssClasses={["caps"]} visible={createComputed(() => caps() && !failed())}>
-          <label label={ICON_CAPS} />
-          <label label="caps on" />
+    // Shakes on a wrong password; a wrapper, as a second animation on the card would replace its rise-in
+    <box cssClasses={failed((f) => (f ? ["login-shake", "failed"] : ["login-shake"]))} halign={Gtk.Align.CENTER} valign={Gtk.Align.CENTER}>
+      <box
+        cssClasses={failed((f) => (f ? ["login-card", "failed"] : ["login-card"]))}
+        orientation={Gtk.Orientation.VERTICAL}
+        halign={Gtk.Align.CENTER}
+        valign={Gtk.Align.CENTER}
+      >
+        <box cssClasses={["header"]}>
+          <label cssClasses={["title"]} label={title} hexpand xalign={0} />
+          <button
+            cssClasses={["user"]}
+            focusable={false}
+            canTarget={!!onSwitchUser}
+            cursor={onSwitchUser ? pointer : null}
+            onClicked={() => onSwitchUser?.()}
+          >
+            <label label={user} />
+          </button>
         </box>
-        <label cssClasses={["error"]} label="wrong password, try again" visible={failed} />
-        {note && (
-          <label cssClasses={["status-note"]} label={note} visible={createComputed(() => !caps() && !failed())} />
-        )}
-        <box hexpand />
-        <button cssClasses={["login"]} cursor={pointer} focusOnClick={false} sensitive={loggingIn((l) => !l)} onClicked={submit}>
-          <box>
-            <label label={action} />
-            <label cssClasses={["key"]} label={ICON_RETURN} valign={Gtk.Align.CENTER} />
+
+        <box cssClasses={["password"]}>
+          <overlay hexpand $={(self) => (field = self)}>
+            <entry
+              cssClasses={shown((s) => (s ? ["shown"] : []))}
+              hexpand
+              visibility={shown}
+              invisibleChar={DOT}
+              placeholderText="password"
+              editable={loggingIn((l) => !l)}
+              onActivate={submit}
+              onChanged={() => clearing || onEdit()}
+              $={(self) => {
+                entry = self
+                const text = self.get_delegate() as Gtk.Text
+                for (const signal of ["notify::cursor-position", "notify::selection-bound", "notify::visibility", "map"] as const)
+                  self.connect(signal, placeCaret)
+                text.connect("notify::has-focus", placeCaret)
+                // Wrong password: start over with an empty field, without that counting as an edit
+                // that would hide the error straight away
+                failed.subscribe(() => {
+                  if (!failed.get()) return
+                  clearing = true
+                  self.set_text("")
+                  clearing = false
+                  self.grab_focus()
+                })
+                GLib.timeout_add(GLib.PRIORITY_DEFAULT, 300, () => (self.grab_focus(), placeCaret(), GLib.SOURCE_REMOVE))
+              }}
+            />
+            <box
+              $type="overlay"
+              cssClasses={["caret"]}
+              canTarget={false}
+              halign={Gtk.Align.START}
+              valign={Gtk.Align.START}
+              visible={false}
+              $={(self) => (caret = self)}
+            />
+          </overlay>
+          <button
+            cssClasses={shown((s) => (s ? ["eye", "active"] : ["eye"]))}
+            focusable={false}
+            cursor={pointer}
+            visible={loggingIn((l) => !l)}
+            onClicked={() => (setShown(!shown.get()), entry.grab_focus())}
+          >
+            <label label={shown((s) => (s ? ICON_EYE_OFF : ICON_EYE))} />
+          </button>
+          <Gtk.Spinner cssClasses={["spinner"]} spinning visible={loggingIn} />
+        </box>
+
+        <box cssClasses={["status"]}>
+          <box cssClasses={["caps"]} visible={createComputed(() => caps() && !failed())}>
+            <label label={ICON_CAPS} />
+            <label label="caps on" />
           </box>
-        </button>
+          <label cssClasses={["error"]} label="wrong password, try again" visible={failed} />
+          {note && (
+            <label cssClasses={["status-note"]} label={note} visible={createComputed(() => !caps() && !failed())} />
+          )}
+          <box hexpand />
+          <button cssClasses={["login"]} cursor={pointer} focusOnClick={false} sensitive={loggingIn((l) => !l)} onClicked={submit}>
+            <box>
+              <label label={action} />
+              <label cssClasses={["key"]} label={ICON_RETURN} valign={Gtk.Align.CENTER} />
+            </box>
+          </button>
+        </box>
       </box>
     </box>
   )
