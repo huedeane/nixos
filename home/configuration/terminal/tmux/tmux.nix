@@ -68,4 +68,9 @@ in
     source = ./scripts/tmux-fix-pixels.sh;
     executable = true;
   };
+
+  home.file.".local/bin/tmux-input.sh" = {
+    source = ./scripts/tmux-input.sh;
+    executable = true;
+  };
 }

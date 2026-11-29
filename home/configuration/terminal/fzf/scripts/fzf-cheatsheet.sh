@@ -108,6 +108,8 @@ fi
 set -- \
   --layout=reverse-list \
   --border-label="$label" \
+  --border=top --border-label-pos=0 --padding=0 \
+  --color=border:#E5C890,label:#C6D0F5 \
   --prompt='> ' \
   --header-lines=1 \
   --list-label='' \
