@@ -48,7 +48,7 @@
       (
         label_prop: (kind: Text("Title"), style: (fg: "#838ba7")), 
         prop: (kind: Property(Title), style: (fg: "#c6d0f5"), default: (kind: Property(Filename))),
-        width: "40%"
+        width: "100%"
       ),
       (
         label_prop: (kind: Text("Rating"), style: (fg: "#838ba7")), 

@@ -63,4 +63,9 @@ in
     source = ./scripts/tmux-scrollback.sh;
     executable = true;
   };
+
+  home.file.".local/bin/tmux-fix-pixels.sh" = {
+    source = ./scripts/tmux-fix-pixels.sh;
+    executable = true;
+  };
 }
