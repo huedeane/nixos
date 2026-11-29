@@ -351,7 +351,7 @@ hl.bind(mainMod .. " + F", hl.dsp.window.float({ action = "toggle" }))
 -- Screenshoot
 hl.bind(mainMod .. " + P", hl.dsp.exec_cmd("grimblast --freeze save area - | satty -f -"))
 -- Screen Capture
-hl.bind(mainMod .. " + CTRL + P", hl.dsp.exec_cmd("screen-gif.sh"))
+hl.bind(mainMod .. " + SHIFT + P", hl.dsp.exec_cmd("screen-gif.sh"))
 -- Music Player
 hl.bind(mainMod .. " + M", function()
   local rmpc = hl.get_windows({ class = "tui-rmpc" })[1]
@@ -742,6 +742,18 @@ hl.on("window.open", function(w)
       hl.dispatch(hl.dsp.window.float({ action = "unset", window = tw }))
     end
   end)
+end)
+
+-- Screenshot (Super+P): park the cursor in the middle of satty once it's floated and placed
+local satty_timer = nil
+
+hl.on("window.open", function(w)
+  if w.class ~= "com.gabm.satty" then return end
+  satty_timer = hl.timer(function()
+    satty_timer = nil
+    local s = hl.get_windows({ class = "com.gabm.satty" })[1]
+    if s then park_cursor({ x = s.at.x + s.size.x / 2, y = s.at.y + s.size.y / 2 }) end
+  end, { timeout = 100, type = "oneshot" })
 end)
 
 -- Focus browser when link open
