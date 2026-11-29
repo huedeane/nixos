@@ -40,7 +40,11 @@ in
     ]
     ++ lib.optional editMode {
       plugin = tmux-autoreload;
-      extraConfig = "set -g @tmux-autoreload-configs '${dirPath}/tmux.conf'";
+      extraConfig = ''
+        set -g @tmux-autoreload-configs '${dirPath}/tmux.conf'
+        # Reload silently: no "Reloaded", error or exit messages
+        set -g @tmux-autoreload-quiet 1
+      '';
     };
 
     extraConfig =
@@ -52,6 +56,11 @@ in
 
   home.file.".local/bin/detect-foreground.sh" = {
     source = ./scripts/detect-foreground.sh;
+    executable = true;
+  };
+
+  home.file.".local/bin/tmux-scrollback.sh" = {
+    source = ./scripts/tmux-scrollback.sh;
     executable = true;
   };
 }
