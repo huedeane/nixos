@@ -847,8 +847,10 @@ function sync_bar_dim(force)
     local dimmed = {}
     for _, m in ipairs(hl.get_monitors()) do
       local shown = {}
-      if m.active_workspace then shown[m.active_workspace.id] = true end
-      if m.active_special_workspace then shown[m.active_special_workspace.id] = true end
+      -- A special workspace that is opening or closing can report a nil id
+      for _, ws in ipairs({ m.active_workspace or false, m.active_special_workspace or false }) do
+        if ws and ws.id then shown[ws.id] = true end
+      end
       for _, w in ipairs(hl.get_windows({ mapped = true })) do
         if not w.hidden and w.workspace and shown[w.workspace.id] and dims_around(w) then
           dimmed[#dimmed + 1] = m.name

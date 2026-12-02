@@ -118,8 +118,8 @@ set_ps1() {
   local icon_box_drawings_light_arc_up_and_right='\342\225\260'   #U+2570 (╰)
   local icon_box_drawings_light_arc_up_and_left='\342\225\257'    #U+2570 (╯)
   local icon_box_drawings_light_horizontal='\342\224\200'         #U+2500 (─)
-  local icon_left_half_black_circle='\342\227\226'                #U+25D6 (◖)
-  local icon_right_half_black_circle='\342\227\227'               #U+25D7 (◗)
+  local icon_left_half_black_circle='\356\202\266'                #U+E0B6 (), Nerd Font round cap; ◖ isn't in the font
+  local icon_right_half_black_circle='\356\202\264'               #U+E0B4 ()
   local icon_segment_seperator='\356\202\260'                     #U+E0B0 ()
 
   # NerdFont Icon
