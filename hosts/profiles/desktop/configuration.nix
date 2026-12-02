@@ -17,6 +17,7 @@
     ../../modules/boot/grub/grub.nix
     ../../modules/display/greetd/greetd.nix
     ../../modules/network/networkmanager/networkmanager.nix
+    ../../modules/network/tailscale/tailscale.nix
     ../../modules/virtualisation/vfio/vfio.nix
   ]
   ++ lib.optional withSecrets ../../modules/storage/qnap-nas/qnap-nas.nix;
@@ -46,6 +47,9 @@
   networking = {
     hostName = "${hostname}";
   };
+
+  # Tailscale SSH: tailnet devices log in with the Tailscale account, no keys or openssh
+  services.tailscale.extraSetFlags = [ "--ssh" ];
 
   # Time zone
   time = {

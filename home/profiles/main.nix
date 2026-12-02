@@ -30,6 +30,7 @@
     (configHomeDir + "/daemon/udiskie/udiskie.nix")
     (configHomeDir + "/daemon/clipvault/clipvault.nix")
     (configHomeDir + "/daemon/kdeconnect/kdeconnect.nix")
+    (configHomeDir + "/daemon/wayvnc/wayvnc.nix")
     (configHomeDir + "/application/vesktop/vesktop.nix")
     (configHomeDir + "/application/firefox/firefox.nix")
     (configHomeDir + "/application/obsidian/obsidian.nix")

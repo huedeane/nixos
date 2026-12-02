@@ -16,6 +16,7 @@
     ../../modules/boot/grub/grub.nix
     ../../modules/display/greetd/greetd.nix
     ../../modules/network/networkmanager/networkmanager.nix
+    ../../modules/network/tailscale/tailscale.nix
   ]
   ++ lib.optional withSecrets ../../modules/storage/qnap-nas/qnap-nas.nix;
 
