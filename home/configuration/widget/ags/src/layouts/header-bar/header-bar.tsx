@@ -17,6 +17,7 @@ import Microphone from "@features/microphone/microphone"
 import Media from "@features/media/media"
 import Notification from "@features/notification/notification"
 import Launcher from "@features/launcher/launcher"
+import Vnc from "@features/vnc/vnc"
 
 // Styles
 import style from "./style/header-bar.scss"
@@ -59,6 +60,7 @@ export default function Bar(gdkmonitor: Gdk.Monitor) {
               <Notification />
             </box>
             <box $type="end" halign={Gtk.Align.END} spacing={10}>
+              <Vnc />
               <Battery />
               <Microphone />
               <Volume />

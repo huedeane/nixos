@@ -1,0 +1,124 @@
+@use "../../../lib/variables" as *;
+
+.vnc-panel {
+  min-width: 520px;
+  padding: 20px 20px 16px 20px;
+  font-family: $font-family;
+  font-size: 13px;
+
+  button {
+    background: transparent;
+    padding: 0px;
+    min-height: 0px;
+    font-size: 13px;
+  }
+
+  button:focus-visible {
+    outline: 2px solid $text;
+    outline-offset: 2px;
+  }
+
+  .meta {
+    font-size: 12px;
+  }
+
+  .header {
+    padding-bottom: 16px;
+    border-bottom: 2px dashed $surface1;
+
+    .rename {
+      padding: 6px 12px;
+      border: 2px solid $surface2;
+      border-radius: 6px;
+    }
+
+    .rename:hover {
+      border-color: $yellow;
+    }
+
+    .disconnect {
+      padding: 7px 12px;
+      border-radius: 6px;
+      background: $lavender;
+    }
+
+    .disconnect:hover {
+      background: $yellow;
+    }
+  }
+
+  .section {
+    padding: 16px 0px 10px 0px;
+  }
+
+  .viewer {
+    padding: 10px 14px;
+    border: 2px solid $red;
+    border-radius: 6px;
+    background: rgba($red, 0.08);
+
+    &:focus-visible {
+      outline: 2px solid $text;
+      outline-offset: -2px;
+    }
+
+    .kick {
+      min-width: 26px;
+      min-height: 26px;
+      border: 2px solid $red;
+      border-radius: 5px;
+    }
+
+    .kick:hover {
+      background: rgba($red, 0.2);
+    }
+  }
+
+  .output {
+    padding: 12px 14px;
+    border: 2px solid $surface1;
+    border-radius: 6px;
+    background: $mantle;
+
+    .screen {
+      min-width: 38px;
+      min-height: 22px;
+      border: 2px solid $overlay0;
+      border-radius: 3px;
+    }
+
+    &.captured {
+      border-color: $lavender;
+
+      .screen {
+        border-color: $lavender;
+        background: rgba($lavender, 0.35);
+      }
+    }
+
+    &:hover:not(.captured) {
+      border-color: $yellow;
+    }
+  }
+
+  .actions {
+    padding-top: 16px;
+
+    .action {
+      padding: 6px 12px;
+      border: 2px solid $surface2;
+      border-radius: 6px;
+    }
+
+    .action:hover {
+      border-color: $yellow;
+    }
+  }
+
+  .footer {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 2px dashed $surface1;
+    font-size: 12px;
+  }
+}

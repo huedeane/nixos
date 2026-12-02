@@ -1,0 +1,89 @@
+@use "../../../lib/variables" as *;
+
+// Red: the only red thing in the bar, shown only while someone is connected.
+// Under .header-bar so it outranks .component's focused/hover colours
+.header-bar .vnc.component {
+  font-family: $font-family;
+  padding: 0px;
+  border-color: $red;
+
+  > button {
+    background: transparent;
+    border: none;
+    padding: 0px bar(12px);
+  }
+
+  label {
+    color: $red;
+  }
+
+  .who {
+    color: $text;
+  }
+
+  // The Mono font shrinks wide icons like the monitor to one cell, so it gets a larger size
+  .icon {
+    font-size: 22px;
+  }
+
+  .pulse {
+    min-width: bar(8px);
+    min-height: bar(8px);
+    border-radius: bar(4px);
+    background: $red;
+    animation: vnc-pulse 2000ms ease-in-out infinite;
+  }
+
+  .divider .dot {
+    min-width: bar(2px);
+    min-height: bar(2px);
+    border-radius: bar(1px);
+    background: $overlay1;
+  }
+
+  &:hover {
+    border-color: $yellow;
+
+    label,
+    .who {
+      color: $yellow;
+    }
+  }
+
+  // Fills red while its panel is open
+  &.open {
+    border-color: $red;
+    background: $red;
+
+    label,
+    .who {
+      color: $mantle;
+    }
+
+    .pulse {
+      background: $mantle;
+    }
+  }
+
+  popover > contents {
+    background: $base;
+    border: $border-width solid $lavender;
+    border-radius: $radius;
+    padding: 0px;
+    margin: 40px 24px 24px 24px;
+    box-shadow: 0px 8px 24px rgba($black, 0.45);
+  }
+}
+
+// Slow fade so it catches the eye from the corner; GTK skips it when animations are turned off
+@keyframes vnc-pulse {
+  from {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+  to {
+    opacity: 1;
+  }
+}
