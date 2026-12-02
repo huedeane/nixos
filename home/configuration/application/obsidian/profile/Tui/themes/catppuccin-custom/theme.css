@@ -193,6 +193,10 @@
   gap: 10px;
   --icon-size: var(--icon-l);
 }
+.app-container .horizontal-main-container .workspace .workspace-split.mod-root .workspace-leaf-content .view-header .view-header-nav-buttons .clickable-icon.is-active,
+.app-container .horizontal-main-container .workspace .workspace-split.mod-root .workspace-leaf-content .view-header .view-actions .clickable-icon.is-active {
+  color: var(--ctp-mantle);
+}
 .app-container .horizontal-main-container .workspace .workspace-split.mod-root .workspace-leaf-content .view-header .view-header-title {
   color: var(--ctp-yellow);
 }
@@ -484,6 +488,104 @@
   border: 3px dotted var(--ctp-lavender);
   border-top: unset;
   border-radius: 0px 0px 10px 10px;
+}
+
+.metadata-property-value:focus-within {
+  background-color: var(--metadata-input-background);
+}
+
+.markdown-rendered h3,
+.markdown-source-view.mod-cm6 .HyperMD-header-3 {
+  --h3-size: 1.15em;
+  --h3-weight: 500;
+  --h3-color: var(--ctp-lavender);
+}
+
+.markdown-rendered h3 {
+  margin-top: 1.6em;
+}
+
+.markdown-rendered hr,
+.markdown-source-view.mod-cm6 .hr hr {
+  border: none;
+  border-top: 3px dotted var(--ctp-overlay2);
+}
+
+.markdown-rendered ul > li > .list-bullet::after {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  transform: none;
+  background-color: var(--ctp-lavender);
+  border: none;
+}
+.markdown-rendered ul > li > strong:first-of-type,
+.markdown-rendered ul > li > p > strong:first-child {
+  color: var(--ctp-lavender);
+}
+.markdown-rendered .el-ul > ul > li:has(> ul) > .list-bullet::after {
+  width: 7px;
+  height: 7px;
+  border-radius: 0;
+  transform: rotate(45deg);
+  background-color: var(--ctp-yellow);
+  border: none;
+}
+.markdown-rendered .el-ul > ul > li:has(> ul) > strong:first-of-type,
+.markdown-rendered .el-ul > ul > li:has(> ul) > p > strong:first-child {
+  color: var(--ctp-yellow);
+}
+.markdown-rendered ul ul > li {
+  color: var(--ctp-subtext0);
+}
+.markdown-rendered ul ul ul > li > .list-bullet::after {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  transform: none;
+  background-color: transparent;
+  border: 1px solid var(--ctp-text);
+}
+.markdown-rendered ul ul ul > li > strong:first-of-type {
+  color: var(--ctp-text);
+}
+
+.markdown-source-view.mod-cm6 .HyperMD-list-line .list-bullet::after {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  transform: none;
+  background-color: var(--ctp-lavender);
+  border: none;
+}
+.markdown-source-view.mod-cm6 .HyperMD-list-line .cm-strong {
+  color: var(--ctp-lavender);
+}
+.markdown-source-view.mod-cm6 .HyperMD-list-line-1:has(+ .HyperMD-list-line-2) .list-bullet::after {
+  width: 7px;
+  height: 7px;
+  border-radius: 0;
+  transform: rotate(45deg);
+  background-color: var(--ctp-yellow);
+  border: none;
+}
+.markdown-source-view.mod-cm6 .HyperMD-list-line-1:has(+ .HyperMD-list-line-2) .cm-strong {
+  color: var(--ctp-yellow);
+}
+.markdown-source-view.mod-cm6 .HyperMD-list-line-2,
+.markdown-source-view.mod-cm6 .HyperMD-list-line-3 {
+  color: var(--ctp-subtext0);
+}
+.markdown-source-view.mod-cm6 .HyperMD-list-line-3 .list-bullet::after {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  transform: none;
+  background-color: transparent;
+  border: 1px solid var(--ctp-text);
+}
+.markdown-source-view.mod-cm6 .HyperMD-list-line-3 .cm-strong {
+  color: var(--ctp-text);
 }
 
 .app-container .status-bar .status-bar-item .editor-width-slider-value {

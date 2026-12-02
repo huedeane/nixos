@@ -1,0 +1,125 @@
+// Note body styling for both reading view and live preview: section headings, rules and term lists
+
+$reading: ".markdown-rendered";
+$editor: ".markdown-source-view.mod-cm6";
+
+// Diamond marker for top-level items that have sub-items (the main structure)
+@mixin diamond {
+  width: 7px;
+  height: 7px;
+  border-radius: 0;
+  transform: rotate(45deg);
+  background-color: var(--ctp-yellow);
+  border: none;
+}
+
+// Round marker; hollow for the third level
+@mixin dot($color, $hollow: false) {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  transform: none;
+  @if $hollow {
+    background-color: transparent;
+    border: 1px solid $color;
+  } @else {
+    background-color: $color;
+    border: none;
+  }
+}
+
+// --- Section headings: a little bigger than body text, lavender ---
+#{$reading} h3,
+#{$editor} .HyperMD-header-3 {
+  --h3-size: 1.15em;
+  --h3-weight: 500;
+  --h3-color: var(--ctp-lavender);
+}
+
+#{$reading} h3 {
+  margin-top: 1.6em;
+}
+
+// --- Rules under headings: brighter dotted line ---
+#{$reading} hr,
+#{$editor} .hr hr {
+  border: none;
+  border-top: 3px dotted var(--ctp-overlay2);
+}
+
+// --- Lists ---
+// Reading view: nesting is in the DOM
+#{$reading} {
+  ul > li > .list-bullet::after {
+    @include dot(var(--ctp-lavender));
+  }
+
+  ul > li > strong:first-of-type,
+  ul > li > p > strong:first-child {
+    color: var(--ctp-lavender);
+  }
+
+  .el-ul > ul > li:has(> ul) {
+    > .list-bullet::after {
+      @include diamond;
+    }
+
+    // Loose items (blank line between them) wrap their text in a <p>
+    > strong:first-of-type,
+    > p > strong:first-child {
+      color: var(--ctp-yellow);
+    }
+  }
+
+  ul ul > li {
+    color: var(--ctp-subtext0);
+  }
+
+  ul ul ul > li {
+    > .list-bullet::after {
+      @include dot(var(--ctp-text), true);
+    }
+
+    > strong:first-of-type {
+      color: var(--ctp-text);
+    }
+  }
+}
+
+// Live preview: each item is a line with its depth in the class, children follow as siblings
+#{$editor} {
+  .HyperMD-list-line {
+    .list-bullet::after {
+      @include dot(var(--ctp-lavender));
+    }
+
+    .cm-strong {
+      color: var(--ctp-lavender);
+    }
+  }
+
+  .HyperMD-list-line-1:has(+ .HyperMD-list-line-2) {
+    .list-bullet::after {
+      @include diamond;
+    }
+
+    .cm-strong {
+      color: var(--ctp-yellow);
+    }
+  }
+
+  .HyperMD-list-line-2,
+  .HyperMD-list-line-3 {
+    color: var(--ctp-subtext0);
+  }
+
+  .HyperMD-list-line-3 {
+    .list-bullet::after {
+      @include dot(var(--ctp-text), true);
+    }
+
+    .cm-strong {
+      color: var(--ctp-text);
+    }
+  }
+}

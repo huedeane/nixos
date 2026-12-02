@@ -234,6 +234,11 @@ $border-width: 3px;
               .view-actions {
                 gap: 10px;
                 --icon-size: var(--icon-l);
+
+                // Toggled-on buttons (Neovim / Claude Code) sit on lavender, so the icon goes dark
+                .clickable-icon.is-active {
+                  color: var(--ctp-mantle);
+                }
               }
 
               .view-header-title {
@@ -697,4 +702,8 @@ $border-width: 3px;
       border-radius: 0px 0px 10px 10px;
     }
   }
+}
+
+.metadata-property-value:focus-within {
+  background-color: var(--metadata-input-background);
 }
