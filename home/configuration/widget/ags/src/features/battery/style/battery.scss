@@ -1,5 +1,5 @@
-@use "../../../style" as *;
+@use "../../../lib/variables" as *;
 
 .battery.component {
-  padding: 0px 10px 0px 10px;
+  padding: 0px bar(10px) 0px bar(10px);
 }

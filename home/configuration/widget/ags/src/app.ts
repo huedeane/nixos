@@ -10,6 +10,7 @@ import { toggleLauncher } from "@features/launcher/launcher"
 import { toggleNotifications } from "@features/notification/notification"
 import { closePopups, focusPopup } from "@shared/service/popover"
 import HeaderBar from "@layouts/header-bar/header-bar"
+import { applyBaseCss } from "@lib/utils"
 import WindowClose from "@features/window-close/window-close"
 import RecordBorder from "@features/record-border/record-border"
 import ColumnPeek from "@features/column-peek/column-peek"
@@ -20,7 +21,6 @@ import PopupDim from "@shared/component/popup-dim/popup-dim"
 import style from "./style.scss"
 
 app.start({
-  css: style,
   requestHandler(argv, res) {
     if (argv[0] === "record-border") return res(handleRecordBorder(argv.slice(1)))
     if (argv[0] === "launcher") return res(toggleLauncher())
@@ -34,6 +34,7 @@ app.start({
     res(`unknown request: ${argv.join(" ")}`)
   },
   main() {
+    applyBaseCss(style)
     app.get_monitors().map(HeaderBar)
     app.get_monitors().map(WindowClose)
     app.get_monitors().map(RecordBorder)

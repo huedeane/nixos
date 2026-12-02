@@ -3,7 +3,7 @@ import { Astal, Gdk, Gtk } from "ags/gtk4"
 import GLib from "gi://GLib"
 
 // Project
-import { hyprLua, onFocusMove } from "./hyprland"
+import { focusedClientMonitorName, focusedMonitorName, hyprLua, onFocusMove } from "./hyprland"
 
 // Open bar popovers, most recently opened last
 const openPopovers = new Set<Gtk.Popover>()
@@ -42,14 +42,47 @@ export const closeOnFocusLoss = (popover: Gtk.Popover) => {
   popover.connect("closed", () => autoClose.delete(popover))
 }
 
+// A burst of focus events is judged once it settles: a VNC tap bounces focus to the other monitor and back
+const FOCUS_SETTLE_MS = 150
+let burstStart = 0
+let workspaceMoved = false
+let settleTimer = 0
+
 onFocusMove((event, data) => {
   // An empty activewindowv2 is focus leaving every window, not moving to another one
   if (autoClose.size === 0 || (event === "activewindowv2" && data === "")) return
-  const now = GLib.get_monotonic_time()
-  for (const [popover, shownAt] of autoClose) {
-    if ((now - shownAt) / 1000 > OPEN_GRACE_MS) popover.popdown()
-  }
+  if (!settleTimer) burstStart = GLib.get_monotonic_time()
+  else GLib.source_remove(settleTimer)
+  if (event === "workspacev2") workspaceMoved = true
+  settleTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, FOCUS_SETTLE_MS, () => {
+    settleTimer = 0
+    closeIfFocusLeft()
+    workspaceMoved = false
+    return GLib.SOURCE_REMOVE
+  })
 })
+
+// Focus left a popover if its monitor lost focus, its workspace changed, or a window on its monitor took focus
+const closeIfFocusLeft = () => {
+  for (const [popover, shownAt] of autoClose) {
+    if ((burstStart - shownAt) / 1000 <= OPEN_GRACE_MS) continue
+    const bar = popover.get_parent()?.get_root() as Astal.Window | null | undefined
+    const monitor = bar?.gdkmonitor?.connector
+    if (workspaceMoved || focusedMonitorName() !== monitor || focusedClientMonitorName() === monitor) popover.popdown()
+  }
+}
+
+// The frame's border shows hover but lies outside the inner button, so a click there toggles the popover too
+export const clickableBorder = (menubutton: Gtk.MenuButton) => {
+  const click = new Gtk.GestureClick()
+  click.connect("released", (_, _n, x, y) => {
+    if (menubutton.pick(x, y, Gtk.PickFlags.DEFAULT) !== menubutton) return
+    const popover = menubutton.get_popover()
+    if (popover?.visible) popover.popdown()
+    else popover?.popup()
+  })
+  menubutton.add_controller(click)
+}
 
 export const closePopups = () => {
   const count = autoClose.size

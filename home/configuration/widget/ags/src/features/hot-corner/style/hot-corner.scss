@@ -1,4 +1,4 @@
-@use "../../../style" as *;
+@use "../../../lib/variables" as *;
 
 // Practically invisible, but not empty: Hyprland drops a layer that never draws anything
 window.hot-corner {

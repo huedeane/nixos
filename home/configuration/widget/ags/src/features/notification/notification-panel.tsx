@@ -270,7 +270,7 @@ export function NotificationPanel({ src }: { src: Source }) {
         </button>
         <button cursor={pointer} cssClasses={["clear"]} onClicked={src.clear}>
           <box cssClasses={["inner"]}>
-            <label useMarkup label={colored("Clear all", MANTLE, true)} />
+            <label useMarkup label={colored("Clear All", MANTLE, true)} />
           </box>
         </button>
       </box>

@@ -59,3 +59,9 @@ $radius: 10px;
 $border-width: 3px;
 $font-family: "ComicShannsMono Nerd Font Mono";
 $font-size: 16px;
+
+// Header bar size: its paddings and icons are multiplied by this (popovers excluded)
+$bar-scale: 1.25;
+@function bar($size) {
+  @return $size * $bar-scale;
+}

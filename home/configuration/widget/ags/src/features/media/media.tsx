@@ -58,14 +58,15 @@ const marquee = (parts: Part[], tick: number) => {
 }
 
 const DIVIDER_DOTS = 3
-const DIVIDER_GAP = 3
+const DIVIDER_GAP = 4
 
 const ICON_SKIP_OFF = "\u{f517}"
 
+// Sizes at the bar scale ($bar-scale in _variables.scss)
 const CAVA_BARS = 5
-const CAVA_BAR_WIDTH = 3
+const CAVA_BAR_WIDTH = 4
 const CAVA_GAP = 2
-const CAVA_HEIGHT = 14
+const CAVA_HEIGHT = 18
 
 function Divider() {
   return (

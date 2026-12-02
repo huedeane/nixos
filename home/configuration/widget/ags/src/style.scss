@@ -46,6 +46,11 @@ label {
 
 }
 
+// Bar text (labels marked "text", not icons) nudged down since the font sits high; global so a feature can override
+.header-bar .component label.text {
+  transform: translateY(1px);
+}
+
 // Bar popovers (launcher, notifications) slide down into place as they open; the class is added
 // on show, which starts the animation, and removed on close so the next open runs it again
 @keyframes slide-down {

@@ -1,13 +1,13 @@
-@use "../../../style" as *;
+@use "../../../lib/variables" as *;
 
 .workspace.component {
 
   .workspace-navigator {
     #button.ws {
-      padding-right: 10px;
+      padding-right: bar(10px);
 
       &:last-child {
-        margin-right: -10px;
+        margin-right: bar(-10px);
       }
     }
   }
@@ -19,7 +19,7 @@
     }
 
     &:last-child {
-      padding-right: 5px;
+      padding-right: bar(5px);
     }
   }
 
@@ -27,7 +27,7 @@
     background: transparent;
     font-size: $font-size;
     padding: 0px;
-    min-width: 20px;
+    min-width: bar(20px);
     border: none;
     color: $lavender;
 

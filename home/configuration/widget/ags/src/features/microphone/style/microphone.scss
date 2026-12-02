@@ -1,5 +1,10 @@
-@use "../../../style" as *;
+@use "../../../lib/variables" as *;
 
 // .microphone.component {
 //   padding: 0px 12px 0px 5px;
 // }
+
+// The mic glyph sits a little high in the font
+.header-bar .microphone.component .icon {
+  transform: translateY(1px);
+}

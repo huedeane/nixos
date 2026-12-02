@@ -1,4 +1,4 @@
-@use "../../../style" as *;
+@use "../../../lib/variables" as *;
 
 .notification.component {
   padding: 0px;
@@ -6,18 +6,18 @@
   > button {
     background: transparent;
     border: none;
-    padding: 0px 2px 0px 0px;
-    min-width: 30px;
+    padding: 0px bar(2px) 0px 0px;
+    min-width: bar(30px);
   }
 
   // With a count next to the bell, pad both sides like the other components
   &.has-count > button {
-    padding: 0px 10px;
+    padding: 0px bar(10px);
   }
 
   &.dnd > button {
-    padding: 0px 8px 0px 0px;
-    min-width: 24px;
+    padding: 0px bar(8px) 0px 0px;
+    min-width: bar(24px);
   }
 
   popover > contents {

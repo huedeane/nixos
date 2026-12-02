@@ -36,7 +36,7 @@ export default function Volume({ lockScreen = false }: { lockScreen?: boolean } 
       {/* No spacing on the lock screen, which spaces the icon itself (lock-screen.scss) */}
       <box spacing={lockScreen ? 0 : 15}>
         <label cssClasses={["icon"]} label={volumeLabel} />
-        <label label={volume((v) => `${Math.round(v * 100)}%`)} />
+        <label cssClasses={["text"]} label={volume((v) => `${Math.round(v * 100)}%`)} />
       </box>
     </button>
   )

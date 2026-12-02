@@ -5,6 +5,13 @@ import GLib from "gi://GLib"
 
 export const pointer = Gdk.Cursor.new_from_name("pointer", null)
 
+// Global stylesheet at a lower priority than app.apply_css, so each feature's scoped rules beat it whatever the load order
+export const applyBaseCss = (css: string) => {
+  const provider = new Gtk.CssProvider()
+  provider.load_from_string(css)
+  Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default()!, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION - 1)
+}
+
 // Point a bar popover at the middle of the screen instead of its button
 export const centerOnScreen = (popover: Gtk.Popover) => {
   const button = popover.get_parent()

@@ -29,7 +29,7 @@ export default function Microphone({ lockScreen = false }: { lockScreen?: boolea
       <box spacing={lockScreen ? 0 : 10}>
         <label cssClasses={["icon"]} label={allMuted((m) => (m ? "󰍭" : "󰍬"))} />
         <label
-          cssClasses={["percentage"]}
+          cssClasses={["percentage", "text"]}
           label={volume((v) => `${Math.round(v * 100)}%`)}
         />
       </box>

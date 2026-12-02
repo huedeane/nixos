@@ -1,12 +1,40 @@
-@use "../../../style" as *;
+@use "../../../lib/variables" as *;
 
 .datetime.component {
   font-family: "ComicShannsMono Nerd Font Mono";
-  font-weight: bold;
 
   button {
     background: transparent;
     color: $lavender;
     border: none;
+  }
+
+  > button {
+    padding-left: bar(10px);
+    padding-right: bar(10px);
+  }
+}
+
+// Date in plain text, split by dots from the time (yellow via markup, which no theme rule can override); under .header-bar so it outranks .component's colours
+.header-bar .datetime.component {
+  .date {
+    color: $text;
+  }
+
+  .divider .dot {
+    min-width: bar(2px);
+    min-height: bar(2px);
+    border-radius: bar(1px);
+    background: $overlay1;
+  }
+
+  &:hover {
+    .date {
+      color: $yellow;
+    }
+
+    .divider .dot {
+      background: $yellow;
+    }
   }
 }

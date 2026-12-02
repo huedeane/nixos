@@ -7,7 +7,7 @@ import app from "ags/gtk4/app"
 // Project
 import { MonitorFocusContext } from "@lib/context"
 import { centerOnScreen, clearHover, colored, pointer } from "@lib/utils"
-import { closeOnFocusLoss, trackFullRedraw } from "@shared/service/popover"
+import { clickableBorder, closeOnFocusLoss, trackFullRedraw } from "@shared/service/popover"
 import { getSource } from "./service/notifications"
 import type { Source } from "./service/notifications"
 import { NotificationPanel } from "./notification-panel"
@@ -45,6 +45,7 @@ export default function Notification({
 
   return (
     <menubutton
+      $={lockScreen ? undefined : clickableBorder}
       // Without a panel there's nothing to click or tab to: no pointer cursor, hover or focus
       cursor={lockScreen ? null : pointer}
       canTarget={!lockScreen}

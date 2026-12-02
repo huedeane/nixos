@@ -7,7 +7,7 @@ import app from "ags/gtk4/app"
 // Project
 import { MonitorFocusContext } from "@lib/context"
 import { centerOnScreen, clearHover, pointer } from "@lib/utils"
-import { closeOnFocusLoss, trackFullRedraw } from "@shared/service/popover"
+import { clickableBorder, closeOnFocusLoss, trackFullRedraw } from "@shared/service/popover"
 import { LauncherPanel } from "./launcher-panel"
 import { dimAround } from "@shared/component/popup-dim/popup-dim"
 
@@ -34,6 +34,7 @@ export default function Launcher() {
 
   return (
     <menubutton
+      $={clickableBorder}
       cursor={pointer}
       cssClasses={isFocused((f) => ["launcher", "component", ...(f ? ["focused"] : [])])}
     >

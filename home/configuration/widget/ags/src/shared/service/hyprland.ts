@@ -16,6 +16,9 @@ export const focusedMonitor = () => createBinding(hypr, "focusedMonitor")
 // Connector name of the monitor Hyprland has focused right now
 export const focusedMonitorName = () => hypr.get_focused_monitor()?.get_name()
 
+// Connector name of the monitor the focused window is on
+export const focusedClientMonitorName = () => hypr.get_focused_client()?.get_monitor()?.get_name()
+
 // Calls back on every Hyprland IPC event (name and data, e.g. "submap", "scrolloverview")
 export const onHyprEvent = (callback: (event: string, data: string) => void) =>
   hypr.connect("event", (_, event, data) => callback(event, data))

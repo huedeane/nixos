@@ -32,7 +32,7 @@ export default function Battery() {
       spacing={10}
     >
       <label label={icon} />
-      <label label={percentage((p) => `${Math.round(p * 100)}%`)} />
+      <label cssClasses={["text"]} label={percentage((p) => `${Math.round(p * 100)}%`)} />
     </box>
   )
 }

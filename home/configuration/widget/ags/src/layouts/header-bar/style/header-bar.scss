@@ -1,7 +1,17 @@
-@use "../../../style" as *;
+@use "../../../lib/variables" as *;
 
 .header-bar-component {
   padding: 20px 20px 0px 20px;
+}
+
+// Bar text size; popovers inherit from their button, so they're reset to the normal size
+.header-bar .component,
+.header-bar .component > button {
+  font-size: $font-size;
+}
+
+.header-bar .component > popover {
+  font-size: $font-size;
 }
 
 // Matches Hyprland's dim_around (decoration.dim_around = 0.4) while a floating TUI is open,
