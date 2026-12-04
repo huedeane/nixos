@@ -1,11 +1,21 @@
-# Print the GitHub contribution calendar as a markdown table: python3 -I graph.py [user] [weeks]
+# Print the GitHub contribution calendar as a markdown table: python3 -I graph.py [user] [weeks] [--target YYYY-MM-DD[:N] ...]
 import re
 import sys
 import urllib.request
 from datetime import date, timedelta
 
-user = sys.argv[1] if len(sys.argv) > 1 else "huedeane"
-weeks = int(sys.argv[2]) if len(sys.argv) > 2 else 5
+# --target marks a day new commits will land on, optionally with how many (e.g. 2026-12-04:3)
+args, targets = [], {}
+argv = iter(sys.argv[1:])
+for a in argv:
+    if a == "--target":
+        d, _, n = next(argv).partition(":")
+        targets[date.fromisoformat(d)] = int(n) if n else 0
+    else:
+        args.append(a)
+
+user = args[0] if len(args) > 0 else "huedeane"
+weeks = int(args[1]) if len(args) > 1 else 5
 
 url = f"https://github.com/users/{user}/contributions"
 html = urllib.request.urlopen(url, timeout=15).read().decode()
@@ -33,6 +43,10 @@ today = date.today()
 
 
 def cell(d):
+    if d in targets:
+        n = targets[d]
+        base = f"{d:%b} {d.day}: {days.get(d, 0)}"
+        return f"📌 **{base} → +{n}**" if n else f"📌 **{base} ← commit here**"
     if d not in days:
         return ""
     if days[d] == 0 and d >= today:
@@ -58,7 +72,7 @@ for r in rows:
 # Summary: total, days behind (empty days before today), current streak, busiest day
 window = [d for d in days if first <= d <= last]
 total = sum(days[d] for d in window)
-behind = sorted(d for d in window if d < today and days[d] == 0)
+behind = sorted(d for d in window if d < today and days[d] == 0 and d not in targets)
 streak, d = 0, today if days.get(today) else today - timedelta(days=1)
 while days.get(d, 0) > 0:
     streak += 1
@@ -68,6 +82,9 @@ print(
     f"\n{total} contributions from {first:%b} {first.day} to {last:%b} {last.day} · "
     f"streak {streak} day{'' if streak == 1 else 's'} · busiest {best:%b} {best.day} ({days[best]})"
 )
+for d, n in sorted(targets.items()):
+    what = f"{n} commit{'' if n == 1 else 's'}" if n else "Commits"
+    print(f"\n**📌 {what} going on {d:%a} {d:%b} {d.day}** ({days.get(d, 0)} there already)")
 if behind:
     dates = ", ".join(f"{d:%b} {d.day}" for d in behind)
     print(f"\n**🟥 {len(behind)} day{'' if len(behind) == 1 else 's'} behind:** {dates}")

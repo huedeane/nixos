@@ -18,4 +18,4 @@ Arguments: `$ARGUMENTS`
 
 If the script fails (no network, GitHub changed its markup), say so with the error and stop. Don't fake the table from `git log`.
 
-Table key: weekdays down the left (Sunday first, as on GitHub), one column per week; each cell is `🟩 <date>: <contributions>`, `🟥 ~~<date>~~ **empty**` = none (counted in "days behind"), `⬜ <date>` = today or later with nothing yet, blank = not yet in GitHub's calendar.
+Table key: weekdays down the left (Sunday first, as on GitHub), one column per week; each cell is `🟩 <date>: <contributions>`, `🟥 ~~<date>~~ **empty**` = none (counted in "days behind"), `⬜ <date>` = today or later with nothing yet, blank = not yet in GitHub's calendar, `📌 **<date>: <contributions> → +<N>**` = a day passed with `--target <YYYY-MM-DD>[:N]` (used by git-commit-preview to mark where new commits go).

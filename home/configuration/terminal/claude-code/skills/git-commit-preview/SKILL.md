@@ -48,10 +48,10 @@ If the arguments give a date ("on <YYYY-MM-DD>"), start from that day instead.
 
 ## 3. Preview, then stop
 
-First show the contribution graph, so the user sees the gaps the commits will fill. Run the `git-contribution-graph` skill's script and paste its output verbatim as markdown (not in a code block):
+First show the contribution graph, so the user sees the gaps the commits will fill and where these ones land. Run the `git-contribution-graph` skill's script with one `--target <YYYY-MM-DD>:<commit count>` per commit day (two when split), and paste its output verbatim as markdown (not in a code block):
 
 ```sh
-python3 -I ~/.claude/skills/git-contribution-graph/graph.py
+python3 -I ~/.claude/skills/git-contribution-graph/graph.py --target <YYYY-MM-DD>:<N>   # e.g. --target 2026-12-04:3
 ```
 
 If it fails, mention the error in one line and continue with the preview.
