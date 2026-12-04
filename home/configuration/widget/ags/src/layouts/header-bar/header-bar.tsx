@@ -1,7 +1,8 @@
 // Libraries
 import { Astal, Gtk, Gdk } from "ags/gtk4"
-import { createComputed } from "ags"
+import { createComputed, createState } from "ags"
 import app from "ags/gtk4/app"
+import GLib from "gi://GLib"
 
 // Project
 import { MonitorFocusContext } from "@lib/context"
@@ -32,6 +33,10 @@ export default function Bar(gdkmonitor: Gdk.Monitor) {
     () => focusedMon()?.name === gdkmonitor.connector,
   )
 
+  // GTK skips CSS animations on unmapped widgets, so the fall only plays if "revealed" lands after the bar is on screen
+  const [mapped, setMapped] = createState(false)
+  const landed = createComputed([revealed, mapped], (r, m) => r && m)
+
   return (
     <window
       visible
@@ -41,11 +46,24 @@ export default function Bar(gdkmonitor: Gdk.Monitor) {
       exclusivity={Astal.Exclusivity.EXCLUSIVE}
       anchor={TOP | LEFT | RIGHT}
       application={app}
+      $={(self) => {
+        // Waits for a run of smooth frames, so startup work blocking the main loop can't eat the animation
+        let last = 0
+        let smooth = 0
+        self.add_tick_callback((_, clock) => {
+          const now = clock.get_frame_time()
+          smooth = last && now - last < 40_000 ? smooth + 1 : 0
+          last = now
+          if (smooth < 6) return GLib.SOURCE_CONTINUE
+          setMapped(true)
+          return GLib.SOURCE_REMOVE
+        })
+      }}
     >
       <MonitorFocusContext value={focused}>
         {() => (
           <centerbox
-            cssClasses={revealed((r) => (r ? ["header-bar", "revealed"] : ["header-bar"]))}
+            cssClasses={landed((r) => (r ? ["header-bar", "revealed"] : ["header-bar"]))}
             hexpand
             halign={Gtk.Align.FILL}
           >

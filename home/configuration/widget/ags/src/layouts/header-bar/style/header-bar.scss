@@ -36,10 +36,11 @@
   }
 }
 
-.header-bar:not(.revealed) .component {
+// Animates each feature's outer widget, which lives for the whole bar, so pills swapped in later (media) land in sync
+.header-bar:not(.revealed) > box > * {
   opacity: 0;
 }
 
-.header-bar.revealed .component {
-  animation: bar-fall 1000ms cubic-bezier(0.22, 1, 0.36, 1);
+.header-bar.revealed > box > * {
+  animation: bar-fall 2000ms cubic-bezier(0.22, 1, 0.36, 1);
 }
