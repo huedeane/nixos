@@ -40,6 +40,16 @@
     "tags": ["hyprland", "uwsm", "tty", "login"]
   },
   {
+    "command": "nix-rebuild",
+    "description": "Rebuild NixOS Config (Current Host)",
+    "tags": ["nix", "rebuild", "build", "switch", "nh"]
+  },
+  {
+    "command": "nix-rebuild-edit",
+    "description": "Rebuild NixOS Config In Edit Mode (Current Host)",
+    "tags": ["nix", "rebuild", "build", "switch", "nh", "edit"]
+  },
+  {
     "command": "nix-collect-garbage",
     "description": "Nix Garbage Collection",
     "tags": ["nix", "maintenance", "cleanup"]
