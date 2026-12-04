@@ -1,6 +1,7 @@
 {
   lib,
   config,
+  pkgs,
   ...
 }:
 
@@ -9,6 +10,10 @@ let
 in
 {
   programs.obsidian.enable = true;
+
+  # Obsidian 1.15.1 crashes on nixpkgs' Electron 45 (webRequest details.frame is undefined for worker
+  # requests, so the indexer hangs); keep it on Electron 43 until nixpkgs ships a fixed build
+  programs.obsidian.package = pkgs.obsidian.override { electron = pkgs.electron_43; };
 
   home.file.".local/bin/obsidian-open.sh" = {
     source = ./obsidian-open.sh;

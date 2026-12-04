@@ -20,6 +20,10 @@
   ]
   ++ lib.optional withSecrets ../../modules/storage/qnap-nas/qnap-nas.nix;
 
+  # amdgpu in the initrd so the GPUs are up before greetd: loaded later from the root fs,
+  # sway started on simpledrm, lost it when amdgpu took over and greetd hit its restart limit
+  boot.initrd.kernelModules = [ "amdgpu" ];
+
   # Networking
   networking = {
     hostName = "${hostname}";
