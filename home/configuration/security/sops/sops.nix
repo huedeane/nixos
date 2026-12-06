@@ -36,6 +36,7 @@
       "qnap/username" = { };
       "qnap/password" = { };
       "qnap/device".path = "${config.sops.defaultSymlinkPath}/qnap_device";
+      "qnap/tailscale_host".path = "${config.sops.defaultSymlinkPath}/qnap_tailscale_host";
     };
 
     templates."qnap_credentials" = {

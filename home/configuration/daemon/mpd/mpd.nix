@@ -25,7 +25,7 @@ in
     '';
   };
 
-  # Socket clients can add files outside music_directory (e.g. /mnt/nas)
+  # Socket clients can add files outside music_directory (e.g. /mnt/shared)
   home.sessionVariables.MPD_HOST = lib.mkForce "/run/user/1000/mpd/socket";
 
   services.mpd-mpris.enable = true;

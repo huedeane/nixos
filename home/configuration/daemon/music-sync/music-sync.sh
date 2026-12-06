@@ -5,7 +5,7 @@
 set -euo pipefail
 
 local_dir="$HOME/Music"
-nas_dir="/mnt/nas/Music"
+nas_dir="/mnt/shared/Music"
 local_db="$local_dir/sticker.sql"
 nas_db="$nas_dir/sticker.sql"
 state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/music-sync"
@@ -16,7 +16,7 @@ exec 9>"$state_dir/lock"
 flock -n 9 || { echo "music-sync already running"; exit 0; }
 
 # Away from home (or NAS not mounted yet): nothing to do, catch up next run
-if ! mountpoint -q /mnt/nas || [ ! -d "$nas_dir" ]; then
+if ! mountpoint -q /mnt/shared || [ ! -d "$nas_dir" ]; then
   echo "NAS not mounted, skipping"
   exit 0
 fi

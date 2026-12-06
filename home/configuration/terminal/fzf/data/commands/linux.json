@@ -95,8 +95,8 @@
     "tags": ["android", "phone", "mtp", "unmount"]
   },
   {
-    "command": "systemctl start mount-nas && echo \"NAS mounted at: /mnt/nas\"",
-    "description": "Mount QNAP NAS at /mnt/nas",
+    "command": "systemctl start mount-nas && echo \"NAS mounted at: /mnt/shared (Archive at /mnt/archive)\"",
+    "description": "Mount QNAP NAS at /mnt/shared and /mnt/archive",
     "tags": ["nas", "qnap", "cifs", "mount", "files"]
   },
   {

@@ -114,7 +114,7 @@ nas() {
 
   echo "Mounting NAS ..."
   systemctl start mount-nas || { echo "Failed: check 'journalctl -u mount-nas'"; return 1; }
-  echo "NAS mounted at: /mnt/nas"
+  echo "NAS mounted at: /mnt/shared (Archive at /mnt/archive)"
 }
 
 help() {
@@ -135,6 +135,7 @@ help() {
   echo "  mount-all --> mount all external / secondary drives"
   echo "  unmount-all --> unmount all external drives"
   echo "  phone / phone -u --> mount / unmount a connected phone (MTP)"
-  echo "  nas / nas -u --> mount / unmount the QNAP NAS at /mnt/nas"
+  echo "  nas / nas -u --> mount / unmount the QNAP NAS at /mnt/shared and /mnt/archive"
   echo ""
 }
+

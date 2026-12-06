@@ -10,7 +10,7 @@ in
 
   # Started from the login session (see mount-nas-login below), not at boot.
   systemd.services.mount-nas = {
-    description = "Mount QNAP NAS Shared folder over CIFS";
+    description = "Mount QNAP NAS Shared and Archive folders over CIFS";
     after = [ "network-online.target" ];
     wants = [ "network-online.target" ];
     serviceConfig = {
@@ -21,19 +21,39 @@ in
       TimeoutStartSec = "150s";
       ExecStart = pkgs.writeShellScript "mount-nas-start" ''
         set -u
-        mkdir -p /mnt/nas
-        ${pkgs.util-linux}/bin/mountpoint -q /mnt/nas && exit 0
         device=$(cat ${hmSops.secrets."qnap/device".path})
-        for _ in $(seq 1 60); do
-          ${pkgs.cifs-utils.bin}/bin/mount.cifs "$device" /mnt/nas \
-            -o credentials=${hmSops.templates."qnap_credentials".path},uid=1000,gid=100,vers=3.0 \
-            && exit 0
+        share=''${device##*/}
+        lan=''${device#//}; lan=''${lan%%/*}
+        # LAN address first, then the NAS's Tailscale (MagicDNS) name when away from home
+        hosts=("$lan" "$(cat ${hmSops.secrets."qnap/tailscale_host".path})")
+
+        cifs() {
+          mkdir -p "$2"
+          ${pkgs.util-linux}/bin/mountpoint -q "$2" && return 0
+          ${pkgs.cifs-utils.bin}/bin/mount.cifs "$1" "$2" \
+            -o credentials=${hmSops.templates."qnap_credentials".path},uid=1000,gid=100,vers=3.0
+        }
+
+        for _ in $(seq 1 24); do
+          for host in "''${hosts[@]}"; do
+            # Quick SMB port probe so an unreachable LAN address doesn't stall on mount.cifs's long timeout
+            ${pkgs.coreutils}/bin/timeout 2 "$BASH" -c "</dev/tcp/$host/445" 2>/dev/null || continue
+            if cifs "//$host/$share" /mnt/shared; then
+              # Archive share (backups, kept out of Nextcloud) sits next to Shared; a missing share doesn't fail the unit
+              cifs "//$host/Archive" /mnt/archive || echo "Archive share not mounted" >&2
+              echo "Mounted via $host"
+              exit 0
+            fi
+          done
           sleep 2
         done
-        echo "Failed to mount $device after 60 attempts" >&2
+        echo "Failed to mount the NAS over LAN or Tailscale" >&2
         exit 1
       '';
-      ExecStop = "-${pkgs.util-linux}/bin/umount /mnt/nas";
+      ExecStop = [
+        "-${pkgs.util-linux}/bin/umount /mnt/archive"
+        "-${pkgs.util-linux}/bin/umount /mnt/shared"
+      ];
     };
   };
 

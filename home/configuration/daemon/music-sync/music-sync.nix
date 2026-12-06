@@ -42,7 +42,7 @@ in
     musicImport
   ];
 
-  # Sync ~/Music (songs + MPD sticker DB) with /mnt/nas/Music; skips when the NAS isn't mounted
+  # Sync ~/Music (songs + MPD sticker DB) with /mnt/shared/Music; skips when the NAS isn't mounted
   systemd.user.services.music-sync = {
     Unit.Description = "Sync ~/Music with the NAS";
     Service = {
