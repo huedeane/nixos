@@ -34,11 +34,13 @@ The script is the `music-import` command (installed by the nix config, `home/con
    ```
    Fix what's under PROBLEMS. Missing tracks, track-count mismatches, lossy sources, low-bitrate MP3s and a missing cover need the user's call. Titles taken from filenames need checking. Retag individual tracks (title/artist) with mutagen before re-running if needed.
 
-4. **Show the user the plan**: the destination folder, album-level tags, a few example file names, what goes to `~/Music-extras`, and any accepted problems. Wait for their OK.
+4. **Check the track numbers in the file names.** They are padded to the width of the disc's track total, like the track tag: a disc with 100+ tracks gets `001.` … `099.`, `100.` (`1-001.` when multi-disc), so file managers like yazi sort track 100 last instead of after `10.`. Discs under 100 tracks keep `01.`. The script does this; confirm the dry run's names follow it. Use the same padding when renaming or replacing an album by hand (e.g. one with ratings, see Limits).
 
-5. **Apply**: the same command with `--apply` (add `--force` only for problems the user accepted). The script holds the music-sync lock, builds the album in a staging folder, then moves it into place, and asks MPD to rescan it. A source outside `~/Music` is left in place; tell the user they can delete it.
+5. **Show the user the plan**: the destination folder, album-level tags, a few example file names (including the first and last track), what goes to `~/Music-extras`, and any accepted problems. Wait for their OK.
 
-6. **Afterwards**:
+6. **Apply**: the same command with `--apply` (add `--force` only for problems the user accepted). The script holds the music-sync lock, builds the album in a staging folder, then moves it into place, and asks MPD to rescan it. A source outside `~/Music` is left in place; tell the user they can delete it.
+
+7. **Afterwards**:
    - If this is a new series, or a new album artist/genre for one, add it to `~/Music/LIBRARY-NOTES.md`.
    - Report the result: destination, track count, anything left for the user (e.g. cover to find, source to delete).
 

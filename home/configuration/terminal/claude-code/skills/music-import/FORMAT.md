@@ -16,7 +16,7 @@ The whole library is 320k MP3; convert any new FLAC rips with ffmpeg (`-c:a libm
 
 - Single disc: `NN. Title.mp3` (`01. Title.mp3`).
 - Multi-disc: `D-NN. Title.mp3` (`2-13. Title.mp3`). The disc number isn't padded.
-- The filename number has at least 2 digits, even when the track tag uses 3 (`1-98. Title.mp3` has track tag `098/116`).
+- The filename number is padded like the track tag: to the width of the disc's track total, minimum 2 digits (`1-098. Title.mp3` has track tag `098/116`), so file managers sort track 100+ last.
 - Albums with no official tracklist (unofficial collections) use plain `Title.mp3`, with no number prefix and an empty track tag. Some are to be left alone entirely; see `~/Music/LIBRARY-NOTES.md`.
 - Title text comes from the title tag. Characters that can't go in file names, or that tools mangle, are substituted. These substitutions already exist in the library, so don't "fix" them:
   - `/` → ` - ` (`A / B` → `A - B`)

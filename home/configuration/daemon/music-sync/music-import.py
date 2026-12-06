@@ -256,14 +256,16 @@ def plan(a):
     names = Counter()
     for t in tracks:
         title = file_title(t["title"])
+        # Same padding as the track tag (width of the disc's total) so 100+ sorts last
+        tnum = t["trck_new"].split("/")[0] if "trck_new" in t else f"{t['track']:02d}" if t["track"] is not None else None
         if a.unofficial:
             name = f"{title}.mp3"
         elif t["track"] is None:
             name = f"?? {title}.mp3"
         elif ndisc > 1:
-            name = f"{t['disc']}-{t['track']:02d}. {title}.mp3"
+            name = f"{t['disc']}-{tnum}. {title}.mp3"
         else:
-            name = f"{t['track']:02d}. {title}.mp3"
+            name = f"{tnum}. {title}.mp3"
         t["name"] = name
         names[name.lower()] += 1
     for n, c in names.items():
