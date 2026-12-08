@@ -47,6 +47,8 @@
 --color=hl:#E78284,hl+:#E78284
 --color=selected-bg:#BABBF1
 --bind 'ctrl-v:execute(nvim {})'
+# One click picks an item, like the popups' Enter (pickers that do more on Enter rebind left-click to match)
+--bind 'left-click:accept'
 --no-hscroll
 
 # --- Preview ---

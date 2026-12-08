@@ -73,4 +73,9 @@ in
     source = ./scripts/tmux-input.sh;
     executable = true;
   };
+
+  home.file.".local/bin/tmux-tree.sh" = {
+    source = ./scripts/tmux-tree.sh;
+    executable = true;
+  };
 }

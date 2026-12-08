@@ -4,7 +4,7 @@ style=(--layout=reverse --border=none --list-border=none --input-border=none --i
 
 if [ "$1" = --confirm ]; then
   shift
-  choice=$(printf 'No\nYes\n' | fzf "${style[@]}" --prompt=' > ' --list-label='') || exit 0
+  choice=$(printf 'No\nYes\n' | fzf "${style[@]}" --no-input --list-label='' --bind 'left-click:accept') || exit 0
   [ "$choice" = Yes ] && tmux "$@"
   exit 0
 fi

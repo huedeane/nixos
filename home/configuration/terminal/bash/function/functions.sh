@@ -127,6 +127,7 @@ help() {
   echo "Aliases"
   echo "  f --> yazi file manager"
   echo "  m --> rmpc music player"
+  echo "  tmux ssh --> attach/create the \"ssh\" tmux session"
   echo "  bash-update --> reload bashrc"
   echo "  secret-edit --> edit sops age key (keys.txt)"
   echo "  hypr-update --> edit hyprland.conf"
@@ -139,3 +140,11 @@ help() {
   echo ""
 }
 
+# `tmux ssh` attaches to (or creates) the "ssh" session; anything else goes to tmux as usual
+tmux() {
+  if [ "$#" -eq 1 ] && [ "$1" = "ssh" ]; then
+    command tmux new-session -A -s ssh
+  else
+    command tmux "$@"
+  fi
+}

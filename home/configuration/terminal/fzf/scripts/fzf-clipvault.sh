@@ -53,6 +53,7 @@ clipvault list | fzf \
   --preview="$PREVIEW" \
   --bind="esc:become(true)" \
   --bind="enter:execute-silent(printf %s {} | clipvault get | $COPY)+accept" \
+  --bind="left-click:execute-silent(printf %s {} | clipvault get | $COPY)+accept" \
   --bind='ctrl-d:execute-silent(printf %s {} | clipvault delete)+reload(clipvault list)' \
   --bind="ctrl-e:execute($EDIT)" \
   --bind="ctrl-x:execute($CLEAR)"+reload'(clipvault list)'
