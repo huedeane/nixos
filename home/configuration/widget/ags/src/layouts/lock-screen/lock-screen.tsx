@@ -12,6 +12,7 @@ import Gtk4SessionLock from "gi://Gtk4SessionLock"
 import { applyCss, setScale } from "@shared/component/login-screen/common"
 import { MonitorFocusContext } from "@lib/context"
 import { focusedMonitorName } from "@shared/service/hyprland"
+import { outputs, viewers } from "@features/vnc/service/vnc"
 import { authenticate, pausePlayers, shutdown, userName, wallpaper } from "./service/lock-screen"
 import { notificationsSince } from "./service/notifications-since"
 import Clock from "@shared/component/login-screen/clock"
@@ -154,11 +155,18 @@ export function lock() {
 
   createRoot((dispose) => {
     const scope = getScope()
-    // The card goes on the focused screen
+    // The card goes on the focused screen, or the one VNC shows while a viewer is connected
     const [main, setMain] = createState(
-      others().find((m) => m.connector === focused)?.connector ?? others()[0]?.connector ?? "",
+      vncOutput() ?? others().find((m) => m.connector === focused)?.connector ?? others()[0]?.connector ?? "",
     )
+    // A viewer connecting (or switching screens) while locked takes the card along
+    const followVnc = () => {
+      const output = vncOutput()
+      if (output && others().some((m) => m.connector === output)) setMain(output)
+    }
+    const unfollow = [viewers.subscribe(followVnc), outputs.subscribe(followVnc)]
     const end = () => {
+      unfollow.forEach((unsubscribe) => unsubscribe())
       current = null
       dispose()
     }
@@ -189,6 +197,9 @@ export function lock() {
 
   return "locking"
 }
+
+// Connector of the screen VNC is showing, while anyone is watching
+const vncOutput = () => (viewers.get().length ? outputs.get().find((o) => o.captured)?.name : undefined)
 
 // `ags run lock-test.ts`: the same screen in a plain fullscreen window on the focused monitor,
 // without the session lock, so it can be tried safely. Escape closes it, and so does unlocking
