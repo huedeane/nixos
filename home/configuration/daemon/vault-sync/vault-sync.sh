@@ -2,8 +2,14 @@
 # Two-way sync of the Obsidian vault with the NAS; symlinks become real copies there, listed in .vault-links for other machines to relink
 set -euo pipefail
 
-local_dir="$HOME/Documents/github/obsidian-vault"
-nas_dir="/mnt/shared/obsidian-vault"
+# Vault path comes from sops (obsidian/vault_dir); the NAS copy uses the same folder name under /mnt/shared
+secret="/run/user/$(id -u)/secrets/obsidian_vault_dir"
+if [ ! -s "$secret" ]; then
+  echo "Vault path secret not available, skipping"
+  exit 0
+fi
+local_dir=$(<"$secret")
+nas_dir="/mnt/shared/$(basename "$local_dir")"
 manifest="$nas_dir/.vault-links"
 state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/vault-sync"
 base="$state_dir/links.base"

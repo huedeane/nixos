@@ -1,6 +1,6 @@
 ---
 name: obsidian-draft
-description: Workflow for editing the user's prose in any Obsidian vault (e.g. ~/Documents/github/obsidian-vault). Use when pulling up, revising, or proposing wording for any note section. Covers one-by-one edit previews, the sentence table format, "pull up", "give list", and converting "->" notes.
+description: Workflow for editing the user's prose in any Obsidian vault. Use when pulling up, revising, or proposing wording for any note section. Covers one-by-one edit previews, the sentence table format, "pull up", "give list", and converting "->" notes.
 ---
 
 # Working on Obsidian notes

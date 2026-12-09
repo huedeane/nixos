@@ -37,6 +37,9 @@
       "qnap/password" = { };
       "qnap/device".path = "${config.sops.defaultSymlinkPath}/qnap_device";
       "qnap/tailscale_host".path = "${config.sops.defaultSymlinkPath}/qnap_tailscale_host";
+      # Vault paths stay out of the public repo; vault-sync and the `c w` shortcut read them at runtime
+      "obsidian/vault_dir".path = "${config.sops.defaultSymlinkPath}/obsidian_vault_dir";
+      "obsidian/claude_vaults".path = "${config.sops.defaultSymlinkPath}/obsidian_claude_vaults";
     };
 
     templates."qnap_credentials" = {

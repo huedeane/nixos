@@ -148,3 +148,42 @@ tmux() {
     command tmux "$@"
   fi
 }
+
+# Claude shortcuts: c = claude, c n/m = continue in the nixos config/music dir, c <key> = a vault from the sops obsidian/claude_vaults list in tmux "obsidian"
+c() {
+  case "$1" in
+  n) cd "$NIXOS_CONFIG" && { claude --continue || claude; } ;;
+  m) cd "$HOME/Music" && { claude --continue || claude; } ;;
+  *)
+    local vault
+    [ $# -eq 1 ] && vault=$(_c_vault "$1")
+    if [ -n "$vault" ]; then _c_obsidian "$vault"; else claude "$@"; fi
+    ;;
+  esac
+}
+
+# Path for a vault key; the secret holds one "<key> <path>" line per vault
+_c_vault() {
+  local key path
+  while read -r key path; do
+    [ "$key" = "$1" ] && { printf '%s\n' "$path"; return; }
+  done 2>/dev/null <"/run/user/$(id -u)/secrets/obsidian_claude_vaults"
+}
+
+# Reuse the vault's Claude window in tmux "obsidian" (same @obsidian-key as obsidian-term.sh), else open one
+_c_obsidian() {
+  local dir="$1" session=obsidian win
+  local cmd="claude --continue || exec claude"
+  win=$(tmux list-windows -t "=$session" -F '#{window_id} #{@obsidian-key}' 2>/dev/null |
+    awk -v k="claude:$dir" 'substr($0, index($0, " ") + 1) == k { print $1; exit }')
+  if [ -z "$win" ]; then
+    if tmux has-session -t "=$session" 2>/dev/null; then
+      win=$(tmux new-window -d -P -F '#{window_id}' -t "=$session:" -n claude -c "$dir" bash -lc "$cmd")
+    else
+      win=$(tmux new-session -d -P -F '#{window_id}' -s "$session" -n claude -c "$dir" bash -lc "$cmd")
+    fi
+    tmux set -w -t "$win" @obsidian-key "claude:$dir"
+  fi
+  tmux select-window -t "$win"
+  if [ -n "$TMUX" ]; then tmux switch-client -t "=$session"; else tmux attach -t "=$session"; fi
+}

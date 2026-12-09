@@ -3,3 +3,6 @@ home/configuration/daemon/mpd/etc/sticker.sql
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Obsidian layout state (open tabs, recently opened note paths); written by Obsidian, kept local
+home/configuration/application/obsidian/profile/*/workspace*.json
