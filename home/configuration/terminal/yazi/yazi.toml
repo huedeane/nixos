@@ -227,3 +227,12 @@ sort_by = "none"
 sort_sensitive = false
 sort_reverse = false
 sort_translit = false
+
+[plugin]
+# The NAS mounts get their file types from the extension and no thumbnails ahead of time; reading every file there makes browsing crawl
+prepend_fetchers = [
+  { url = "/mnt/**", run = "mime-ext", prio = "high", group = "mime" },
+]
+prepend_preloaders = [
+  { url = "/mnt/**", run = "mime-ext" },
+]

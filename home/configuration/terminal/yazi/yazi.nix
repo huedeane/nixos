@@ -34,6 +34,7 @@ in
             custom-mode = ./plugins/custom-mode.yazi;
             column-header = ./plugins/column-header.yazi;
             smart-paste = ./plugins/smart-paste.yazi;
+            mime-ext = ./plugins/mime-ext.yazi;
           };
           flavors = {
             catppuccin-frappe = ./flavors/catppuccin-frappe.yazi;
