@@ -92,6 +92,7 @@ unison "$local_dir" "$nas_dir" \
   -perms 0 -dontchmod -links false -ignoreinodenumbers -fastcheck true \
   -ignore 'Name sticker.sql' -ignore 'Name sticker.sql-journal' \
   -ignore 'Name sticker.sql.*' -ignore 'Name .unison*' \
+  -ignore 'Path Pending' \
   -logfile "$state_dir/unison.log"
 
 # Let MPD pick up added/removed songs (only if it's already running)
