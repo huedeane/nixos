@@ -59,7 +59,7 @@
     "nvim": {
       "args": [
         "-c",
-        "export TERMINFO_DIRS=\"/run/current-system/sw/share/terminfo:/etc/profiles/per-user/huedeane/share/terminfo\"; d=\"${XDG_RUNTIME_DIR:-/tmp}\"; c=\"$(/run/current-system/sw/bin/cat \"$d/obsidian-claude-target\" 2>/dev/null)\"; if [ -n \"$c\" ]; then /run/current-system/sw/bin/rm -f \"$d/obsidian-claude-target\"; cd \"$c\" && exec /run/current-system/sw/bin/bash -lc \"exec claude\"; fi; f=\"$(/run/current-system/sw/bin/cat \"${XDG_RUNTIME_DIR:-/tmp}/obsidian-nvim-target\" 2>/dev/null)\"; if [ -n \"$f\" ]; then exec /etc/profiles/per-user/huedeane/bin/nvim \"$f\"; else exec /etc/profiles/per-user/huedeane/bin/nvim; fi"
+        "exec /home/huedeane/.local/bin/obsidian-term.sh"
       ],
       "environment": [],
       "executable": "/bin/sh",
@@ -85,7 +85,7 @@
     "claude": {
       "args": [
         "-c",
-        "export PATH=\"/etc/profiles/per-user/huedeane/bin:/run/current-system/sw/bin:$PATH\"; export TERMINFO_DIRS=\"/run/current-system/sw/share/terminfo:/etc/profiles/per-user/huedeane/share/terminfo\"; exec /etc/profiles/per-user/huedeane/bin/claude"
+        "exec /home/huedeane/.local/bin/obsidian-term.sh claude"
       ],
       "environment": [],
       "executable": "/bin/sh",

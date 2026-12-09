@@ -20,6 +20,12 @@ in
     executable = true;
   };
 
+  # Obsidian's Neovim/Claude Code terminal profiles run through this, inside the tmux session "obsidian"
+  home.file.".local/bin/obsidian-term.sh" = {
+    source = ./obsidian-term.sh;
+    executable = true;
+  };
+
   # Opens .md files from file managers through obsidian-open.sh (hidden from launchers)
   xdg.desktopEntries."obsidian-open" = {
     name = "Obsidian (open file)";
