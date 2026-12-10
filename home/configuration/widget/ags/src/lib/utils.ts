@@ -29,6 +29,37 @@ export const centerOnScreen = (popover: Gtk.Popover) => {
   )
 }
 
+// Keep a bar popover's right edge on the screen's while it's open, for buttons in the bar's right-hand group; rechecked each frame since the button can grow (Tailscale's pill)
+export const alignToScreenRight = (popover: Gtk.Popover) => {
+  let tick = 0
+  let last = ""
+  const align = () => {
+    const button = popover.get_parent()
+    const root = button?.get_root() as Gtk.Widget | null
+    if (!button || !root) return
+    const [ok, point] = button.compute_point(root, new Graphene.Point({ x: 0, y: 0 }))
+    if (!ok) return
+    // Runs before layout: a button about to grow or shrink keeps its right edge, so aim from where its left edge will be, or GTK moves the popover with it for a frame
+    const [, natural] = button.measure(Gtk.Orientation.HORIZONTAL, -1)
+    const left = point.x + button.get_width() - natural
+    const [, width] = popover.measure(Gtk.Orientation.HORIZONTAL, -1)
+    const x = Math.min(Math.round(root.get_width() - width / 2), root.get_width()) - Math.round(left)
+    const key = `${x}/${button.get_height()}`
+    if (key === last) return
+    last = key
+    popover.set_pointing_to(new Gdk.Rectangle({ x, y: 0, width: 1, height: button.get_height() }))
+  }
+  popover.connect("show", () => {
+    last = ""
+    align()
+    tick = popover.add_tick_callback(() => (align(), GLib.SOURCE_CONTINUE))
+  })
+  popover.connect("closed", () => {
+    if (tick) popover.remove_tick_callback(tick)
+    tick = 0
+  })
+}
+
 // A closed popover leaves its button stuck in the hover state
 export const clearHover = (widget: Gtk.Widget) => {
   widget.unset_state_flags(Gtk.StateFlags.PRELIGHT)

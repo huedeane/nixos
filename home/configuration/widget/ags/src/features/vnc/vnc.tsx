@@ -9,6 +9,7 @@ import { dimAround } from "@shared/component/popup-dim/popup-dim"
 import { clickableBorder, closeOnFocusLoss, closeOnMarginClick, trackFullRedraw } from "@shared/service/popover"
 import { viewers } from "./service/vnc"
 import { VncPanel } from "./vnc-panel"
+import DotDivider from "@shared/component/dot-divider/dot-divider"
 
 // Styles
 import style from "./style/vnc.scss"
@@ -16,17 +17,6 @@ import style from "./style/vnc.scss"
 app.apply_css(style)
 
 const ICON_VNC = "\u{f0379}"
-const DIVIDER_DOTS = 3
-
-function Divider() {
-  return (
-    <box cssClasses={["divider"]} orientation={Gtk.Orientation.VERTICAL} valign={Gtk.Align.CENTER} spacing={4}>
-      {Array.from({ length: DIVIDER_DOTS }, () => (
-        <box cssClasses={["dot"]} />
-      ))}
-    </box>
-  )
-}
 
 // Red with a pulsing dot while someone is connected, gone when nobody is
 export default function Vnc() {
@@ -45,7 +35,7 @@ export default function Vnc() {
         <label cssClasses={["icon"]} label={ICON_VNC} />
         <box visible={count((c) => c === 1)} spacing={10}>
           <label cssClasses={["text"]} label="VNC" />
-          <Divider />
+          <DotDivider />
         </box>
         <label
           cssClasses={["who", "text"]}

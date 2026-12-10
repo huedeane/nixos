@@ -34,13 +34,6 @@
     animation: vnc-pulse 2000ms ease-in-out infinite;
   }
 
-  .divider .dot {
-    min-width: bar(2px);
-    min-height: bar(2px);
-    border-radius: bar(1px);
-    background: $overlay1;
-  }
-
   &:hover {
     border-color: $yellow;
 

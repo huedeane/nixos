@@ -21,6 +21,7 @@ export const palette = {
   text: color("text"),
   red: color("red"),
   yellow: color("yellow"),
+  peach: color("peach"),
   green: color("green"),
   lavender: color("lavender"),
 }

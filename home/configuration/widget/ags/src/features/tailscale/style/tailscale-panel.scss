@@ -1,0 +1,174 @@
+@use "../../../lib/variables" as *;
+
+.tailscale-panel {
+  min-width: 560px;
+  padding: 20px 20px 16px 20px;
+  font-family: $font-family;
+  font-size: 13px;
+
+  button {
+    background: transparent;
+    padding: 0px;
+    min-height: 0px;
+    font-size: 13px;
+  }
+
+  // Lavender ring on whatever tab landed on, like the notification panel's
+  button:focus-visible {
+    outline: 2px solid $lavender;
+    outline-offset: 2px;
+  }
+
+  .meta {
+    font-size: 12px;
+  }
+
+  .header {
+    padding-bottom: 16px;
+    border-bottom: 2px dashed $surface1;
+
+    .switch {
+      border-radius: 9px;
+
+      .track {
+        min-width: 30px;
+        min-height: 14px;
+        padding: 2px;
+        border-radius: 9px;
+        background: $surface1;
+      }
+
+      .knob {
+        min-width: 14px;
+        min-height: 14px;
+        border-radius: 7px;
+        background: $overlay1;
+      }
+
+      &.on .track {
+        background: $green;
+      }
+
+      &.on .knob {
+        background: $mantle;
+      }
+
+      &:hover .track {
+        box-shadow: 0px 0px 0px 2px $yellow;
+      }
+    }
+  }
+
+  .device {
+    margin-top: 16px;
+    padding: 10px 14px;
+    border-left: 3px solid $overlay0;
+    border-radius: 6px;
+    background: $mantle;
+
+    .dot {
+      min-width: 9px;
+      min-height: 9px;
+      border-radius: 5px;
+      background: $overlay0;
+    }
+
+    &.on {
+      border-left-color: $green;
+
+      .dot {
+        background: $green;
+      }
+    }
+
+    .copy {
+      padding: 5px 10px;
+      border: 2px solid $surface2;
+      border-radius: 6px;
+      font-size: 12px;
+    }
+
+    .copy:hover {
+      border-color: $yellow;
+    }
+  }
+
+  .section {
+    padding: 16px 0px 10px 0px;
+  }
+
+  .empty {
+    padding: 6px 4px;
+  }
+
+  .column {
+    padding: 0px 8px;
+  }
+
+  .column.countries {
+    padding-left: 0px;
+    border-right: 2px dashed $surface1;
+  }
+
+  .column.cities {
+    padding-right: 0px;
+  }
+
+  // Centred text with a border across the whole column under it
+  .column-title {
+    font-size: 12px;
+    margin-bottom: 6px;
+    padding-bottom: 8px;
+    border-bottom: 2px dashed $surface1;
+  }
+
+  .list overshoot,
+  .list undershoot {
+    background: none;
+    box-shadow: none;
+  }
+
+  // Room around the rows so the ring on the selected one isn't clipped
+  .rows {
+    padding: 3px;
+  }
+
+  // 4 px between rows: the ring takes 3, so it never touches a hovered neighbour
+  .row {
+    padding: 4px 8px;
+    margin: 2px 0px;
+    border-radius: 5px;
+
+    &:hover:not(.selected) {
+      background: $surface0;
+    }
+
+    &.selected {
+      background: $lavender;
+    }
+  }
+
+  // The list with focus rings its selected row
+  .rows.focused .row.selected {
+    outline: 2px solid $lavender;
+    outline-offset: 1px;
+  }
+
+  .more {
+    font-size: 12px;
+    padding: 6px 8px;
+  }
+
+  .footer {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 2px dashed $surface1;
+    font-size: 12px;
+  }
+
+  // The search line replaces the hints while filtering
+  .footer.search .query {
+    padding-bottom: 2px;
+    border-bottom: 2px solid $lavender;
+  }
+}

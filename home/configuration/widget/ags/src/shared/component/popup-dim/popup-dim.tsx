@@ -94,20 +94,36 @@ export default function PopupDim(gdkmonitor: Gdk.Monitor) {
   )
 }
 
-// Dims the popover's monitor while it's open
+// The hole's bounds in its bar, to notice the button growing while open (Tailscale's pill)
+const boundsKey = (widget: Gtk.Widget) => {
+  const root = widget.get_root() as Gtk.Widget | null
+  const [ok, box] = root ? widget.compute_bounds(root) : [false, null]
+  return ok && box ? `${box.get_x()}/${box.get_y()}/${box.get_width()}/${box.get_height()}` : ""
+}
+
+// Dims the popover's monitor while it's open, redrawing the hole whenever its button moves or resizes
 export const dimAround = (popover: Gtk.Popover) => {
   const dim = () => {
     const bar = popover.get_parent()?.get_root() as Astal.Window | null | undefined
     return dims.get(bar?.gdkmonitor?.connector ?? "")
   }
+  let tick = 0
   popover.connect("show", () => {
     const d = dim()
     if (!d) return
     d.open.add(popover)
     d.hole = popover.get_parent()
     sync(d)
+    let last = d.hole ? boundsKey(d.hole) : ""
+    tick = popover.add_tick_callback(() => {
+      const key = d.hole === popover.get_parent() && d.hole ? boundsKey(d.hole) : last
+      if (key !== last) (last = key), d.area.queue_draw()
+      return true
+    })
   })
   popover.connect("closed", () => {
+    if (tick) popover.remove_tick_callback(tick)
+    tick = 0
     const d = dim()
     if (!d) return
     d.open.delete(popover)
