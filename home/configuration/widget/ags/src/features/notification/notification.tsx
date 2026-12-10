@@ -7,7 +7,7 @@ import app from "ags/gtk4/app"
 // Project
 import { MonitorFocusContext } from "@lib/context"
 import { centerOnScreen, clearHover, colored, pointer } from "@lib/utils"
-import { clickableBorder, closeOnFocusLoss, trackFullRedraw } from "@shared/service/popover"
+import { clickableBorder, closeOnFocusLoss, closeOnMarginClick, trackFullRedraw } from "@shared/service/popover"
 import { getSource } from "./service/notifications"
 import type { Source } from "./service/notifications"
 import { NotificationPanel } from "./notification-panel"
@@ -83,6 +83,7 @@ export default function Notification({
             trackFullRedraw(self)
             dimAround(self)
             closeOnFocusLoss(self)
+            closeOnMarginClick(self)
             self.connect("show", () => {
               centerOnScreen(self)
               self.add_css_class("slide-in")

@@ -19,8 +19,8 @@ export default function Volume({ lockScreen = false }: { lockScreen?: boolean } 
   const volumeLabel = createComputed([muted, volume], (m, v) => {
     if (m || v === 0) return "\u{f075f}"
     const p = Math.round(v * 100)
-    if (p < 34) return "\u{f057f}"
-    if (p < 67) return "\u{f0580}"
+    if (p <= 20) return "\u{f057f}"
+    if (p <= 50) return "\u{f0580}"
     return "\u{f057e}"
   })
   const isFocused = MonitorFocusContext.use()

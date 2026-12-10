@@ -1,6 +1,7 @@
 // Libraries
 import { Astal, Gdk, Gtk } from "ags/gtk4"
 import GLib from "gi://GLib"
+import Graphene from "gi://Graphene"
 
 // Project
 import { focusedClientMonitorName, focusedMonitorName, hyprLua, onFocusMove } from "./hyprland"
@@ -70,6 +71,18 @@ const closeIfFocusLeft = () => {
     const monitor = bar?.gdkmonitor?.connector
     if (workspaceMoved || focusedMonitorName() !== monitor || focusedClientMonitorName() === monitor) popover.popdown()
   }
+}
+
+// The panel's CSS margin (room for its shadow and the gap under the bar) is still the popover's surface, so a click there closes it like one outside
+export const closeOnMarginClick = (popover: Gtk.Popover) => {
+  const click = new Gtk.GestureClick({ propagationPhase: Gtk.PropagationPhase.CAPTURE })
+  click.connect("pressed", (_, _n, x, y) => {
+    const [ok, bounds] = popover.get_child()?.compute_bounds(popover) ?? [false, null]
+    if (!ok || !bounds || bounds.contains_point(new Graphene.Point({ x, y }))) return
+    click.set_state(Gtk.EventSequenceState.CLAIMED)
+    popover.popdown()
+  })
+  popover.add_controller(click)
 }
 
 // The frame's border shows hover but lies outside the inner button, so a click there toggles the popover too

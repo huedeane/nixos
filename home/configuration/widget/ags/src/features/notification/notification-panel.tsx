@@ -331,7 +331,7 @@ export function NotificationPanel({ src }: { src: Source }) {
       </Gtk.ScrolledWindow>
 
       <box cssClasses={["footer"]} spacing={14}>
-        <Hint keys={["↑↓"]} label="move" />
+        <Hint keys={["arrows"]} label="move" />
         <Hint keys={["⏎", "del"]} label="dismiss" />
         <Hint keys={["tab"]} label="filters / list" />
         <Hint keys={["esc"]} label="close" />

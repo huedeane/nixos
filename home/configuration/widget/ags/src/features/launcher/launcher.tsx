@@ -7,7 +7,7 @@ import app from "ags/gtk4/app"
 // Project
 import { MonitorFocusContext } from "@lib/context"
 import { centerOnScreen, clearHover, pointer } from "@lib/utils"
-import { clickableBorder, closeOnFocusLoss, trackFullRedraw } from "@shared/service/popover"
+import { clickableBorder, closeOnFocusLoss, closeOnMarginClick, trackFullRedraw } from "@shared/service/popover"
 import { LauncherPanel } from "./launcher-panel"
 import { dimAround } from "@shared/component/popup-dim/popup-dim"
 
@@ -48,6 +48,7 @@ export default function Launcher() {
           trackFullRedraw(self)
           dimAround(self)
           closeOnFocusLoss(self)
+          closeOnMarginClick(self)
           self.connect("show", () => {
             centerOnScreen(self)
             self.add_css_class("slide-in")

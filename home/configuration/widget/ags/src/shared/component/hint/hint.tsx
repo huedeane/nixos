@@ -19,7 +19,7 @@ function Key({ label }: { label: string }) {
   )
 }
 
-// Keyboard hint for a panel footer: key caps, then what they do ("↑↓ move")
+// Keyboard hint for a panel footer: key caps, then what they do ("arrows move")
 export default function Hint({ keys, label }: { keys: string[]; label: string }) {
   return (
     <box cssClasses={["hint"]} spacing={4}>

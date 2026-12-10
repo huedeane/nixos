@@ -14,6 +14,11 @@
   font-size: $font-size;
 }
 
+// The right-hand group's icons and text sit 1 px low in their pills
+.header-bar .end .component > *:not(popover) {
+  transform: translateY(-1px);
+}
+
 // Matches Hyprland's dim_around (decoration.dim_around = 0.4) while a floating TUI is open,
 // fading like its fade animation; the see-through gaps already show Hyprland's dim
 .header-bar-component > * {

@@ -419,7 +419,7 @@ export function LauncherPanel() {
 
       <box cssClasses={["footer"]} spacing={14}>
         <box spacing={14} visible={searching((s) => !s)}>
-          <Hint keys={["↑↓"]} label="move" />
+          <Hint keys={["arrows"]} label="move" />
           <Hint keys={["⏎"]} label="open" />
           <Hint keys={["tab"]} label="grid" />
           <Hint keys={["esc"]} label="close" />

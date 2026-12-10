@@ -77,7 +77,7 @@ export default function Bar(gdkmonitor: Gdk.Monitor) {
               <DateTime />
               <Notification />
             </box>
-            <box $type="end" halign={Gtk.Align.END} spacing={10}>
+            <box $type="end" cssClasses={["end"]} halign={Gtk.Align.END} spacing={10}>
               <Vnc />
               <Battery />
               <Microphone />

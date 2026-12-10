@@ -6,7 +6,7 @@ import app from "ags/gtk4/app"
 import { MonitorFocusContext } from "@lib/context"
 import { clearHover, pointer } from "@lib/utils"
 import { dimAround } from "@shared/component/popup-dim/popup-dim"
-import { clickableBorder, closeOnFocusLoss, trackFullRedraw } from "@shared/service/popover"
+import { clickableBorder, closeOnFocusLoss, closeOnMarginClick, trackFullRedraw } from "@shared/service/popover"
 import { viewers } from "./service/vnc"
 import { VncPanel } from "./vnc-panel"
 
@@ -58,6 +58,7 @@ export default function Vnc() {
           trackFullRedraw(self)
           dimAround(self)
           closeOnFocusLoss(self)
+          closeOnMarginClick(self)
           self.connect("show", () => {
             self.add_css_class("slide-in")
             self.get_parent()?.add_css_class("open")
