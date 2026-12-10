@@ -25,7 +25,7 @@
 // Panels (card, pills, session list): a full border in their accent colour with small rounded
 // corners, like the shell's bar components
 // The border is the shell's $border-width, the same as the bar's components, and unscaled so
-// other rows can match a pill's height exactly (lock-widgets in lock-screen.scss)
+// other rows can match a pill's height exactly (bar-widgets in login-screen.scss)
 @mixin panel($accent) {
   border: $border-width solid $accent;
   border-radius: px(4);

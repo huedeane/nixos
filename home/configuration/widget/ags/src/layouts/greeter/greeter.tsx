@@ -7,6 +7,7 @@ import GLib from "gi://GLib"
 
 // Project
 import { applyCss, setScale } from "@shared/component/login-screen/common"
+import { MonitorFocusContext } from "@lib/context"
 import { sleep } from "@lib/utils"
 import {
   authenticate,
@@ -20,6 +21,7 @@ import {
   users as listUsers,
   WALLPAPER,
 } from "./service/greeter"
+import Battery from "@features/battery/battery"
 import Clock from "@shared/component/login-screen/clock"
 import LoginCard from "@shared/component/login-screen/login-card"
 import PowerButtons from "@shared/component/login-screen/power-buttons"
@@ -120,6 +122,10 @@ export default function Greeter() {
           vexpand
         />
         <Clock $type="overlay" />
+        {/* The bar's battery top right like the lock screen's; hidden on machines without one */}
+        <box $type="overlay" cssClasses={["bar-widgets", "top"]} halign={Gtk.Align.END} valign={Gtk.Align.START}>
+          <MonitorFocusContext value={createState(true)[0]}>{() => <Battery />}</MonitorFocusContext>
+        </box>
         <LoginCard
           $type="overlay"
           user={user}

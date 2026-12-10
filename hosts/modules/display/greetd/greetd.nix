@@ -33,6 +33,8 @@ let
       astal.astal4
       astal.io
       astal.greet
+      # The battery widget top right
+      astal.battery
     ];
 
     installPhase = ''

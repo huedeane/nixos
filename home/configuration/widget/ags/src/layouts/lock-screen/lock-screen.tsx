@@ -90,11 +90,11 @@ function LockWindow({ monitor, main, lockedAt, notifications, onUnlock }: Window
         {/* One password field across all screens, so typing can't land in a hidden one */}
         <overlay $type="overlay" visible={main((c) => c === monitor.connector)}>
           <box hexpand vexpand />
-          {/* The bar's own widgets, drawn as on the focused monitor's bar; lock-widgets makes them
+          {/* The bar's own widgets, drawn as on the focused monitor's bar; bar-widgets makes them
               as tall as the pills */}
           <box
             $type="overlay"
-            cssClasses={["lock-widgets", "top"]}
+            cssClasses={["bar-widgets", "top"]}
             halign={Gtk.Align.END}
             valign={Gtk.Align.START}
           >

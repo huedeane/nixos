@@ -80,6 +80,7 @@ window.greeter {
   }
 
   &.ready .login-card,
+  &.ready .bar-widgets,
   &.ready .actions {
     @include rise(80ms);
   }
