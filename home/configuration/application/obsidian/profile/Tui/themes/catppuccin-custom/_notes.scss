@@ -59,15 +59,40 @@ $editor: ".markdown-source-view.mod-cm6";
     color: var(--ctp-lavender);
   }
 
-  .el-ul > ul > li:has(> ul) {
-    > .list-bullet::after {
-      @include diamond;
+  // Top-level items with a description (<p>) and sub-items are titled boxes: the term sits on the top border
+  .el-ul > ul > li:has(> p):has(> ul) {
+    position: relative;
+    margin: 1.6em 0 1em 0;
+    padding: 1.1em 1.2em 0.7em;
+    border: 2px solid var(--ctp-lavender);
+    border-radius: 6px;
+
+    // The diamond is gone, so is its indent guide down the sub-list
+    > .list-bullet,
+    > .list-collapse-indicator,
+    > ul::before {
+      display: none;
     }
 
     // Loose items (blank line between them) wrap their text in a <p>
     > strong:first-of-type,
     > p > strong:first-child {
+      position: absolute;
+      top: -1px;
+      left: 1em;
+      transform: translateY(-50%);
+      padding: 0 0.5em;
+      text-indent: 0;
+      background-color: var(--background-primary);
       color: var(--ctp-yellow);
+      font-size: 0.9em;
+    }
+
+    // With the term lifted out, the line starts with "– "; clip those 2 monospace cells off
+    > p {
+      overflow: hidden;
+      text-indent: -2ch;
+      margin: 0 0 0.4em;
     }
   }
 

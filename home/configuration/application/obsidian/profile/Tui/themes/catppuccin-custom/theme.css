@@ -193,10 +193,6 @@
   gap: 10px;
   --icon-size: var(--icon-l);
 }
-.app-container .horizontal-main-container .workspace .workspace-split.mod-root .workspace-leaf-content .view-header .view-header-nav-buttons .clickable-icon.is-active,
-.app-container .horizontal-main-container .workspace .workspace-split.mod-root .workspace-leaf-content .view-header .view-actions .clickable-icon.is-active {
-  color: var(--ctp-mantle);
-}
 .app-container .horizontal-main-container .workspace .workspace-split.mod-root .workspace-leaf-content .view-header .view-header-title {
   color: var(--ctp-yellow);
 }
@@ -523,17 +519,34 @@
 .markdown-rendered ul > li > p > strong:first-child {
   color: var(--ctp-lavender);
 }
-.markdown-rendered .el-ul > ul > li:has(> ul) > .list-bullet::after {
-  width: 7px;
-  height: 7px;
-  border-radius: 0;
-  transform: rotate(45deg);
-  background-color: var(--ctp-yellow);
-  border: none;
+.markdown-rendered .el-ul > ul > li:has(> p):has(> ul) {
+  position: relative;
+  margin: 1.6em 0 1em 0;
+  padding: 1.1em 1.2em 0.7em;
+  border: 2px solid var(--ctp-lavender);
+  border-radius: 6px;
 }
-.markdown-rendered .el-ul > ul > li:has(> ul) > strong:first-of-type,
-.markdown-rendered .el-ul > ul > li:has(> ul) > p > strong:first-child {
+.markdown-rendered .el-ul > ul > li:has(> p):has(> ul) > .list-bullet,
+.markdown-rendered .el-ul > ul > li:has(> p):has(> ul) > .list-collapse-indicator,
+.markdown-rendered .el-ul > ul > li:has(> p):has(> ul) > ul::before {
+  display: none;
+}
+.markdown-rendered .el-ul > ul > li:has(> p):has(> ul) > strong:first-of-type,
+.markdown-rendered .el-ul > ul > li:has(> p):has(> ul) > p > strong:first-child {
+  position: absolute;
+  top: -1px;
+  left: 1em;
+  transform: translateY(-50%);
+  padding: 0 0.5em;
+  text-indent: 0;
+  background-color: var(--background-primary);
   color: var(--ctp-yellow);
+  font-size: 0.9em;
+}
+.markdown-rendered .el-ul > ul > li:has(> p):has(> ul) > p {
+  overflow: hidden;
+  text-indent: -2ch;
+  margin: 0 0 0.4em;
 }
 .markdown-rendered ul ul > li {
   color: var(--ctp-subtext0);
