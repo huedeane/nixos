@@ -8,7 +8,9 @@ vim.api.nvim_create_autocmd("ColorScheme", {
 -- Close edgy first before close window
 vim.api.nvim_create_autocmd("QuitPre", {
   callback = function()
-    require("edgy").close()
+    if package.loaded["edgy"] then
+      require("edgy").close()
+    end
   end,
 })
 
