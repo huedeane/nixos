@@ -37,7 +37,7 @@ in
   xdg.desktopEntries."gitui" = {
     name = "GitUI";
     genericName = "Version Control";
-    exec = "kitty --class tui-gitui -e gitui -d ${config.home.homeDirectory}/.config/nixos";
+    exec = "kitty --class tui-gitui -o confirm_os_window_close=0 -e gitui -d ${config.home.homeDirectory}/.config/nixos";
     icon = "kitty";
     type = "Application";
     terminal = false;

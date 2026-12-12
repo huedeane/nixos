@@ -348,6 +348,8 @@ hl.bind(mainMod .. " + Q", hl.dsp.window.close())
 hl.bind(mainMod .. " + SHIFT + Q", hl.dsp.window.kill())
 -- Toggle Window Float
 hl.bind(mainMod .. " + F", hl.dsp.window.float({ action = "toggle" }))
+-- Toggle Fullscreen
+hl.bind(mainMod .. " + CTRL + SHIFT + F", hl.dsp.window.fullscreen({ action = "toggle" }))
 -- Screenshoot
 hl.bind(mainMod .. " + P", hl.dsp.exec_cmd("grimblast --freeze save area - | satty -f -"))
 -- Screen Capture
@@ -374,7 +376,7 @@ hl.bind(mainMod .. " + SHIFT + period", hl.dsp.exec_cmd("rmpc volume +5"), { rep
 hl.bind(mainMod .. " + SHIFT + CTRL + comma", hl.dsp.exec_cmd("rmpc seek -5"), { repeating = true })
 hl.bind(mainMod .. " + SHIFT + CTRL + period", hl.dsp.exec_cmd("rmpc seek +5"), { repeating = true })
 -- Clipboard History
-hl.bind(mainMod .. " + C", hl.dsp.exec_cmd("kitty --class tui-clipvault fzf-clipvault.sh"))
+hl.bind(mainMod .. " + C", hl.dsp.exec_cmd("kitty --class tui-clipvault -o confirm_os_window_close=0 fzf-clipvault.sh"))
 
 -- Switch active window
 hl.bind(mainMod .. " + H", hl.dsp.layout("move -col"))

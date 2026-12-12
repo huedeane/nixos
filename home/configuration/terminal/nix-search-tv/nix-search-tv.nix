@@ -43,7 +43,7 @@ in
   xdg.desktopEntries."ns" = {
     name = "Nix Package Manager";
     genericName = "Package Manager";
-    exec = "kitty --class tui-ns -e ns";
+    exec = "kitty --class tui-ns -o confirm_os_window_close=0 -e ns";
     icon = "kitty";
     type = "Application";
     terminal = false;

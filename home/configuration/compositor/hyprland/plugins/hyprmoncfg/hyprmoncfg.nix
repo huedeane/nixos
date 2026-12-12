@@ -8,7 +8,7 @@ in
   xdg.desktopEntries."hyprmoncfg" = {
     name = "Hyprmoncfg";
     genericName = "Monitor Management";
-    exec = "kitty --class tui-hyprmoncfg -e hyprmoncfg";
+    exec = "kitty --class tui-hyprmoncfg -o confirm_os_window_close=0 -e hyprmoncfg";
     icon = "kitty";
     terminal = false;
     type = "Application";

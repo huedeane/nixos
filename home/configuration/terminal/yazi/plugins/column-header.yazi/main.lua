@@ -13,6 +13,8 @@
 local TYPE_W, SIZE_W, TIME_W = 10, 9, 19
 local GAP = "  "
 local HEADER_ROWS = 2
+-- Columns drop out (Modified, then Type, then Size) until the name gets at least this many cells
+local MIN_NAME = 16
 
 local LABEL = "#e5c890"
 local SEP = "#626880"
@@ -138,16 +140,18 @@ local function label(area, left, right)
   return items
 end
 
-local function header(area)
-  local right = table.concat({
-    " ",
-    fit("Type" .. sorted("type"), TYPE_W, true),
-    GAP,
-    fit("Size" .. sorted("size"), SIZE_W, true),
-    GAP,
-    fit("Modified" .. sorted("modified"), TIME_W, true),
-    " ",
-  })
+local function header(area, cols)
+  local parts = { " " }
+  for i, id in ipairs({ "type", "size", "modified" }) do
+    if cols[id] then
+      local w = ({ TYPE_W, SIZE_W, TIME_W })[i]
+      local name = ({ "Type", "Size", "Modified" })[i]
+      if #parts > 1 then parts[#parts + 1] = GAP end
+      parts[#parts + 1] = fit(name .. sorted(id), w, true)
+    end
+  end
+  parts[#parts + 1] = " "
+  local right = table.concat(parts)
   return {
     ui.Text(ui.Line(ui.Span("   Name" .. sorted("name")):fg(LABEL))):area(area),
     ui.Text(ui.Line(ui.Span(right):fg(LABEL))):area(area):align(ui.Align.RIGHT),
@@ -155,18 +159,41 @@ local function header(area)
   }
 end
 
+-- Which detail columns fit next to a name of MIN_NAME cells in a pane this wide
+local function fitting(width)
+  local cols = { type = true, size = true, modified = true }
+  local widths = { type = TYPE_W, size = SIZE_W, modified = TIME_W }
+  local function used()
+    local n = 0
+    for id in pairs(cols) do n = n + widths[id] + #GAP end
+    return n
+  end
+  for _, id in ipairs({ "modified", "type", "size" }) do
+    if width - used() - 4 >= MIN_NAME then break end
+    cols[id] = nil
+  end
+  return cols
+end
+
 local function setup(st, opts)
   st.busy, st.seen, st.cancelled, st.sizes, st.frame = {}, {}, {}, {}, 1
+  st.cols = fitting(math.huge)
 
   function Linemode:details()
     local f = self._file
-    local size, color = file_size(st, f)
-    local size_span = ui.Span(fit(size, SIZE_W, true))
-    return ui.Line({
-      ui.Span(fit(file_type(f), TYPE_W, true) .. GAP),
-      color and size_span:fg(color) or size_span,
-      ui.Span(GAP .. fit(file_time(f), TIME_W, true)),
-    })
+    local spans = {}
+    if st.cols.type then
+      spans[#spans + 1] = ui.Span(fit(file_type(f), TYPE_W, true))
+    end
+    if st.cols.size then
+      local size, color = file_size(st, f)
+      local size_span = ui.Span((#spans > 0 and GAP or "") .. fit(size, SIZE_W, true))
+      spans[#spans + 1] = color and size_span:fg(color) or size_span
+    end
+    if st.cols.modified then
+      spans[#spans + 1] = ui.Span((#spans > 0 and GAP or "") .. fit(file_time(f), TIME_W, true))
+    end
+    return ui.Line(spans)
   end
 
   -- Take the header rows from the top of the current pane, so yazi sizes the file list
@@ -186,7 +213,10 @@ local function setup(st, opts)
         local top = ui.Rect { x = a.x, y = a.y, w = a.w, h = HEADER_ROWS }
         self._children[i] = pane:new(below_header(a), self._tab)
         local hovered = self._tab.current.hovered
-        local labels = child._id == "current" and header(top)
+        if child._id == "current" then
+          st.cols = fitting(a.w)
+        end
+        local labels = child._id == "current" and header(top, st.cols)
           or child._id == "parent" and label(top, " File Tree")
           or label(top, " Preview", hovered and hovered.name or "")
         self._base = ya.list_merge(self._base or {}, labels)

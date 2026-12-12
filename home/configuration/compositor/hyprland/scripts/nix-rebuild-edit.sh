@@ -60,7 +60,7 @@ notify_pid=$!
 
 while read -r action; do
   if [ "$action" = "view" ]; then
-    kitty --class tui-tmux -e tmux attach -t "$session"
+    kitty --class tui-tmux -o confirm_os_window_close=0 -e tmux attach -t "$session"
   fi
 done < "$fifo" &
 reader_pid=$!
@@ -95,7 +95,7 @@ else
     --expire-time=15000
 fi | while read -r action; do
   if [ "$action" = "view" ]; then
-    kitty --class tui-nvim -e nvim "$log_file"
+    kitty --class tui-nvim -o confirm_os_window_close=0 -e nvim "$log_file"
   fi
 done
 

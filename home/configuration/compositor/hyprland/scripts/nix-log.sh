@@ -11,7 +11,7 @@ case "$selected" in
       *)                 session="nixos-build" ;;
     esac
     if tmux has-session -t "$session" 2>/dev/null; then
-      kitty --class tui-tmux -e tmux attach -t "$session"
+      kitty --class tui-tmux -o confirm_os_window_close=0 -e tmux attach -t "$session"
     else
       notify-send "NixOS" "Build finished — session '$session' is gone" --urgency=normal
     fi
@@ -21,7 +21,7 @@ case "$selected" in
       | nl -ba -w2 -s"| " \
       | rofi -dmenu -p "$selected" -kb-accept-entry "" -kb-custom-1 "Return" -no-fixed-num-lines -theme "$HOME/.config/rofi/message-output.rasi"
     if [ $? -eq 10 ]; then
-      kitty --class tui-nvim -e nvim "$log_dir/$selected"
+      kitty --class tui-nvim -o confirm_os_window_close=0 -e nvim "$log_dir/$selected"
     fi
     ;;
 esac

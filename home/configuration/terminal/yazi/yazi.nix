@@ -104,7 +104,7 @@ in
     genericName = "File Manager";
     icon = "yazi";
     terminal = false;
-    exec = "kitty --class tui-yazi yazi %f";
+    exec = "kitty --class tui-yazi -o confirm_os_window_close=0 yazi %f";
     type = "Application";
     mimeType = [ "inode/directory" ];
     categories = [
