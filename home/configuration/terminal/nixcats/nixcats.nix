@@ -97,6 +97,9 @@ in
             indent-blankline-nvim
             nvim-navic
             nvim-navbuddy
+            vim-dadbod
+            vim-dadbod-ui
+            vim-dadbod-completion
           ];
 
           lsp = with pkgs.vimPlugins; [

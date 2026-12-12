@@ -22,6 +22,7 @@ require('lze').load({
   { import = "plugins.functionality.conform-nvim" },
   { import = "plugins.functionality.fzf-lua" },
   { import = "plugins.functionality.nvim-treesitter" },
+  { import = "plugins.functionality.vim-dadbod-ui" },
 
   { import = "plugins.visual.catppuccin-nvim" },
   { import = "plugins.visual.edgy-nvim" },
