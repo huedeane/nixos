@@ -18,6 +18,8 @@ in
     tree
     # database opener in yazi.toml
     sqlitebrowser
+    # ouch.yazi: C compresses, archive previews
+    ouch
   ];
 
   programs.yazi =
@@ -35,6 +37,7 @@ in
             column-header = ./plugins/column-header.yazi;
             smart-paste = ./plugins/smart-paste.yazi;
             mime-ext = ./plugins/mime-ext.yazi;
+            ouch = ./plugins/ouch.yazi;
           };
           flavors = {
             catppuccin-frappe = ./flavors/catppuccin-frappe.yazi;
