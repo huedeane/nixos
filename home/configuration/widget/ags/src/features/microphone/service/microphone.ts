@@ -14,4 +14,10 @@ function muteAllInputs(state: boolean) {
   setAllMuted(state)
 }
 
-export { allMuted, volume, muteAllInputs }
+// Steps the default microphone's volume, kept within 0-100%
+function changeMicVolume(delta: number) {
+  const mic = audio.defaultMicrophone
+  if (mic) mic.volume = Math.min(1, Math.max(0, mic.volume + delta))
+}
+
+export { allMuted, volume, muteAllInputs, changeMicVolume }

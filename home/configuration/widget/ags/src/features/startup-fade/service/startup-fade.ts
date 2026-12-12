@@ -1,5 +1,6 @@
 // Libraries
 import { execAsync } from "ags/process"
+import GLib from "gi://GLib"
 
 // Project
 import { sleep } from "@lib/utils"
@@ -18,7 +19,14 @@ export const waitForWallpaper = async () => {
   }
 }
 
-export const showStartupCursor = () => execAsync(["hyprctl", "eval", "show_startup_cursor()"]).catch(console.error)
+// Apps launched from ags inherit its env, which still has the blank startup cursor theme
+export const showStartupCursor = () => {
+  for (const name of ["XCURSOR_THEME", "HYPRCURSOR_THEME"]) {
+    const theme = GLib.getenv(`STARTUP_${name}`)
+    if (theme) GLib.setenv(name, theme, true)
+  }
+  return execAsync(["hyprctl", "eval", "show_startup_cursor()"]).catch(console.error)
+}
 
 export const hideCursor = () =>
   execAsync(["hyprctl", "eval", "hl.config({ cursor = { invisible = true } })"]).catch(console.error)
