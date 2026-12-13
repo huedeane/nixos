@@ -1,0 +1,95 @@
+diff --git a/addons/godot_xterm/native/thirdparty/libtsm/external/wcwidth/wcwidth.c b/addons/godot_xterm/native/thirdparty/libtsm/external/wcwidth/wcwidth.c
+index 816d8ab..ab1106d 100644
+--- a/addons/godot_xterm/native/thirdparty/libtsm/external/wcwidth/wcwidth.c
++++ b/addons/godot_xterm/native/thirdparty/libtsm/external/wcwidth/wcwidth.c
+@@ -318,11 +318,9 @@ static struct width_interval WIDE_EASTASIAN[] = {
+         {0x23e9, 0x23ec},  // Black Right-pointing Dou..Black Down-pointing Doub
+         {0x23f0, 0x23f0},  // Alarm Clock             ..Alarm Clock
+         {0x23f3, 0x23f3},  // Hourglass With Flowing S..Hourglass With Flowing S
+-        {0x23fb, 0x23fe},  // Nerd Fonts IEC Power Symbols
+         {0x25fd, 0x25fe},  // White Medium Small Squar..Black Medium Small Squar
+         {0x2614, 0x2615},  // Umbrella With Rain Drops..Hot Beverage
+         {0x2648, 0x2653},  // Aries                   ..Pisces
+-        {0x2665, 0x2665},  // Nerd Fonts Octicons
+         {0x267f, 0x267f},  // Wheelchair Symbol       ..Wheelchair Symbol
+         {0x2693, 0x2693},  // Anch||                  ..Anch||
+         {0x26a1, 0x26a1},  // High Voltage Sign       ..High Voltage Sign
+@@ -350,7 +348,6 @@ static struct width_interval WIDE_EASTASIAN[] = {
+         {0x2b1b, 0x2b1c},  // Black Large Square      ..White Large Square
+         {0x2b50, 0x2b50},  // White Medium Star       ..White Medium Star
+         {0x2b55, 0x2b55},  // Heavy Large Circle      ..Heavy Large Circle
+-        {0x2b58, 0x2b58},  // Nerd Fonts IEC Power Symbols
+         {0x2e80, 0x2e99},  // Cjk Radical Repeat      ..Cjk Radical Rap
+         {0x2e9b, 0x2ef3},  // Cjk Radical Choke       ..Cjk Radical C-simplified
+         {0x2f00, 0x2fd5},  // Kangxi Radical One      ..Kangxi Radical Flute
+@@ -370,20 +367,7 @@ static struct width_interval WIDE_EASTASIAN[] = {
+         {0xa490, 0xa4c6},  // Yi Radical Qot          ..Yi Radical Ke
+         {0xa960, 0xa97c},  // Hangul Choseong Tikeut-m..Hangul Choseong Ssangyeo
+         {0xac00, 0xd7a3},  // Hangul Syllable Ga      ..Hangul Syllable Hih
+-        {0xe000, 0xe00d},  // Nerd Fonts Pomicons
+-        {0xe0a3, 0xe0a3},  // Nerd Fonts Powerline Extra Symbols
+-        {0xe0b4, 0xe0c8},  // Nerd Fonts Powerline Extra Symbols
+-        {0xe0cc, 0xe0d2},  // Nerd Fonts Powerline Extra Symbols
+-        {0xe0d4, 0xe0d4},  // Nerd Fonts Powerline Extra Symbols
+-        {0xe200, 0xe2a9},  // Nerd Fonts Font Awesome Extension
+-        {0xe300, 0xe3eb},  // Nerd Fonts Weather
+-        {0xe5fa, 0xe62b},  // Nerd Fonts Seti-UI + Custom
+-        {0xe700, 0xe7c5},  // Nerd Fonts Devicons
+-        {0xf000, 0xf2e0},  // Nerd Fonts Font Awesome
+         // {0xf27c, 0xf27c},  // Nerd Fonts Octicons (covered in previous range)
+-        {0xf300, 0xf31c},  // Nerd Fonts Font Logos (formerly Font Linux)
+-        {0xf400, 0xf4a8},  // Nerd Fonts Octicons
+-        {0xf500, 0xfd46},  // Nerd Fonts Material Design Icons
+         {0xf900, 0xfaff},  // Cjk Compatibility Ideogr..
+         {0xfe10, 0xfe19},  // Presentation F||m F|| Ve..Presentation F||m F|| Ve
+         {0xfe30, 0xfe52},  // Presentation F||m F|| Ve..Small Full Stop
+diff --git a/addons/godot_xterm/native/thirdparty/libtsm/src/tsm/libtsm.h b/addons/godot_xterm/native/thirdparty/libtsm/src/tsm/libtsm.h
+index a587eaa..b92c5d6 100644
+--- a/addons/godot_xterm/native/thirdparty/libtsm/src/tsm/libtsm.h
++++ b/addons/godot_xterm/native/thirdparty/libtsm/src/tsm/libtsm.h
+@@ -511,6 +511,7 @@ int tsm_vte_set_custom_palette(struct tsm_vte *vte, uint8_t (*palette)[3]);
+ 
+ void tsm_vte_get_def_attr(struct tsm_vte *vte, struct tsm_screen_attr *out);
+ unsigned int tsm_vte_get_flags(struct tsm_vte *vte);
++int tsm_vte_get_cursor_style(struct tsm_vte *vte);
+ 
+ unsigned int tsm_vte_get_mouse_mode(struct tsm_vte *vte);
+ unsigned int tsm_vte_get_mouse_event(struct tsm_vte *vte);
+diff --git a/addons/godot_xterm/native/thirdparty/libtsm/src/tsm/tsm-vte.c b/addons/godot_xterm/native/thirdparty/libtsm/src/tsm/tsm-vte.c
+index bdabbcf..bb98d9a 100644
+--- a/addons/godot_xterm/native/thirdparty/libtsm/src/tsm/tsm-vte.c
++++ b/addons/godot_xterm/native/thirdparty/libtsm/src/tsm/tsm-vte.c
+@@ -163,6 +163,7 @@ struct tsm_vte {
+ 	void *data;
+ 	char *palette_name;
+ 	bool backspace_sends_delete;
++	int cursor_style; /* last DECSCUSR value, 0 = default */
+ 
+ 	struct tsm_utf8_mach *mach;
+ 	unsigned long parse_cnt;
+@@ -636,6 +637,12 @@ void tsm_vte_get_def_attr(struct tsm_vte *vte, struct tsm_screen_attr *out)
+ 	memcpy(out, &vte->def_attr, sizeof(*out));
+ }
+ 
++SHL_EXPORT
++int tsm_vte_get_cursor_style(struct tsm_vte *vte)
++{
++	return vte ? vte->cursor_style : 0;
++}
++
+ SHL_EXPORT
+ unsigned int tsm_vte_get_flags(struct tsm_vte *vte)
+ {
+@@ -1901,6 +1908,12 @@ static void do_csi(struct tsm_vte *vte, uint32_t data)
+ 			csi_attribute(vte);
+ 		}
+ 		break;
++	case 'q':
++		if (vte->csi_flags & CSI_SPACE) {
++			/* DECSCUSR: set cursor style */
++			vte->cursor_style = vte->csi_argv[0] < 0 ? 0 : vte->csi_argv[0];
++		}
++		break;
+ 	case 'p':
+ 		if (vte->csi_flags & CSI_GT) {
+ 			/* xterm: select X11 visual cursor mode */

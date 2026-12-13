@@ -1,0 +1,238 @@
+diff --git a/addons/godot_xterm/native/src/terminal.cpp b/addons/godot_xterm/native/src/terminal.cpp
+index d9ebd99..c5bfcc2 100644
+--- a/addons/godot_xterm/native/src/terminal.cpp
++++ b/addons/godot_xterm/native/src/terminal.cpp
+@@ -3,6 +3,9 @@
+ 
+ #include "terminal.h"
+ 
++#include <algorithm>
++#include <cmath>
++
+ #include <algorithm>
+ #include <godot_cpp/classes/control.hpp>
+ #include <godot_cpp/classes/display_server.hpp>
+@@ -231,6 +234,165 @@ void Terminal::_write_cb(tsm_vte* vte, const char* u8, size_t len, void* data) {
+     }
+ }
+ 
++// Draws box drawing and powerline characters as shapes that fill the cell (as kitty does), so lines join up and caps meet their segment
++static bool draw_builtin_glyph(RenderingServer *rs, RID ci, Vector2 o, Vector2 cell, uint32_t c, Color col) {
++    const float w = cell.x, h = cell.y;
++    const float t = std::max(1.0f, std::round(h / 18.0f));
++    // Centre of a line of thickness t, snapped so thin lines land on whole pixels
++    const float lx = o.x + std::floor(w / 2.0f) - std::floor(t / 2.0f) + t / 2.0f;
++    const float ly = o.y + std::floor(h / 2.0f) - std::floor(t / 2.0f) + t / 2.0f;
++    PackedColorArray cols;
++    cols.push_back(col);
++    auto polyline = [&](const PackedVector2Array &pts) { rs->canvas_item_add_polyline(ci, pts, cols, t, true); };
++    auto polygon = [&](const PackedVector2Array &pts) { rs->canvas_item_add_polygon(ci, pts, cols, PackedVector2Array(), RID()); };
++
++    // Block elements: eighths, halves and quadrants as filled rects so stacked cells meet with no gap
++    auto fill = [&](float x0, float y0, float x1, float y1) { rs->canvas_item_add_rect(ci, Rect2(x0, y0, x1 - x0, y1 - y0), col); };
++    const float mx = o.x + std::round(w / 2.0f), my = o.y + std::round(h / 2.0f);
++    if (c >= 0x2580 && c <= 0x2595) {
++        if (c == 0x2580) fill(o.x, o.y, o.x + w, my);
++        else if (c <= 0x2588) fill(o.x, o.y + h - std::round(h * (c - 0x2580) / 8.0f), o.x + w, o.y + h);
++        else if (c <= 0x258F) fill(o.x, o.y, o.x + std::round(w * (0x2590 - c) / 8.0f), o.y + h);
++        else if (c == 0x2590) fill(mx, o.y, o.x + w, o.y + h);
++        else if (c == 0x2594) fill(o.x, o.y, o.x + w, o.y + std::round(h / 8.0f));
++        else if (c == 0x2595) fill(o.x + w - std::round(w / 8.0f), o.y, o.x + w, o.y + h);
++        else return false; // shades are left to the font
++        return true;
++    }
++    if (c >= 0x2596 && c <= 0x259F) {
++        static const uint8_t quads[10] = { 4, 8, 1, 13, 9, 7, 11, 2, 6, 14 }; // bits: 1 upper-left, 2 upper-right, 4 lower-left, 8 lower-right
++        const uint8_t q = quads[c - 0x2596];
++        if (q & 1) fill(o.x, o.y, mx, my);
++        if (q & 2) fill(mx, o.y, o.x + w, my);
++        if (q & 4) fill(o.x, my, mx, o.y + h);
++        if (q & 8) fill(mx, my, o.x + w, o.y + h);
++        return true;
++    }
++
++    // Box drawing lines: arm weights up/right/down/left packed as 2 bits each (0 none, 1 light, 2 heavy, 3 double)
++    static const uint8_t boxes[0x80] = {
++#define B(u, r, d, l) (uint8_t)((u) | (r) << 2 | (d) << 4 | (l) << 6)
++        B(0,1,0,1), B(0,2,0,2), B(1,0,1,0), B(2,0,2,0), 0, 0, 0, 0, 0, 0, 0, 0, // 2500-250B
++        B(0,1,1,0), B(0,2,1,0), B(0,1,2,0), B(0,2,2,0), B(0,0,1,1), B(0,0,1,2), B(0,0,2,1), B(0,0,2,2), // 250C-2513
++        B(1,1,0,0), B(1,2,0,0), B(2,1,0,0), B(2,2,0,0), B(1,0,0,1), B(1,0,0,2), B(2,0,0,1), B(2,0,0,2), // 2514-251B
++        B(1,1,1,0), B(1,2,1,0), B(2,1,1,0), B(1,1,2,0), B(2,1,2,0), B(2,2,1,0), B(1,2,2,0), B(2,2,2,0), // 251C-2523
++        B(1,0,1,1), B(1,0,1,2), B(2,0,1,1), B(1,0,2,1), B(2,0,2,1), B(2,0,1,2), B(1,0,2,2), B(2,0,2,2), // 2524-252B
++        B(0,1,1,1), B(0,1,1,2), B(0,2,1,1), B(0,2,1,2), B(0,1,2,1), B(0,1,2,2), B(0,2,2,1), B(0,2,2,2), // 252C-2533
++        B(1,1,0,1), B(1,1,0,2), B(1,2,0,1), B(1,2,0,2), B(2,1,0,1), B(2,1,0,2), B(2,2,0,1), B(2,2,0,2), // 2534-253B
++        B(1,1,1,1), B(1,1,1,2), B(1,2,1,1), B(1,2,1,2), B(2,1,1,1), B(1,1,2,1), B(2,1,2,1), B(2,1,1,2), // 253C-2543
++        B(2,2,1,1), B(1,1,2,2), B(1,2,2,1), B(2,2,1,2), B(1,2,2,2), B(2,1,2,2), B(2,2,2,1), B(2,2,2,2), // 2544-254B
++        0, 0, 0, 0, // 254C-254F dashed, left to the font
++        B(0,3,0,3), B(3,0,3,0), B(0,3,1,0), B(0,1,3,0), B(0,3,3,0), B(0,0,1,3), B(0,0,3,1), B(0,0,3,3), // 2550-2557
++        B(1,3,0,0), B(3,1,0,0), B(3,3,0,0), B(1,0,0,3), B(3,0,0,1), B(3,0,0,3), B(1,3,1,0), B(3,1,3,0), // 2558-255F
++        B(3,3,3,0), B(1,0,1,3), B(3,0,3,1), B(3,0,3,3), B(0,3,1,3), B(0,1,3,1), B(0,3,3,3), B(1,3,0,3), // 2560-2567
++        B(3,1,0,1), B(3,3,0,3), B(1,3,1,3), B(3,1,3,1), B(3,3,3,3), 0, 0, 0, // 2568-256F (arcs drawn below)
++        0, 0, 0, 0, B(0,0,0,1), B(1,0,0,0), B(0,1,0,0), B(0,0,1,0), // 2570-2577
++        B(0,0,0,2), B(2,0,0,0), B(0,2,0,0), B(0,0,2,0), B(0,2,0,1), B(1,0,2,0), B(0,1,0,2), B(2,0,1,0), // 2578-257F
++#undef B
++    };
++    if (c >= 0x2500 && c <= 0x257F && boxes[c - 0x2500]) {
++        const uint8_t packed = boxes[c - 0x2500];
++        int arm[4];
++        for (int i = 0; i < 4; i++) arm[i] = (packed >> (2 * i)) & 3;
++        // How far a line of each weight reaches out from the centre line
++        auto ext = [&](int wt) { return wt == 1 ? t / 2.0f : wt == 2 ? t : wt == 3 ? 1.5f * t : 0.0f; };
++        // One straight line from <start> past the centre (negative = before it) to the cell edge, shifted sideways by <off>
++        auto line = [&](int dir, float start, float off, float th) {
++            if (dir == 1) fill(lx + start, ly + off - th / 2.0f, o.x + w, ly + off + th / 2.0f);
++            else if (dir == 3) fill(o.x, ly + off - th / 2.0f, lx - start, ly + off + th / 2.0f);
++            else if (dir == 2) fill(lx + off - th / 2.0f, ly + start, lx + off + th / 2.0f, o.y + h);
++            else fill(lx + off - th / 2.0f, o.y, lx + off + th / 2.0f, ly - start);
++        };
++        for (int d = 0; d < 4; d++) {
++            const int a = arm[d];
++            if (!a) continue;
++            const int opp = arm[(d + 2) % 4];
++            // Perpendicular arms on the negative side (up or left) and positive side (down or right)
++            const int neg = (d == 1 || d == 3) ? arm[0] : arm[3];
++            const int pos = (d == 1 || d == 3) ? arm[2] : arm[1];
++            if (a != 3) {
++                const float start = (!opp && (neg == 3 || pos == 3)) ? t / 2.0f : -std::max(ext(neg), ext(pos));
++                line(d, start, 0.0f, a == 2 ? 2.0f * t : t);
++                continue;
++            }
++            for (int side = -1; side <= 1; side += 2) {
++                const int near = side < 0 ? neg : pos, far = side < 0 ? pos : neg;
++                float start;
++                if (near == 3) start = t / 2.0f;
++                else if (near) start = -ext(near);
++                else if (far) start = -ext(far);
++                else start = -t / 2.0f;
++                line(d, start, side * t, t);
++            }
++        }
++        return true;
++    }
++
++    switch (c) {
++        case 0x256D: // ╭
++        case 0x256E: // ╮
++        case 0x2570: // ╰
++        case 0x256F: { // ╯
++            const bool right = (c == 0x256D || c == 0x2570);
++            const bool down = (c == 0x256D || c == 0x256E);
++            const float r = std::min(w, h) / 2.0f;
++            const float ccx = lx + (right ? r : -r), ccy = ly + (down ? r : -r);
++            float a0 = down ? -Math_PI / 2.0f : Math_PI / 2.0f; // where the horizontal arm meets the arc
++            float a1 = right ? Math_PI : 0.0f; // where the vertical arm meets the arc
++            if (a1 - a0 > Math_PI) a1 -= 2.0f * Math_PI;
++            if (a0 - a1 > Math_PI) a1 += 2.0f * Math_PI;
++            PackedVector2Array pts;
++            pts.push_back(Vector2(right ? o.x + w : o.x, ly));
++            for (int i = 0; i <= 8; i++) {
++                const float a = a0 + (a1 - a0) * i / 8.0f;
++                pts.push_back(Vector2(ccx + r * std::cos(a), ccy + r * std::sin(a)));
++            }
++            pts.push_back(Vector2(lx, down ? o.y + h : o.y));
++            polyline(pts);
++            return true;
++        }
++        case 0xE0B0: { // right-pointing triangle
++            PackedVector2Array pts;
++            pts.push_back(o);
++            pts.push_back(Vector2(o.x + w, o.y + h / 2.0f));
++            pts.push_back(Vector2(o.x, o.y + h));
++            polygon(pts);
++            return true;
++        }
++        case 0xE0B2: { // left-pointing triangle
++            PackedVector2Array pts;
++            pts.push_back(Vector2(o.x + w, o.y));
++            pts.push_back(Vector2(o.x + w, o.y + h));
++            pts.push_back(Vector2(o.x, o.y + h / 2.0f));
++            polygon(pts);
++            return true;
++        }
++        case 0xE0B1: // thin right chevron
++        case 0xE0B3: { // thin left chevron
++            const bool r = (c == 0xE0B1);
++            PackedVector2Array pts;
++            pts.push_back(Vector2(r ? o.x : o.x + w, o.y));
++            pts.push_back(Vector2(r ? o.x + w : o.x, o.y + h / 2.0f));
++            pts.push_back(Vector2(r ? o.x : o.x + w, o.y + h));
++            polyline(pts);
++            return true;
++        }
++        case 0xE0B4: // right half circle
++        case 0xE0B6: { // left half circle
++            const bool r = (c == 0xE0B4);
++            const float cx = r ? o.x : o.x + w, cy = o.y + h / 2.0f;
++            PackedVector2Array pts;
++            for (int i = 0; i <= 24; i++) {
++                const float a = (r ? -Math_PI / 2.0f : Math_PI / 2.0f) + Math_PI * i / 24.0f;
++                pts.push_back(Vector2(cx + w * std::cos(a), cy + (h / 2.0f) * std::sin(a)));
++            }
++            polygon(pts);
++            return true;
++        }
++    }
++    return false;
++}
++
+ int Terminal::_draw_cb(struct tsm_screen* con,
+                        uint64_t id,
+                        const uint32_t* ch,
+@@ -297,6 +459,7 @@ int Terminal::_draw_cb(struct tsm_screen* con,
+         FontType font_type = static_cast<FontType>((attr->bold ? 1 : 0) | (attr->italic ? 2 : 0));
+ 
+         // Always draw to the char_canvas_item, even when fore_canvas_item is hidden, so that the viewport texture stays up to date.
++        if (!draw_builtin_glyph(term->rs, term->char_canvas_item, cell_position, term->cell_size, *ch, fgcol))
+         term->fonts[font_type]->draw_char(
+                 term->char_canvas_item,
+                 Vector2i(cell_position.x, cell_position.y + term->font_offset),
+@@ -322,10 +485,13 @@ int Terminal::_draw_cb(struct tsm_screen* con,
+             }
+ 
+             // Attribute effects need to be applied manually (replicating shader logic).
+-            if (attr->inverse && term->inverse_mode == InverseMode::INVERSE_MODE_INVERT) {
++            // A bar or underline cursor leaves the character itself uninverted
++            const bool thin_cursor = (attr_flags & AttrFlag::CURSOR) && term->cursor_shape > 0 && term->has_focus();
++            if (attr->inverse != thin_cursor && term->inverse_mode == InverseMode::INVERSE_MODE_INVERT) {
+                 fgcol = Color(1.0 - fgcol.r, 1.0 - fgcol.g, 1.0 - fgcol.b, fgcol.a);
+             }
+ 
++            if (!draw_builtin_glyph(term->rs, term->get_canvas_item(), Vector2(cell_position.x + term->style_normal->get_margin(SIDE_LEFT), cell_position.y + term->style_normal->get_margin(SIDE_TOP)), term->cell_size, *ch, fgcol))
+             term->fonts[font_type]->draw_char(
+                     term->get_canvas_item(),
+                     Vector2i(cell_position.x + term->style_normal->get_margin(SIDE_LEFT), cell_position.y + term->font_offset + term->style_normal->get_margin(SIDE_TOP)),
+@@ -443,7 +609,8 @@ void Terminal::update_sizes(bool force) {
+ 
+     Ref<Font> font = fonts[FontType::NORMAL];
+     font_size = get_theme_font_size("font_size");
+-    font_offset = font->get_height(font_size / 1.25);
++    // Baseline sits at the font's ascent, so glyphs designed to fill the line (powerline caps) line up with the cell
++    font_offset = font->get_ascent(font_size);
+ 
+     cell_size = font->get_string_size(
+             "W", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size);
+@@ -635,6 +802,12 @@ void Terminal::draw_screen() {
+ 
+     rs->canvas_item_clear(char_canvas_item);
+     cursor_position = tsm_screen_get_flags(screen) & TSM_SCREEN_HIDE_CURSOR ? Vector2i(-1, -1) : get_cursor_pos();
++    const int cursor_style = tsm_vte_get_cursor_style(vte);
++    const int shape = cursor_style >= 5 ? 2 : (cursor_style >= 3 ? 1 : 0);
++    if (shape != cursor_shape) {
++        cursor_shape = shape;
++        set_shader_parameters("cursor_shape", shape);
++    }
+     tsm_age_t prev_framebuffer_age = framebuffer_age;
+     framebuffer_age = tsm_screen_draw(screen, Terminal::_draw_cb, this);
+     attr_texture->update(attr_image);
+diff --git a/addons/godot_xterm/native/src/terminal.h b/addons/godot_xterm/native/src/terminal.h
+index 2cd9a12..09d171d 100644
+--- a/addons/godot_xterm/native/src/terminal.h
++++ b/addons/godot_xterm/native/src/terminal.h
+@@ -134,6 +134,7 @@ private:
+     Vector2 size;
+     Vector2 cell_size;
+     Vector2i cursor_position;
++    int cursor_shape = -1; // 0 block, 1 underline, 2 bar (from DECSCUSR)
+ 
+     Ref<Image> attr_image;
+     Ref<ImageTexture> attr_texture;
