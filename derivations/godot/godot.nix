@@ -6,6 +6,8 @@
 }:
 let
   cfg = config.programs.godot;
+  # Godot 4.8's C# editor tools need .NET 10
+  dotnet = pkgs.dotnet-sdk_10;
   mkGodot =
     {
       mono ? false,
@@ -37,10 +39,7 @@ let
           stdenv.cc.cc.lib
           libxkbcommon
         ]
-        ++ lib.optionals mono [
-          pkgs.dotnet-sdk_8
-          pkgs.dotnet-runtime_8
-        ];
+        ++ lib.optionals mono [ dotnet ];
     in
     pkgs.stdenv.mkDerivation {
       pname = "godot${suffix}";
@@ -61,8 +60,8 @@ let
         unzip $src
       '';
       configurePhase = lib.optionalString mono ''
-        export DOTNET_ROOT="${pkgs.dotnet-sdk_8}"
-        export PATH="${pkgs.dotnet-sdk_8}/bin:$PATH"
+        export DOTNET_ROOT="${dotnet}"
+        export PATH="${dotnet}/bin:$PATH"
       '';
       installPhase = ''
         mkdir -p $out/bin $out/lib
@@ -71,8 +70,8 @@ let
         makeWrapper "$godot_bin" $out/bin/godot${suffix} \
           --prefix LD_LIBRARY_PATH : "${lib.makeLibraryPath runtimeLibs}" \
           ${lib.optionalString mono ''
-            --prefix PATH : "${lib.makeBinPath [ pkgs.dotnet-sdk_8 ]}" \
-            --set DOTNET_ROOT "${pkgs.dotnet-sdk_8}"
+            --prefix PATH : "${lib.makeBinPath [ dotnet ]}" \
+            --set DOTNET_ROOT "${dotnet}"
           ''}
       '';
       meta = {
@@ -111,7 +110,7 @@ in
                 inherit (cfg.settings) sha256 flavor version;
                 mono = true;
               })
-              pkgs.dotnet-sdk_8
+              dotnet
             ]
           else
             [

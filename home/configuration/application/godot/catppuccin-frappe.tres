@@ -1,0 +1,411 @@
+[gd_resource type="Theme" load_steps=24 format=3]
+
+; Catppuccin Frappe editor theme, set as Editor Settings > Interface > Theme > Custom Theme
+; base #303446, mantle #292c3c, crust #232634, surface0 #414559, surface1 #51576d, dock border #8f93b8
+; text #c6d0f5, dim #838ba7, faint #626880, lavender #babbf1, gold #e5c890
+
+; Dock tab row: #8f93b8 top and sides, mantle fill, 1px surface1 line along the bottom (12x9, generated)
+[sub_resource type="Image" id="dock_tabbar_image"]
+data = {
+"data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 143, 147, 184, 76, 143, 147, 184, 195, 143, 147, 184, 247, 143, 147, 184, 255, 143, 147, 184, 255, 143, 147, 184, 247, 143, 147, 184, 195, 143, 147, 184, 76, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 143, 147, 184, 143, 143, 147, 184, 255, 143, 147, 184, 255, 143, 147, 184, 255, 143, 147, 184, 255, 143, 147, 184, 255, 143, 147, 184, 255, 143, 147, 184, 255, 143, 147, 184, 255, 143, 147, 184, 143, 0, 0, 0, 0, 143, 147, 184, 76, 143, 147, 184, 255, 141, 145, 182, 255, 86, 89, 114, 255, 46, 49, 66, 255, 41, 44, 60, 255, 41, 44, 60, 255, 46, 49, 66, 255, 86, 89, 114, 255, 141, 145, 182, 255, 143, 147, 184, 255, 143, 147, 184, 76, 143, 147, 184, 195, 143, 147, 184, 255, 86, 89, 114, 255, 41, 44, 60, 255, 41, 44, 60, 255, 41, 44, 60, 255, 41, 44, 60, 255, 41, 44, 60, 255, 41, 44, 60, 255, 86, 89, 114, 255, 143, 147, 184, 255, 143, 147, 184, 195, 143, 147, 184, 247, 143, 147, 184, 255, 46, 49, 66, 255, 41, 44, 60, 255, 41, 44, 60, 255, 41, 44, 60, 255, 41, 44, 60, 255, 41, 44, 60, 255, 41, 44, 60, 255, 46, 49, 66, 255, 143, 147, 184, 255, 143, 147, 184, 247, 143, 147, 184, 255, 143, 147, 184, 255, 41, 44, 60, 255, 41, 44, 60, 255, 41, 44, 60, 255, 41, 44, 60, 255, 41, 44, 60, 255, 41, 44, 60, 255, 41, 44, 60, 255, 41, 44, 60, 255, 143, 147, 184, 255, 143, 147, 184, 255, 143, 147, 184, 255, 143, 147, 184, 255, 41, 44, 60, 255, 41, 44, 60, 255, 41, 44, 60, 255, 41, 44, 60, 255, 41, 44, 60, 255, 41, 44, 60, 255, 41, 44, 60, 255, 41, 44, 60, 255, 143, 147, 184, 255, 143, 147, 184, 255, 143, 147, 184, 255, 143, 147, 184, 255, 41, 44, 60, 255, 41, 44, 60, 255, 41, 44, 60, 255, 41, 44, 60, 255, 41, 44, 60, 255, 41, 44, 60, 255, 41, 44, 60, 255, 41, 44, 60, 255, 143, 147, 184, 255, 143, 147, 184, 255, 143, 147, 184, 255, 143, 147, 184, 255, 81, 87, 109, 255, 81, 87, 109, 255, 81, 87, 109, 255, 81, 87, 109, 255, 81, 87, 109, 255, 81, 87, 109, 255, 81, 87, 109, 255, 81, 87, 109, 255, 143, 147, 184, 255, 143, 147, 184, 255),
+"format": "RGBA8",
+"height": 9,
+"mipmaps": false,
+"width": 12
+}
+
+; Texture wrapper for the image above
+[sub_resource type="ImageTexture" id="dock_tabbar_texture"]
+image = SubResource("dock_tabbar_image")
+
+; Dock tab row (top of a dock box)
+[sub_resource type="StyleBoxTexture" id="dock_tabbar"]
+content_margin_left = 10.0
+content_margin_top = 2.0
+content_margin_right = 10.0
+content_margin_bottom = 0.0
+texture = SubResource("dock_tabbar_texture")
+texture_margin_left = 5.0
+texture_margin_top = 5.0
+texture_margin_right = 5.0
+texture_margin_bottom = 2.0
+
+; Dock content (bottom of a dock box)
+[sub_resource type="StyleBoxFlat" id="dock_body"]
+content_margin_left = 12.0
+content_margin_top = 4.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+bg_color = Color(0.161, 0.173, 0.235, 1)
+border_width_left = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.561, 0.576, 0.722, 1)
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+; Whole box (bottom panel bar and its content)
+[sub_resource type="StyleBoxFlat" id="box"]
+content_margin_left = 12.0
+content_margin_top = 4.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+bg_color = Color(0.161, 0.173, 0.235, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.561, 0.576, 0.722, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+; Window background behind and between the boxes
+[sub_resource type="StyleBoxFlat" id="window_background"]
+bg_color = Color(0.188, 0.204, 0.275, 1)
+
+; Draws nothing
+[sub_resource type="StyleBoxEmpty" id="empty"]
+
+
+; Selected tab: lavender underline
+[sub_resource type="StyleBoxFlat" id="tab_selected"]
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 10.0
+content_margin_bottom = 4.0
+bg_color = Color(0.161, 0.173, 0.235, 1)
+border_width_bottom = 2
+border_color = Color(0.729, 0.733, 0.945, 1)
+
+; Unselected or hovered dock tab: no fill
+[sub_resource type="StyleBoxFlat" id="tab_unselected"]
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 10.0
+content_margin_bottom = 4.0
+draw_center = false
+
+; Button
+[sub_resource type="StyleBoxFlat" id="button_normal"]
+content_margin_left = 8.0
+content_margin_top = 6.0
+content_margin_right = 8.0
+content_margin_bottom = 6.0
+bg_color = Color(0.188, 0.204, 0.275, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.318, 0.341, 0.427, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+; Button under the mouse
+[sub_resource type="StyleBoxFlat" id="button_hover"]
+content_margin_left = 8.0
+content_margin_top = 6.0
+content_margin_right = 8.0
+content_margin_bottom = 6.0
+bg_color = Color(0.188, 0.204, 0.275, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.561, 0.576, 0.722, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+; Button pressed
+[sub_resource type="StyleBoxFlat" id="button_pressed"]
+content_margin_left = 8.0
+content_margin_top = 6.0
+content_margin_right = 8.0
+content_margin_bottom = 6.0
+bg_color = Color(0.255, 0.271, 0.349, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.729, 0.733, 0.945, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+; Button disabled
+[sub_resource type="StyleBoxFlat" id="button_disabled"]
+content_margin_left = 8.0
+content_margin_top = 6.0
+content_margin_right = 8.0
+content_margin_bottom = 6.0
+bg_color = Color(0.188, 0.204, 0.275, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.255, 0.271, 0.349, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+; Text field
+[sub_resource type="StyleBoxFlat" id="field_normal"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+bg_color = Color(0.188, 0.204, 0.275, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.318, 0.341, 0.427, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+; Read-only text field
+[sub_resource type="StyleBoxFlat" id="field_read_only"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+bg_color = Color(0.161, 0.173, 0.235, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.255, 0.271, 0.349, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+; Selected tree row: lavender fill
+[sub_resource type="StyleBoxFlat" id="tree_selected"]
+bg_color = Color(0.729, 0.733, 0.945, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+; Active main screen button: lavender fill
+[sub_resource type="StyleBoxFlat" id="lavender_fill"]
+content_margin_left = 6.0
+content_margin_top = 4.0
+content_margin_right = 6.0
+content_margin_bottom = 4.0
+bg_color = Color(0.729, 0.733, 0.945, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+; Toggled-on tool: soft lavender tint (flat toggles draw no fill, so the lavender icon carries the state)
+[sub_resource type="StyleBoxFlat" id="tool_pressed"]
+content_margin_left = 6.0
+content_margin_top = 4.0
+content_margin_right = 6.0
+content_margin_bottom = 4.0
+bg_color = Color(0.729, 0.733, 0.945, 0.25)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+; Keyboard focus: 2px lavender outline with a 2px gap
+[sub_resource type="StyleBoxFlat" id="focus_ring"]
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.729, 0.733, 0.945, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+expand_margin_left = 4.0
+expand_margin_top = 4.0
+expand_margin_right = 4.0
+expand_margin_bottom = 4.0
+
+; Launcher: box around the quick settings panel
+[sub_resource type="StyleBoxFlat" id="launcher_list"]
+content_margin_left = 10.0
+content_margin_top = 10.0
+content_margin_right = 10.0
+content_margin_bottom = 10.0
+bg_color = Color(0.161, 0.173, 0.235, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.561, 0.576, 0.722, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+; Launcher: project list box, drawn 7px short at the top and right so the gaps come to 12px
+[sub_resource type="StyleBoxFlat" id="launcher_project_list"]
+content_margin_left = 10.0
+content_margin_top = 17.0
+content_margin_right = 17.0
+content_margin_bottom = 10.0
+bg_color = Color(0.161, 0.173, 0.235, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.561, 0.576, 0.722, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+expand_margin_top = -7.0
+expand_margin_right = -7.0
+
+; Launcher: selected project row, 12% lavender tint with a 3px lavender left edge
+[sub_resource type="StyleBoxFlat" id="project_selected"]
+bg_color = Color(0.729, 0.733, 0.945, 0.12)
+border_width_left = 3
+border_color = Color(0.729, 0.733, 0.945, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+; Launcher: project row under the mouse, 6% lavender tint
+[sub_resource type="StyleBoxFlat" id="project_hovered"]
+bg_color = Color(0.729, 0.733, 0.945, 0.06)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[resource]
+; Window and gaps
+EditorStyles/styles/Background = SubResource("window_background")
+Editor/constants/window_border_margin = 10
+Editor/constants/top_bar_separation = 12
+DockSplitContainer/constants/separation = 8
+
+; Dock boxes: docks, center area (scene tabs + viewport) and other tab containers
+DockTabContainer/styles/tabbar_background = SubResource("dock_tabbar")
+DockTabContainer/styles/panel = SubResource("dock_body")
+TabContainer/styles/tabbar_background = SubResource("dock_tabbar")
+TabContainer/styles/panel = SubResource("dock_body")
+EditorStyles/styles/Content = SubResource("dock_body")
+
+; Bottom panel (Output, Debugger, ...)
+BottomPanel/styles/tabbar_background = SubResource("box")
+BottomPanel/styles/panel = SubResource("empty")
+EditorStyles/styles/BottomPanel = SubResource("box")
+
+; Tabs: gold selected, dim unselected
+TabBar/colors/font_selected_color = Color(0.898, 0.784, 0.565, 1)
+TabBar/colors/font_hovered_color = Color(0.776, 0.816, 0.961, 1)
+TabBar/colors/font_unselected_color = Color(0.514, 0.545, 0.655, 1)
+TabBar/styles/tab_selected = SubResource("tab_selected")
+TabBar/styles/tab_focus = SubResource("focus_ring")
+TabContainer/colors/font_selected_color = Color(0.898, 0.784, 0.565, 1)
+TabContainer/colors/font_hovered_color = Color(0.776, 0.816, 0.961, 1)
+TabContainer/colors/font_unselected_color = Color(0.514, 0.545, 0.655, 1)
+TabContainer/styles/tab_selected = SubResource("tab_selected")
+TabContainer/styles/tab_focus = SubResource("focus_ring")
+DockTabContainer/colors/font_selected_color = Color(0.898, 0.784, 0.565, 1)
+DockTabContainer/colors/font_hovered_color = Color(0.776, 0.816, 0.961, 1)
+DockTabContainer/colors/font_unselected_color = Color(0.514, 0.545, 0.655, 1)
+DockTabContainer/styles/tab_selected = SubResource("tab_selected")
+DockTabContainer/styles/tab_focus = SubResource("focus_ring")
+DockTabContainer/styles/tab_hovered = SubResource("tab_unselected")
+DockTabContainer/styles/tab_unselected = SubResource("tab_unselected")
+
+; Main screen buttons (2D / 3D / Script / Game / Asset Store)
+MainScreenContainer/styles/tab_selected = SubResource("lavender_fill")
+MainScreenContainer/colors/font_selected_color = Color(0.137, 0.149, 0.204, 1)
+MainScreenContainer/colors/icon_selected_color = Color(0.137, 0.149, 0.204, 1)
+MainScreenContainer/colors/font_unselected_color = Color(0.776, 0.816, 0.961, 1)
+MainScreenContainer/colors/icon_unselected_color = Color(0.776, 0.816, 0.961, 1)
+
+; Toolbar tool buttons: light icons, toggled-on lavender on a lavender tint
+FlatButton/styles/pressed = SubResource("tool_pressed")
+FlatButton/styles/hover_pressed = SubResource("tool_pressed")
+FlatButton/colors/icon_normal_color = Color(0.776, 0.816, 0.961, 1)
+FlatButton/colors/icon_pressed_color = Color(0.729, 0.733, 0.945, 1)
+FlatButton/colors/icon_hover_pressed_color = Color(0.729, 0.733, 0.945, 1)
+FlatButton/colors/font_pressed_color = Color(0.729, 0.733, 0.945, 1)
+FlatButton/colors/font_hover_pressed_color = Color(0.729, 0.733, 0.945, 1)
+
+; Buttons
+Button/styles/normal = SubResource("button_normal")
+Button/styles/hover = SubResource("button_hover")
+Button/styles/pressed = SubResource("button_pressed")
+Button/styles/hover_pressed = SubResource("button_pressed")
+Button/styles/disabled = SubResource("button_disabled")
+Button/styles/focus = SubResource("focus_ring")
+Button/colors/font_disabled_color = Color(0.384, 0.408, 0.502, 1)
+Button/colors/icon_disabled_color = Color(0.384, 0.408, 0.502, 1)
+
+; Text fields
+LineEdit/styles/normal = SubResource("field_normal")
+LineEdit/styles/read_only = SubResource("field_read_only")
+LineEdit/styles/focus = SubResource("focus_ring")
+LineEdit/colors/font_placeholder_color = Color(0.384, 0.408, 0.502, 1)
+
+; Trees and lists: lavender selection
+Tree/styles/selected = SubResource("tree_selected")
+Tree/styles/selected_focus = SubResource("tree_selected")
+Tree/styles/hovered_selected = SubResource("tree_selected")
+Tree/styles/hovered_selected_focus = SubResource("tree_selected")
+Tree/colors/font_selected_color = Color(0.137, 0.149, 0.204, 1)
+Tree/colors/font_hovered_selected_color = Color(0.137, 0.149, 0.204, 1)
+Tree/styles/focus = SubResource("focus_ring")
+ItemList/styles/focus = SubResource("focus_ring")
+EditorStyles/styles/Focus = SubResource("focus_ring")
+
+; Text colour
+Label/colors/font_color = Color(0.776, 0.816, 0.961, 1)
+Button/colors/font_color = Color(0.776, 0.816, 0.961, 1)
+LineEdit/colors/font_color = Color(0.776, 0.816, 0.961, 1)
+TextEdit/colors/font_color = Color(0.776, 0.816, 0.961, 1)
+Tree/colors/font_color = Color(0.776, 0.816, 0.961, 1)
+ItemList/colors/font_color = Color(0.776, 0.816, 0.961, 1)
+PopupMenu/colors/font_color = Color(0.776, 0.816, 0.961, 1)
+MenuBar/colors/font_color = Color(0.776, 0.816, 0.961, 1)
+MenuButton/colors/font_color = Color(0.776, 0.816, 0.961, 1)
+OptionButton/colors/font_color = Color(0.776, 0.816, 0.961, 1)
+CheckBox/colors/font_color = Color(0.776, 0.816, 0.961, 1)
+CheckButton/colors/font_color = Color(0.776, 0.816, 0.961, 1)
+RichTextLabel/colors/default_color = Color(0.776, 0.816, 0.961, 1)
+
+; Section labels (Create Root Node, ...)
+HeaderSmall/colors/font_color = Color(0.898, 0.784, 0.565, 1)
+
+; Launcher (Project Manager)
+ProjectManager/styles/project_list = SubResource("launcher_project_list")
+ProjectManager/styles/quick_settings_panel = SubResource("launcher_list")
+ProjectList/styles/selected = SubResource("project_selected")
+ProjectList/styles/hover_pressed = SubResource("project_selected")
+ProjectList/styles/hovered = SubResource("project_hovered")
+ProjectList/styles/focus = SubResource("empty")
+ProjectList/colors/font_color = Color(0.776, 0.816, 0.961, 1)
+MainScreenButton/colors/font_color = Color(0.776, 0.816, 0.961, 1)
+MainScreenButton/colors/icon_normal_color = Color(0.776, 0.816, 0.961, 1)
+MainScreenButton/colors/font_pressed_color = Color(0.898, 0.784, 0.565, 1)
+MainScreenButton/colors/font_hover_pressed_color = Color(0.898, 0.784, 0.565, 1)
+MainScreenButton/colors/icon_pressed_color = Color(0.898, 0.784, 0.565, 1)
+MainScreenButton/colors/icon_hover_pressed_color = Color(0.898, 0.784, 0.565, 1)
+
+; Separators: hidden (the dark lines above and beside the launcher's Edit button; editor ones too)
+HSeparator/styles/separator = SubResource("empty")
+VSeparator/styles/separator = SubResource("empty")
