@@ -1,5 +1,6 @@
 {
   config,
+  configDir,
   inputs,
   hostname,
   username,
@@ -9,6 +10,7 @@
 }:
 let
   utils = inputs.nixCats.utils;
+  gdshader-lsp = pkgs.callPackage "${configDir}/derivations/gdshader-lsp/gdshader-lsp.nix" { };
 in
 {
   home.packages = with pkgs; [
@@ -60,6 +62,10 @@ in
 
             # YAML
             yaml-language-server
+          ];
+          godot = [
+            # Godot shaders (.gdshader / .gdshaderinc)
+            gdshader-lsp
           ];
         };
 
@@ -134,6 +140,7 @@ in
           categories = {
             general = true;
             lsp = true;
+            godot = true;
           };
           extra = {
             nixdExtras.nixpkgs = "import ${pkgs.path} {}";

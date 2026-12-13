@@ -1,0 +1,589 @@
+[
+  {
+    "keys": "'Space', 'f', 'f'",
+    "group": "nvim",
+    "mode": "Normal",
+    "description": "Find files in the project",
+    "tags": [
+      "fzf",
+      "file",
+      "find",
+      "open"
+    ]
+  },
+  {
+    "keys": "'Space', 'f', 'F'",
+    "group": "nvim",
+    "mode": "Normal",
+    "description": "Search text across files (live grep)",
+    "tags": [
+      "fzf",
+      "grep",
+      "search",
+      "text"
+    ]
+  },
+  {
+    "keys": "'Space', 'f', 'b'",
+    "group": "nvim",
+    "mode": "Normal",
+    "description": "Switch between open buffers",
+    "tags": [
+      "fzf",
+      "buffer",
+      "switch"
+    ]
+  },
+  {
+    "keys": "'Space', 'f', 'd'",
+    "group": "nvim",
+    "mode": "Normal",
+    "description": "Diff Check: diff current file vs pick, or Tab-mark two",
+    "tags": [
+      "fzf",
+      "diff",
+      "compare"
+    ]
+  },
+  {
+    "keys": "'Ctrl-j'",
+    "group": "nvim",
+    "mode": "Picker",
+    "description": "Move down (wraps around)",
+    "tags": [
+      "fzf",
+      "navigate",
+      "down"
+    ]
+  },
+  {
+    "keys": "'Ctrl-k'",
+    "group": "nvim",
+    "mode": "Picker",
+    "description": "Move up (wraps around)",
+    "tags": [
+      "fzf",
+      "navigate",
+      "up"
+    ]
+  },
+  {
+    "keys": "'Enter'",
+    "group": "nvim",
+    "mode": "Picker",
+    "description": "Open the item",
+    "tags": [
+      "fzf",
+      "open",
+      "accept"
+    ]
+  },
+  {
+    "keys": "'Ctrl-v'",
+    "group": "nvim",
+    "mode": "Picker",
+    "description": "Open in vertical split",
+    "tags": [
+      "fzf",
+      "open",
+      "split",
+      "vertical"
+    ]
+  },
+  {
+    "keys": "'Ctrl-s'",
+    "group": "nvim",
+    "mode": "Picker",
+    "description": "Open in horizontal split",
+    "tags": [
+      "fzf",
+      "open",
+      "split",
+      "horizontal"
+    ]
+  },
+  {
+    "keys": "'Ctrl-t'",
+    "group": "nvim",
+    "mode": "Picker",
+    "description": "Open in new tab",
+    "tags": [
+      "fzf",
+      "open",
+      "tab"
+    ]
+  },
+  {
+    "keys": "'Tab'",
+    "group": "nvim",
+    "mode": "Picker",
+    "description": "Mark item and move down",
+    "tags": [
+      "fzf",
+      "select",
+      "mark",
+      "multi"
+    ]
+  },
+  {
+    "keys": "'Shift-Tab'",
+    "group": "nvim",
+    "mode": "Picker",
+    "description": "Mark item and move up",
+    "tags": [
+      "fzf",
+      "select",
+      "mark",
+      "multi"
+    ]
+  },
+  {
+    "keys": "'Alt-a'",
+    "group": "nvim",
+    "mode": "Picker",
+    "description": "Toggle all marks",
+    "tags": [
+      "fzf",
+      "select",
+      "all"
+    ]
+  },
+  {
+    "keys": "'Ctrl-q'",
+    "group": "nvim",
+    "mode": "Picker",
+    "description": "Select all and send to quickfix",
+    "tags": [
+      "fzf",
+      "quickfix",
+      "all"
+    ]
+  },
+  {
+    "keys": "'Alt-q'",
+    "group": "nvim",
+    "mode": "Picker",
+    "description": "Send marked items to quickfix",
+    "tags": [
+      "fzf",
+      "quickfix"
+    ]
+  },
+  {
+    "keys": "'Alt-Q'",
+    "group": "nvim",
+    "mode": "Picker",
+    "description": "Send marked items to location list",
+    "tags": [
+      "fzf",
+      "loclist"
+    ]
+  },
+  {
+    "keys": "'Alt-g'",
+    "group": "nvim",
+    "mode": "Picker",
+    "description": "Jump to first item",
+    "tags": [
+      "fzf",
+      "navigate",
+      "first",
+      "top"
+    ]
+  },
+  {
+    "keys": "'Alt-G'",
+    "group": "nvim",
+    "mode": "Picker",
+    "description": "Jump to last item",
+    "tags": [
+      "fzf",
+      "navigate",
+      "last",
+      "bottom"
+    ]
+  },
+  {
+    "keys": "'Ctrl-a'",
+    "group": "nvim",
+    "mode": "Picker",
+    "description": "Cursor to start of query",
+    "tags": [
+      "fzf",
+      "query",
+      "start"
+    ]
+  },
+  {
+    "keys": "'Ctrl-e'",
+    "group": "nvim",
+    "mode": "Picker",
+    "description": "Cursor to end of query",
+    "tags": [
+      "fzf",
+      "query",
+      "end"
+    ]
+  },
+  {
+    "keys": "'Esc'",
+    "group": "nvim",
+    "mode": "Picker",
+    "description": "Close the picker",
+    "tags": [
+      "fzf",
+      "close",
+      "quit",
+      "cancel"
+    ]
+  },
+  {
+    "keys": "'F1'",
+    "group": "nvim",
+    "mode": "Picker",
+    "description": "Show every key for this picker",
+    "tags": [
+      "fzf",
+      "help"
+    ]
+  },
+  {
+    "keys": "'F2'",
+    "group": "nvim",
+    "mode": "Picker",
+    "description": "Fullscreen",
+    "tags": [
+      "fzf",
+      "fullscreen"
+    ]
+  },
+  {
+    "keys": "'Ctrl-d'",
+    "group": "nvim",
+    "mode": "Preview",
+    "description": "Scroll preview down a page",
+    "tags": [
+      "fzf",
+      "preview",
+      "scroll",
+      "down"
+    ]
+  },
+  {
+    "keys": "'Ctrl-u'",
+    "group": "nvim",
+    "mode": "Preview",
+    "description": "Scroll preview up a page",
+    "tags": [
+      "fzf",
+      "preview",
+      "scroll",
+      "up"
+    ]
+  },
+  {
+    "keys": "'Alt-Shift-Down'",
+    "group": "nvim",
+    "mode": "Preview",
+    "description": "Scroll preview down a line",
+    "tags": [
+      "fzf",
+      "preview",
+      "scroll",
+      "down"
+    ]
+  },
+  {
+    "keys": "'Alt-Shift-Up'",
+    "group": "nvim",
+    "mode": "Preview",
+    "description": "Scroll preview up a line",
+    "tags": [
+      "fzf",
+      "preview",
+      "scroll",
+      "up"
+    ]
+  },
+  {
+    "keys": "'F3'",
+    "group": "nvim",
+    "mode": "Preview",
+    "description": "Toggle preview line wrap",
+    "tags": [
+      "fzf",
+      "preview",
+      "wrap"
+    ]
+  },
+  {
+    "keys": "'F4'",
+    "group": "nvim",
+    "mode": "Preview",
+    "description": "Show or hide preview",
+    "tags": [
+      "fzf",
+      "preview",
+      "toggle",
+      "hide"
+    ]
+  },
+  {
+    "keys": "'F5'",
+    "group": "nvim",
+    "mode": "Preview",
+    "description": "Rotate preview layout",
+    "tags": [
+      "fzf",
+      "preview",
+      "layout",
+      "rotate"
+    ]
+  },
+  {
+    "keys": "'Alt-h'",
+    "group": "nvim",
+    "mode": "Files",
+    "description": "Show or hide hidden files",
+    "tags": [
+      "fzf",
+      "hidden",
+      "dotfiles"
+    ]
+  },
+  {
+    "keys": "'Alt-i'",
+    "group": "nvim",
+    "mode": "Files",
+    "description": "Show or hide gitignored files",
+    "tags": [
+      "fzf",
+      "ignore",
+      "gitignore"
+    ]
+  },
+  {
+    "keys": "'Alt-f'",
+    "group": "nvim",
+    "mode": "Files",
+    "description": "Follow symlinks on or off",
+    "tags": [
+      "fzf",
+      "symlink",
+      "follow"
+    ]
+  },
+  {
+    "keys": "'word",
+    "group": "nvim",
+    "mode": "Grep",
+    "description": "Match word exactly",
+    "tags": [
+      "fzf",
+      "grep",
+      "exact",
+      "syntax"
+    ]
+  },
+  {
+    "keys": "^word / word$",
+    "group": "nvim",
+    "mode": "Grep",
+    "description": "Anchor to start / end",
+    "tags": [
+      "fzf",
+      "grep",
+      "anchor",
+      "syntax"
+    ]
+  },
+  {
+    "keys": "!word",
+    "group": "nvim",
+    "mode": "Grep",
+    "description": "Exclude matches with word",
+    "tags": [
+      "fzf",
+      "grep",
+      "exclude",
+      "not",
+      "syntax"
+    ]
+  },
+  {
+    "keys": "'Ctrl-d'",
+    "group": "nvim",
+    "mode": "Buffers",
+    "description": "Close highlighted buffer, stay in list",
+    "tags": [
+      "fzf",
+      "buffer",
+      "close",
+      "delete"
+    ]
+  },
+  {
+    "keys": ":FzfLua resume",
+    "group": "nvim",
+    "mode": "Command",
+    "description": "Reopen last picker with its query",
+    "tags": [
+      "fzf",
+      "resume",
+      "last"
+    ]
+  },
+  {
+    "keys": ":FzfLua oldfiles",
+    "group": "nvim",
+    "mode": "Command",
+    "description": "Recently opened files",
+    "tags": [
+      "fzf",
+      "recent",
+      "history",
+      "file"
+    ]
+  },
+  {
+    "keys": ":FzfLua grep_cword",
+    "group": "nvim",
+    "mode": "Command",
+    "description": "Grep the word under the cursor",
+    "tags": [
+      "fzf",
+      "grep",
+      "word",
+      "cursor"
+    ]
+  },
+  {
+    "keys": ":FzfLua blines",
+    "group": "nvim",
+    "mode": "Command",
+    "description": "Search lines in current buffer",
+    "tags": [
+      "fzf",
+      "search",
+      "lines",
+      "buffer"
+    ]
+  },
+  {
+    "keys": ":FzfLua lsp_references",
+    "group": "nvim",
+    "mode": "Command",
+    "description": "Find where the symbol is used",
+    "tags": [
+      "fzf",
+      "lsp",
+      "references",
+      "usages"
+    ]
+  },
+  {
+    "keys": ":FzfLua lsp_definitions",
+    "group": "nvim",
+    "mode": "Command",
+    "description": "Go to definition",
+    "tags": [
+      "fzf",
+      "lsp",
+      "definition",
+      "goto"
+    ]
+  },
+  {
+    "keys": ":FzfLua lsp_document_symbols",
+    "group": "nvim",
+    "mode": "Command",
+    "description": "Functions and classes in this file",
+    "tags": [
+      "fzf",
+      "lsp",
+      "symbols",
+      "outline"
+    ]
+  },
+  {
+    "keys": ":FzfLua diagnostics_document",
+    "group": "nvim",
+    "mode": "Command",
+    "description": "Errors in this file",
+    "tags": [
+      "fzf",
+      "lsp",
+      "diagnostics",
+      "errors"
+    ]
+  },
+  {
+    "keys": ":FzfLua git_status",
+    "group": "nvim",
+    "mode": "Command",
+    "description": "Changed files",
+    "tags": [
+      "fzf",
+      "git",
+      "status",
+      "changes"
+    ]
+  },
+  {
+    "keys": ":FzfLua git_commits",
+    "group": "nvim",
+    "mode": "Command",
+    "description": "Commit history",
+    "tags": [
+      "fzf",
+      "git",
+      "commits",
+      "log"
+    ]
+  },
+  {
+    "keys": ":FzfLua git_branches",
+    "group": "nvim",
+    "mode": "Command",
+    "description": "Switch branch",
+    "tags": [
+      "fzf",
+      "git",
+      "branch",
+      "checkout"
+    ]
+  },
+  {
+    "keys": ":FzfLua keymaps",
+    "group": "nvim",
+    "mode": "Command",
+    "description": "Search all keymaps",
+    "tags": [
+      "fzf",
+      "keymaps",
+      "keys",
+      "help"
+    ]
+  },
+  {
+    "keys": ":FzfLua help_tags",
+    "group": "nvim",
+    "mode": "Command",
+    "description": "Search nvim help",
+    "tags": [
+      "fzf",
+      "help",
+      "docs"
+    ]
+  },
+  {
+    "keys": ":FzfLua commands",
+    "group": "nvim",
+    "mode": "Command",
+    "description": "Search commands",
+    "tags": [
+      "fzf",
+      "commands"
+    ]
+  }
+]

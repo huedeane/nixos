@@ -38,6 +38,7 @@ require('lze').load({
   { import = "plugins.visual.nvim-navbuddy" },
 
   { import = "plugins.lsp.emmet-language-server" },
+  { import = "plugins.lsp.gdshader-lsp" },
   { import = "plugins.lsp.lua-language-server" },
   { import = "plugins.lsp.nvim-lspconfig" },
   { import = "plugins.lsp.nixd" },
