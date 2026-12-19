@@ -136,6 +136,16 @@ in
               else
                 null;
             aliases = [ "vim" ];
+            # Neovim 0.13 renamed nvim.desktop to org.neovim.nvim.desktop, but nixCats' wrapper still reads the old name
+            neovim-unwrapped = pkgs.symlinkJoin {
+              name = "neovim-unwrapped-${pkgs.neovim-unwrapped.version}";
+              paths = [ pkgs.neovim-unwrapped ];
+              postBuild = ''
+                [ -e $out/share/applications/nvim.desktop ] || ln -s org.neovim.nvim.desktop $out/share/applications/nvim.desktop
+              '';
+              inherit (pkgs.neovim-unwrapped) version meta;
+              passthru = pkgs.neovim-unwrapped.passthru // { inherit (pkgs.neovim-unwrapped) lua; };
+            };
           };
           categories = {
             general = true;
