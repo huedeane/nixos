@@ -29,14 +29,26 @@ export const onFocusMove = (callback: (event: string, data: string) => void) =>
     if (event === "activewindowv2" || event === "workspacev2" || event === "focusedmonv2") callback(event, data)
   })
 
-// hyprctl's monitors, clients and activewindow, as its JSON objects
+// Hyprland's monitors, clients and activewindow, as its JSON objects
 export type Layout = { monitors: any[]; clients: any[]; active: any }
 
 const listeners = new Set<(layout: Layout | null) => void>()
 
-// One hyprctl call for all three; batch -j prints them one after another, split by blank lines
+// Straight to Hyprland's socket: at 10 polls a second, starting hyprctl each time cost ~15% of a core
+const request = (message: string) =>
+  new Promise<string>((resolve, reject) =>
+    hypr.message_async(message, (_, res) => {
+      try {
+        resolve(hypr.message_finish(res))
+      } catch (e) {
+        reject(e)
+      }
+    }),
+  )
+
+// One request for all three; the replies come one after another, split by blank lines
 const fetchLayout = () =>
-  execAsync(["hyprctl", "--batch", "-j", "monitors;clients;activewindow"])
+  request("[[BATCH]]j/monitors;j/clients;j/activewindow")
     .then((out) => {
       const [monitors, clients, active] = out.split(/\n\s*\n/)
       // With no window focused, activewindow may not be JSON; that mustn't drop the other two
@@ -85,12 +97,12 @@ const startPolling = () => {
   })
 }
 
-// hyprctl reports where windows are headed, not where they are mid-animation (windowsMove,
+// Hyprland reports where windows are headed, not where they are mid-animation (windowsMove,
 // speed 6 = 600ms), so a value derived from it only shows once it has held that long
 const SETTLE_MS = 600
 
 // `derive` applied to the window layout, kept up to date; `empty` while windows are moving, and
-// when hyprctl fails
+// when the request fails
 export const settledLayout = <T,>(derive: (layout: Layout) => T, empty: T): Accessor<T> => {
   const [value, setValue] = createState<T>(empty)
   const emptyJson = JSON.stringify(empty)

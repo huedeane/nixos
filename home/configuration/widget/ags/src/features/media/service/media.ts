@@ -46,12 +46,24 @@ export const isQueueEmpty = () =>
     .then((out) => JSON.parse(out).song == null)
     .catch(() => false)
 
+// Visualizers that want levels right now; cava only captures audio while there is one
+const cavaUsers = new Set<symbol>()
+
 // Cava's audio levels, `bars` of them (0-1 each); null when AstalCava isn't installed
 export const cavaLevels = (bars: number) => {
   const cava = AstalCava?.get_default() ?? null
   if (!cava) return null
   cava.bars = bars
+  const user = Symbol()
+  const setActive = (on: boolean) => {
+    if (on) cavaUsers.add(user)
+    else cavaUsers.delete(user)
+    const active = cavaUsers.size > 0
+    if (cava.active !== active) cava.active = active
+  }
+  setActive(false)
   return {
+    setActive,
     values: (): number[] => cava.values,
     onChange: (callback: () => void) => {
       const id = cava.connect("notify::values", callback)

@@ -153,11 +153,17 @@ function Cava({ playing }: { playing: Accessor<boolean> }) {
           for (let bar = self.get_first_child(); bar; bar = bar.get_next_sibling())
             bar.queue_draw()
         }
-        const unsub = playing.subscribe(redraw)
+        const update = () => {
+          cava?.setActive(playing.get())
+          redraw()
+        }
+        const unsub = playing.subscribe(update)
         const off = cava?.onChange(redraw)
+        update()
         onCleanup(() => {
           unsub()
           off?.()
+          cava?.setActive(false)
         })
       }}
     >
@@ -181,7 +187,7 @@ function Pill({
   const tick = createPoll(0, MARQUEE_STEP_MS, (t) => t + 1)
   let start = 0
   let shown = ""
-  const text = createComputed(() => {
+  const frame = createComputed(() => {
     const t = title() || "Unknown"
     const a = album()
     if (t + a !== shown) {
@@ -191,6 +197,9 @@ function Pill({
     const parts: Part[] = a ? [{ text: t }, { text: ` - ${a}`, dim: true }] : [{ text: t }]
     return marquee(parts, tick() - start)
   })
+  // Computeds notify on every tick; a state only does when the text really changes
+  const [text, setText] = createState(frame.peek())
+  onCleanup(frame.subscribe(() => setText(frame.peek())))
   let flip = false
   const titleClasses = text(() => {
     flip = !flip
