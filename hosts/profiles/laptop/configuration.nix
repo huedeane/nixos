@@ -17,6 +17,8 @@
     ../../modules/display/greetd/greetd.nix
     ../../modules/network/networkmanager/networkmanager.nix
     ../../modules/network/tailscale/tailscale.nix
+    ../../modules/nix/hyprland-cache/hyprland-cache.nix
+    ../../modules/nix/maintenance/maintenance.nix
   ]
   ++ lib.optional withSecrets ../../modules/storage/qnap-nas/qnap-nas.nix;
 

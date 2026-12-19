@@ -1,5 +1,6 @@
 {
   config,
+  hostname,
   ...
 }:
 {
@@ -7,9 +8,9 @@
     enable = true;
     flake = "${config.xdg.configHome}/nixos";
 
-    # Only cleans user profiles (home-manager generations); system generations need sudo
+    # NixOS hosts clean everything from hosts/modules/nix/maintenance; only wsl1 has no system config
     clean = {
-      enable = true;
+      enable = hostname == "wsl1";
       dates = "weekly";
       extraArgs = [
         "--keep"

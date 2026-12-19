@@ -5,6 +5,8 @@
 }:
 
 {
+  imports = [ ../../modules/nix/maintenance/maintenance.nix ];
+
   # WSL
   wsl = {
     enable = true;
