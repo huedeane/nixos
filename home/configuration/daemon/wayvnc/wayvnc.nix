@@ -1,7 +1,7 @@
 { config, lib, ... }:
 
 {
-  # VNC remote desktop for the running Hyprland session; port 5900 is only open on tailscale0
+  # VNC remote desktop for the running Hyprland session; no password, reachable only over tailscale0 (waydroid.nix blocks Android apps)
   services.wayvnc = {
     enable = true;
     autoStart = true;

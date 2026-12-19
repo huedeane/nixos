@@ -39,6 +39,7 @@
     (configHomeDir + "/application/mpv/mpv.nix")
     (configHomeDir + "/application/satty/satty.nix")
     (configHomeDir + "/application/puddletag/puddletag.nix")
+    (configHomeDir + "/application/waydroid/waydroid.nix")
     (configHomeDir + "/widget/rofi/rofi.nix")
     (configHomeDir + "/widget/ags/ags.nix")
     (configHomeDir + "/security/sops/sops.nix")

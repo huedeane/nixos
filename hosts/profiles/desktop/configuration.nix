@@ -21,6 +21,7 @@
     ../../modules/nix/hyprland-cache/hyprland-cache.nix
     ../../modules/nix/maintenance/maintenance.nix
     ../../modules/virtualisation/vfio/vfio.nix
+    ../../modules/virtualisation/waydroid/waydroid.nix
   ]
   ++ lib.optional withSecrets ../../modules/storage/qnap-nas/qnap-nas.nix;
 
@@ -154,14 +155,6 @@
       pkgs.vulkan-loader
       pkgs.vulkan-validation-layers
     ];
-  };
-
-  # Virtualisation
-  virtualisation = {
-    waydroid = {
-      enable = true;
-      package = pkgs.waydroid-nftables;
-    };
   };
 
   # Fonts
