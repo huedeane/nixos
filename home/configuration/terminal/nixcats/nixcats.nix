@@ -3,7 +3,6 @@
   configDir,
   inputs,
   hostname,
-  username,
   editMode,
   pkgs,
   ...
@@ -11,6 +10,12 @@
 let
   utils = inputs.nixCats.utils;
   gdshader-lsp = pkgs.callPackage "${configDir}/derivations/gdshader-lsp/gdshader-lsp.nix" { };
+  # Where nixd finds the home-manager options: inside the host's system config, or wsl1's own output
+  homeOptions =
+    if hostname == "wsl1" then
+      "homeConfigurations.wsl1.options"
+    else
+      "nixosConfigurations.${hostname}.options.home-manager.users.type.getSubOptions [ ]";
 in
 {
   home.packages = with pkgs; [
@@ -153,12 +158,13 @@ in
             godot = true;
           };
           extra = {
-            nixdExtras.nixpkgs = "import ${pkgs.path} {}";
+            # inputs.nixpkgs is already in the store; ${pkgs.path} would copy it in a second time
+            nixdExtras.nixpkgs = "import ${inputs.nixpkgs} {}";
             nixdExtras.nixos_options = ''
               (builtins.getFlake "path:${inputs.self.outPath}").nixosConfigurations.${hostname}.options
             '';
             nixdExtras.home_manager_options = ''
-              (builtins.getFlake "path:${inputs.self.outPath}").homeConfigurations.${username}.options
+              (builtins.getFlake "path:${inputs.self.outPath}").${homeOptions}
             '';
           };
         };

@@ -31,7 +31,7 @@ There are no unit tests; correctness is verified by `nixos-rebuild build`/`switc
 - `home/profiles/{main,wsl}.nix` — per-profile **home-manager** config. `main.nix` (desktop/laptop) is a flat `imports` list of every module under `home/configuration/**`, plus `home.packages` generated from `home/profiles/packages.toml` (a `[packages]` table of `pkg-name = true` mapped through `pkgs` via `lib.getAttrFromPath`). `wsl.nix` imports only the terminal-focused subset. Add a new package by adding a line to `packages.toml`, not by editing `main.nix` directly. Add a new app/service by writing a module and adding one line to the relevant profile's `imports`.
 - `home/configuration/<category>/<app>/<app>.nix` — one directory per application/service, grouped by category (`appearance`, `application`, `compositor`, `daemon`, `security`, `terminal`, `widget`). Each directory typically bundles its `.nix` module alongside the raw dotfiles/scripts it manages (conf files, themes, shell scripts) — read the sibling files, not just the `.nix`, to see the full picture of what a module does.
 - `derivations/` — custom package derivations (`clipvault`, `godot`, `hyprmoncfg`) not available in nixpkgs, referenced from the relevant home-manager modules.
-- `scripts/` — standalone shell scripts shared across modules/hosts (rebuild wrappers, `functions.sh`/`ps1.sh` for the bash prompt, `secrets.sh` for exporting secrets as env vars, yazi/fzf preview helpers, rofi polkit/askpass agents).
+- `scripts/` — standalone shell scripts shared across modules/hosts (rebuild wrappers, `functions.sh`/`ps1.sh` for the bash prompt, yazi/fzf preview helpers, rofi polkit/askpass agents).
 - `resources/` — static assets (wallpapers etc.) referenced by config.
 
 ### Edit Mode
@@ -49,11 +49,11 @@ In normal mode, config files are copied into the immutable Nix store as usual. I
 
 ### Secrets
 
-`sops-nix` (`home/configuration/security/sops/sops.nix`) decrypts `secrets.yaml` (age-encrypted, key listed in `.sops.yaml`) into `/run/user/1000/secrets/*` at activation. Consumers (e.g. `home/configuration/terminal/git/git.nix`'s `home.activation.gitCredentials`, `scripts/secrets.sh`) read those files at shell/activation time rather than referencing secrets from Nix directly, so secret values never end up in the Nix store. When adding a new secret, add it to `secrets.yaml` (encrypted) and register a `sops.secrets."<name>".path` entry in `sops.nix` before referencing it elsewhere.
+`sops-nix` (`home/configuration/security/sops/sops.nix`) decrypts `secrets.yaml` (age-encrypted, key listed in `.sops.yaml`) into `/run/user/1000/secrets/*` at activation. Consumers (e.g. `home/configuration/terminal/git/git.nix`'s `home.activation.gitCredentials`, `vault-sync.sh`) read those files at shell/activation time rather than referencing secrets from Nix directly, so secret values never end up in the Nix store. When adding a new secret, add it to `secrets.yaml` (encrypted) and register a `sops.secrets."<name>".path` entry in `sops.nix` before referencing it elsewhere.
 
 ### Hyprland
 
-Hyprland is built from the `hyprland` flake input (not nixpkgs) with the `split-monitor-workspaces` plugin, configured via `configType = "lua"` (Hyprlang's Lua config, not the classic `.conf` syntax) — the real config lives in `home/configuration/compositor/hyprland/hyprland.lua`, loaded via `extraConfig = builtins.readFile ./hyprland.lua` outside edit mode. `hyprland.conf` in the same directory is a vestigial/reference file only.
+Hyprland is built from the `hyprland` flake input (not nixpkgs) with the `split-monitor-workspaces` plugin, configured via `configType = "lua"` (Hyprlang's Lua config, not the classic `.conf` syntax) — the real config lives in `home/configuration/compositor/hyprland/hyprland.lua`, loaded via `extraConfig = builtins.readFile ./hyprland.lua` outside edit mode.
 
 `hyprland.lua` sets `local mainMod = "ALT"`, but that key is the user's Super key — label mainMod binds as "Super+…" in notifications, hints and docs.
 

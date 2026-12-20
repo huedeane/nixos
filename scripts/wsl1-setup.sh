@@ -15,4 +15,4 @@ sudo apt install -y curl xz-utils git
 sudo install -d -m755 -o $(id -u) -g $(id -g) /nix
 curl -L https://nixos.org/nix/install -o /tmp/install.sh
 sh /tmp/install.sh --no-daemon --no-channel-add
-nix run home-manager/master -- switch --flake .#standalone -b backup
+nix run home-manager/master -- switch --flake .#wsl1 -b backup

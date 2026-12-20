@@ -42,7 +42,8 @@ else
       if test -z "$response"; then
         echo '{"action":"cancel"}'
       else
-        echo "{\"action\":\"authenticate\",\"password\": \"$response\"}"
+        # jq escapes quotes and backslashes in the password; stdin keeps it out of the process list
+        printf '%s' "$response" | jq -Rsc '{action: "authenticate", password: .}'
       fi
     fi
   done

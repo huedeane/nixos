@@ -6,3 +6,7 @@ home/configuration/daemon/mpd/etc/sticker.sql
 
 # Obsidian layout state (open tabs, recently opened note paths); written by Obsidian, kept local
 home/configuration/application/obsidian/profile/*/workspace*.json
+
+# Link left by `nixos-rebuild build` / `nix build`
+/result
+/result-*

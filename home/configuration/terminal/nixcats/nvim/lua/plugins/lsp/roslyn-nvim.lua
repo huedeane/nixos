@@ -1,6 +1,10 @@
 return {
   "roslyn.nvim",
   ft = { "cs" },
+  -- The shared LSP keymaps are set up when nvim-lspconfig loads, which nothing else triggers for C#
+  before = function()
+    require("lze").trigger_load("nvim-lspconfig")
+  end,
   after = function()
     require("roslyn").setup({
       filewatching = "auto",
@@ -9,8 +13,6 @@ return {
     })
 
     vim.lsp.config("roslyn", {
-      on_attach = function()
-      end,
       capabilities = require("blink.cmp").get_lsp_capabilities(),
       settings = {
         ["csharp|inlay_hints"] = {

@@ -72,7 +72,7 @@ vim.opt.completeopt =
 -- vim.opt.completeopt = "menu,menuone,noselect"                    -- similar to yours but uses menuone instead of preview
 vim.opt.updatetime = 250   -- ms before writing swap file / triggering cursorhold
 vim.opt.timeoutlen = 300   -- ms to wait for a mapped sequence to complete
-vim.opt.clipboard = vim.env.ssh_connection and "" or
+vim.opt.clipboard = vim.env.SSH_CONNECTION and "" or
     "unnamedplus"          -- sync with system clipboard, disabled over ssh to use osc 52
 vim.opt.confirm = true     -- prompt to save changes before exiting a modified buffer
 vim.opt.undolevels = 10000 -- maximum number of undo steps

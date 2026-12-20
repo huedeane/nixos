@@ -31,9 +31,6 @@ in
 
       # PS1
       source ${dirPath}/function/ps1.sh
-
-      # Secrets
-      source ${dirPath}/function/secrets.sh
     '';
   };
 }

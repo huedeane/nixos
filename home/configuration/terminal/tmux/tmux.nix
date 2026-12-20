@@ -8,7 +8,7 @@ let
     src = pkgs.fetchFromGitHub {
       owner = "b0o";
       repo = "tmux-autoreload";
-      rev = "main";
+      rev = "e98aa3b74cfd5f2df2be2b5d4aa4ddcc843b2eba";
       sha256 = "sha256-9Rk+VJuDqgsjc+gwlhvX6uxUqpxVD1XJdQcsc5s4pU4=";
     };
   };

@@ -1,4 +1,4 @@
-{ config, pkgs, ... }:
+{ pkgs, ... }:
 
 let
   cmd-polkit = pkgs.stdenv.mkDerivation {
@@ -36,17 +36,5 @@ in
   home.file.".local/bin/rofi-askpass" = {
     text = builtins.readFile ../scripts/rofi-askpass.sh;
     executable = true;
-  };
-
-  systemd.user.services.cmd-polkit = {
-    Unit = {
-      Description = "cmd-polkit authentication agent";
-      After = [ "graphical-session.target" ];
-      WantedBy = [ "graphical-session.target" ];
-    };
-    Service = {
-      ExecStart = "${config.home.homeDirectory}/.local/bin/rofi-polkit-agent";
-      Restart = "on-failure";
-    };
   };
 }

@@ -190,7 +190,7 @@
         };
       };
 
-      homeConfiguration = {
+      homeConfigurations = {
         wsl1 = mkStandalone {
           hostname = "wsl1";
           username = "nix";

@@ -130,7 +130,7 @@ help() {
   echo "  tmux ssh --> attach/create the \"ssh\" tmux session"
   echo "  bash-update --> reload bashrc"
   echo "  secret-edit --> edit sops age key (keys.txt)"
-  echo "  hypr-update --> edit hyprland.conf"
+  echo "  hypr-update --> edit hyprland.lua"
   echo ""
   echo "Mount"
   echo "  mount-all --> mount all external / secondary drives"

@@ -43,7 +43,7 @@
     name = "Godot";
     genericName = "Game Engine";
     exec = "godot-mono";
-    icon = "${pkgs.godot_4}/share/icons/hicolor/scalable/apps/godot.svg";
+    icon = "${./godot.svg}";
     type = "Application";
     terminal = false;
     categories = [
