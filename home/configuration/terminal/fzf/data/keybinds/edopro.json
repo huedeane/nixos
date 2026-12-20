@@ -1,0 +1,184 @@
+[
+  {
+    "keys": "'RightClick'",
+    "group": "edopro",
+    "mode": "Deck",
+    "description": "Search result: add it to the deck. Deck card: remove it",
+    "tags": ["essential", "deck", "add", "remove", "card"]
+  },
+  {
+    "keys": "'Shift-RightClick'",
+    "group": "edopro",
+    "mode": "Deck",
+    "description": "Add a search result to the side deck",
+    "tags": ["essential", "deck", "side", "add", "card"]
+  },
+  {
+    "keys": "'MiddleClick'",
+    "group": "edopro",
+    "mode": "Deck",
+    "description": "Duplicate a deck card, or add a search result",
+    "tags": ["essential", "deck", "duplicate", "copy", "card"]
+  },
+  {
+    "keys": "'LeftClick'",
+    "group": "edopro",
+    "mode": "Deck",
+    "description": "Drag a card",
+    "tags": ["essential", "deck", "move", "drag", "card"]
+  },
+  {
+    "keys": "'Shift-LeftClick'",
+    "group": "edopro",
+    "mode": "Deck",
+    "description": "Drag a card, ignoring the ban list and deck limits",
+    "tags": ["deck", "drag", "limit", "banlist"]
+  },
+  {
+    "keys": "'Ctrl-C'",
+    "group": "edopro",
+    "mode": "Deck",
+    "description": "Copy the deck as a ydke link",
+    "tags": ["essential", "deck", "export", "copy", "share"]
+  },
+  {
+    "keys": "'Ctrl-Shift-C'",
+    "group": "edopro",
+    "mode": "Deck",
+    "description": "Copy the deck as a list of card names",
+    "tags": ["deck", "export", "copy", "text"]
+  },
+  {
+    "keys": "'Ctrl-V'",
+    "group": "edopro",
+    "mode": "Deck",
+    "description": "Paste a deck from a ydke link",
+    "tags": ["essential", "deck", "import", "paste"]
+  },
+  {
+    "keys": "'RightClick'",
+    "group": "edopro",
+    "mode": "Toolbox",
+    "description": "Search result: add it to the toolbox. Toolbox card: remove it",
+    "tags": ["essential", "toolbox", "add", "remove", "card"]
+  },
+  {
+    "keys": "'MiddleClick'",
+    "group": "edopro",
+    "mode": "Toolbox",
+    "description": "Add a copy of the card to the transfer panel",
+    "tags": ["essential", "toolbox", "transfer", "copy", "card"]
+  },
+  {
+    "keys": "'LeftClick'",
+    "group": "edopro",
+    "mode": "Toolbox",
+    "description": "Drag to reorder, or onto the transfer panel",
+    "tags": ["toolbox", "move", "drag", "transfer"]
+  },
+  {
+    "keys": "'A'",
+    "group": "edopro",
+    "mode": "Duel",
+    "description": "Hold: always ask to chain",
+    "tags": ["essential", "duel", "chain", "always"]
+  },
+  {
+    "keys": "'S'",
+    "group": "edopro",
+    "mode": "Duel",
+    "description": "Hold: never ask to chain",
+    "tags": ["essential", "duel", "chain", "ignore"]
+  },
+  {
+    "keys": "'D'",
+    "group": "edopro",
+    "mode": "Duel",
+    "description": "Hold: ask to chain when a card can be activated",
+    "tags": ["essential", "duel", "chain", "available"]
+  },
+  {
+    "keys": "'F1' / 'F5'",
+    "group": "edopro",
+    "mode": "Duel",
+    "description": "Show your / the opponent's graveyard",
+    "tags": ["duel", "graveyard", "pile"]
+  },
+  {
+    "keys": "'F2' / 'F6'",
+    "group": "edopro",
+    "mode": "Duel",
+    "description": "Show your / the opponent's banished cards",
+    "tags": ["duel", "banished", "removed", "pile"]
+  },
+  {
+    "keys": "'F3' / 'F7'",
+    "group": "edopro",
+    "mode": "Duel",
+    "description": "Show your / the opponent's extra deck",
+    "tags": ["duel", "extra", "pile"]
+  },
+  {
+    "keys": "'F4' / 'F8'",
+    "group": "edopro",
+    "mode": "Duel",
+    "description": "Show your / the opponent's Xyz materials",
+    "tags": ["duel", "xyz", "material", "overlay"]
+  },
+  {
+    "keys": "'F9'",
+    "group": "edopro",
+    "mode": "Any",
+    "description": "Toggle the top-down field view",
+    "tags": ["view", "field", "camera"]
+  },
+  {
+    "keys": "'F10'",
+    "group": "edopro",
+    "mode": "Any",
+    "description": "Remember the window position (Shift: forget it)",
+    "tags": ["window", "position"]
+  },
+  {
+    "keys": "'F11'",
+    "group": "edopro",
+    "mode": "Any",
+    "description": "Toggle fullscreen",
+    "tags": ["window", "fullscreen"]
+  },
+  {
+    "keys": "'F12'",
+    "group": "edopro",
+    "mode": "Any",
+    "description": "Take a screenshot",
+    "tags": ["screenshot", "capture"]
+  },
+  {
+    "keys": "'Ctrl-O'",
+    "group": "edopro",
+    "mode": "Any",
+    "description": "Open or close the settings",
+    "tags": ["settings", "options"]
+  },
+  {
+    "keys": "'Ctrl-R'",
+    "group": "edopro",
+    "mode": "Any",
+    "description": "Reload the skin",
+    "tags": ["skin", "theme", "reload"]
+  },
+  {
+    "keys": "'Ctrl-1..5'",
+    "group": "edopro",
+    "mode": "Any",
+    "description": "Switch the info panel tab",
+    "tags": ["tab", "info", "log", "chat"]
+  },
+  {
+    "keys": "'Escape'",
+    "group": "edopro",
+    "mode": "Any",
+    "description": "Minimize the window",
+    "tags": ["window", "minimize"]
+  }
+]

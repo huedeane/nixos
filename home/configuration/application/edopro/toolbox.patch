@@ -1,0 +1,676 @@
+diff -ru a/gframe/deck_con.cpp b/gframe/deck_con.cpp
+--- a/gframe/deck_con.cpp
++++ b/gframe/deck_con.cpp
+@@ -70,6 +70,7 @@
+ 	mainGame->btnHandTest->setVisible(true);
+ 	mainGame->btnHandTestSettings->setVisible(true);
+ 	mainGame->btnYdkeManage->setVisible(true);
++	mainGame->btnToolboxTransfer->setVisible(true);
+ 	filterList = &gdeckManager->_lfList[mainGame->cbDBLFList->getSelected()];
+ 	if(refresh) {
+ 		ClearSearch();
+@@ -88,10 +89,13 @@
+ 	is_draging = false;
+ 	prev_deck = mainGame->cbDBDecks->getSelected();
+ 	prev_operation = 0;
++	LoadToolbox();
++	ShowToolbox(TOOLBOX_CLOSED);
+ 	mainGame->SetMessageWindow();
+ 	mainGame->device->setEventReceiver(this);
+ }
+ void DeckBuilder::Terminate(bool showmenu) {
++	ShowToolbox(TOOLBOX_CLOSED);
+ 	mainGame->is_building = false;
+ 	mainGame->is_siding = false;
+ 	if(showmenu) {
+@@ -114,6 +118,7 @@
+ 	mainGame->btnHandTest->setVisible(false);
+ 	mainGame->btnHandTestSettings->setVisible(false);
+ 	mainGame->btnYdkeManage->setVisible(false);
++	mainGame->btnToolboxTransfer->setVisible(false);
+ 	mainGame->wYdkeManage->setVisible(false);
+ 	mainGame->wHandTest->setVisible(false);
+ 	mainGame->device->setEventReceiver(&mainGame->menuHandler);
+@@ -130,11 +135,15 @@
+ 	if(!DeckManager::LoadDeckFromFile(file, tmp, separated, rituals_in_extra))
+ 		return false;
+ 	SetCurrentDeck(std::move(tmp));
++	if(IsToolboxOpen())
++		ShowToolbox(TOOLBOX_CLOSED);
+ 	return true;
+ }
+ void DeckBuilder::ImportDeck() {
+ 	const wchar_t* deck_string = Utils::OSOperator->getTextFromClipboard();
+ 	if(deck_string) {
++		if(IsToolboxOpen())
++			ShowToolbox(TOOLBOX_CLOSED);
+ 		if(wcsncmp(L"ydke://", deck_string, sizeof(L"ydke://") / sizeof(wchar_t) - 1) == 0)
+ 			DeckManager::ImportDeckBase64(current_deck, deck_string);
+ 		else
+@@ -232,10 +241,30 @@
+ 				mainGame->env->setFocus(mainGame->btnYdkeManage);
+ 				break;
+ 			}
++			case BUTTON_TOOLBOX: {
++				ShowToolbox(IsToolboxOpen() ? TOOLBOX_CLOSED : TOOLBOX_DECK);
++				break;
++			}
++			case BUTTON_TOOLBOX_TRANSFER: {
++				TransferDeckToToolbox();
++				break;
++			}
++			case BUTTON_TOOLBOX_TO_DECK: {
++				TransferToolboxToDeck();
++				break;
++			}
++			case BUTTON_TOOLBOX_DECK: {
++				ShowToolbox(TOOLBOX_DECK);
++				break;
++			}
++			case BUTTON_TOOLBOX_SIDE: {
++				ShowToolbox(TOOLBOX_SIDE);
++				break;
++			}
+ 			case BUTTON_CLEAR_DECK: {
+-				if(gGameConfig->confirm_clear_deck) {
++				if(gGameConfig->confirm_clear_deck || IsToolboxOpen()) {
+ 					std::lock_guard<epro::mutex> lock(mainGame->gMutex);
+-					mainGame->stQMessage->setText(epro::format(L"{}", gDataManager->GetSysString(2004)).data());
++					mainGame->stQMessage->setText(IsToolboxOpen() ? L"Clear this toolbox page?" : epro::format(L"{}", gDataManager->GetSysString(2004)).data());
+ 					mainGame->PopupElement(mainGame->wQuery);
+ 					prev_operation = id;
+ 					break;
+@@ -244,6 +273,14 @@
+ 				break;
+ 			}
+ 			case BUTTON_SORT_DECK: {
++				if(IsToolboxOpen()) {
++					auto& page = GetToolboxPage(toolbox_page);
++					std::sort(page.main.begin(), page.main.end(), DataManager::deck_sort_lv);
++					std::sort(page.extra.begin(), page.extra.end(), DataManager::deck_sort_lv);
++					toolbox_changed = true;
++					SaveToolbox();
++					break;
++				}
+ 				std::sort(current_deck.main.begin(), current_deck.main.end(), DataManager::deck_sort_lv);
+ 				std::sort(current_deck.extra.begin(), current_deck.extra.end(), DataManager::deck_sort_lv);
+ 				std::sort(current_deck.side.begin(), current_deck.side.end(), DataManager::deck_sort_lv);
+@@ -422,6 +459,13 @@
+ 					break;
+ 				}
+ 				case BUTTON_CLEAR_DECK: {
++					if(IsToolboxOpen()) {
++						GetToolboxPage(toolbox_page).clear();
++						toolbox_changed = true;
++						SaveToolbox();
++						GetHoveredCard();
++						break;
++					}
+ 					ClearDeck();
+ 					break;
+ 				}
+@@ -635,7 +679,7 @@
+ 			dragy = event.MouseInput.Y;
+ 			if(!hovered_code || !(dragging_pointer = gDataManager->GetCardData(hovered_code)))
+ 				break;
+-			if(hovered_pos == 4) {
++			if(hovered_pos == 4 && !IsToolboxOpen()) {
+ 				if(!forceInput && !check_limit(dragging_pointer))
+ 					break;
+ 			}
+@@ -646,6 +690,11 @@
+ 				pop_extra(hovered_seq);
+ 			else if(hovered_pos == 3)
+ 				pop_side(hovered_seq);
++			else if(IsToolboxPanel(hovered_pos)) {
++				dragged_page = toolbox_page;
++				dragged_seq = hovered_seq;
++				pop_toolbox(hovered_pos, hovered_seq);
++			}
+ 			mouse_pos.set(event.MouseInput.X, event.MouseInput.Y);
+ 			GetHoveredCard();
+ 			break;
+@@ -665,17 +714,25 @@
+ 				pushed = push_extra(dragging_pointer, hovered_seq + is_lastcard, forceInput);
+ 			else if(hovered_pos == 3)
+ 				pushed = push_side(dragging_pointer, hovered_seq + is_lastcard, forceInput);
+-			else if(hovered_pos == 4 && !mainGame->is_siding)
++			else if(hovered_pos == TOOLBOX_PANEL_TRANSFER) {
++				const int seq = hovered_seq + is_lastcard;
++				// The toolbox keeps its card, only a copy is transferred
++				if(click_pos == TOOLBOX_PANEL_MAIN || click_pos == TOOLBOX_PANEL_EXTRA)
++					ReturnDraggedCard();
++				push_transfer(dragging_pointer, seq);
+ 				pushed = true;
+-			if(!pushed) {
+-				if(click_pos == 1)
+-					push_main(dragging_pointer);
+-				else if(click_pos == 2)
+-					push_extra(dragging_pointer);
+-				else if(click_pos == 3)
+-					push_side(dragging_pointer);
++			} else if(IsToolboxPanel(hovered_pos)) {
++				pushed = push_toolbox(dragging_pointer, toolbox_page, hovered_seq + is_lastcard, hovered_pos);
++				// Dragging a card out of the transfer panel takes it off, also when the toolbox already has it
++				if(click_pos == TOOLBOX_PANEL_TRANSFER)
++					pushed = true;
+ 			}
++			else if(hovered_pos == 4 && !mainGame->is_siding)
++				pushed = true;
++			if(!pushed)
++				ReturnDraggedCard();
+ 			is_draging = false;
++			SaveToolbox();
+ 			break;
+ 		}
+ 		case irr::EMIE_RMOUSE_LEFT_UP: {
+@@ -712,6 +769,13 @@
+ 					pop_extra(hovered_seq);
+ 				} else if(hovered_pos == 3) {
+ 					pop_side(hovered_seq);
++				} else if(IsToolboxPanel(hovered_pos)) {
++					pop_toolbox(hovered_pos, hovered_seq);
++					SaveToolbox();
++				} else if(IsToolboxOpen()) {
++					if(auto pointer = gDataManager->GetCardData(hovered_code); pointer)
++						push_toolbox(pointer, toolbox_page);
++					SaveToolbox();
+ 				} else {
+ 					auto pointer = gDataManager->GetCardData(hovered_code);
+ 					if(!pointer || (!gGameConfig->ignoreDeckContents && !check_limit(pointer)))
+@@ -725,7 +789,10 @@
+ 					}
+ 				}
+ 			} else {
+-				if(click_pos == 1) {
++				if(IsToolboxOpen() || IsToolboxPanel(click_pos)) {
++					ReturnDraggedCard();
++					SaveToolbox();
++				} else if(click_pos == 1) {
+ 					push_side(dragging_pointer);
+ 				} else if(click_pos == 2) {
+ 					push_side(dragging_pointer);
+@@ -751,21 +818,28 @@
+ 			if (is_draging)
+ 				break;
+ 			auto pointer = gDataManager->GetCardData(hovered_code);
+-			if(!pointer || (!forceInput && !check_limit(pointer)))
++			if(pointer && IsToolboxOpen()) {
++				push_transfer(pointer);
++				break;
++			}
++			if(!pointer)
++				break;
++			// Duplicates a deck card in place, only stopped by the 3 copies no format goes over (Shift skips that too)
++			if(hovered_pos >= 1 && hovered_pos <= 3) {
++				if(!forceInput && CountCopies(pointer) >= 3)
++					break;
++				if(hovered_pos == 1)
++					push_main(pointer, hovered_seq + 1, true);
++				else if(hovered_pos == 2)
++					push_extra(pointer, hovered_seq + 1, true);
++				else
++					push_side(pointer, hovered_seq + 1, true);
+ 				break;
+-			if (hovered_pos == 1) {
+-				if(!push_main(pointer))
+-					push_side(pointer);
+-			} else if (hovered_pos == 2) {
+-				if(!push_extra(pointer))
+-					push_side(pointer);
+-			} else if (hovered_pos == 3) {
+-				if(!push_side(pointer) && !push_extra(pointer))
+-					push_main(pointer);
+-			} else {
+-				if(!push_extra(pointer) && !push_main(pointer))
+-					push_side(pointer);
+ 			}
++			if(!forceInput && !check_limit(pointer))
++				break;
++			if(!push_extra(pointer) && !push_main(pointer))
++				push_side(pointer);
+ 			break;
+ 		}
+ 		case irr::EMIE_MOUSE_MOVED: {
+@@ -830,6 +904,8 @@
+ 				irr::gui::IGUIElement* root = mainGame->env->getRootGUIElement();
+ 				if(root->getElementFromPoint({ event.DropEvent.X, event.DropEvent.Y }) != root)
+ 					break;
++				if(IsToolboxOpen() && wcsncmp(L"ydke://", event.DropEvent.Text, sizeof(L"ydke://") / sizeof(wchar_t) - 1) == 0)
++					ShowToolbox(TOOLBOX_CLOSED);
+ 				if(wcsncmp(L"ydke://", event.DropEvent.Text, sizeof(L"ydke://") / sizeof(wchar_t) - 1) == 0) {
+ 					gdeckManager->ImportDeckBase64(current_deck, event.DropEvent.Text);
+ 					return true;
+@@ -869,13 +945,16 @@
+ 					is_draging = true;
+ 					dragging_pointer = pointer;
+ 					GetHoveredCard();
+-					if(hovered_pos == 3)
++					if(IsToolboxOpen())
++						hovered_pos == TOOLBOX_PANEL_TRANSFER ? push_transfer(dragging_pointer) : (void)push_toolbox(dragging_pointer, toolbox_page);
++					else if(hovered_pos == 3)
+ 						push_side(dragging_pointer, hovered_seq + is_lastcard, true);
+ 					else {
+ 						push_main(dragging_pointer, hovered_seq, true) || push_extra(dragging_pointer, hovered_seq + is_lastcard, true);
+ 					}
+ 					is_draging = false;
+ 				}
++				SaveToolbox();
+ 				if(firstcode)
+ 					mainGame->ShowCardInfo(firstcode);
+ 				return true;
+@@ -937,6 +1016,32 @@
+ 		if(x < 314 || x > 794)
+ 			return;
+ 
++		if(IsToolboxOpen()) {
++			for(int panel : { TOOLBOX_PANEL_MAIN, TOOLBOX_PANEL_EXTRA, TOOLBOX_PANEL_TRANSFER }) {
++				if(y >= GetToolboxTop(panel) && y < GetToolboxTop(panel) + GetToolboxRows(panel) * TOOLBOX_ROW_HEIGHT)
++					hovered_pos = panel;
++			}
++			if(hovered_pos == 0)
++				return;
++			const auto& cards = GetToolboxCards(hovered_pos);
++			const int columns = GetToolboxColumns(hovered_pos);
++			const float dx = 436.0f / (columns - 1);
++			const int row_start = (y - GetToolboxTop(hovered_pos)) / TOOLBOX_ROW_HEIGHT * columns;
++			const int row_size = std::min(columns, static_cast<int>(cards.size()) - row_start);
++			if(row_size <= 0)
++				return;
++			// The last card of a row isn't covered by another one, so it's hovered over its full width
++			const int column = std::min(static_cast<int>((x - 314) / dx), row_size - 1);
++			const float card_x = x - 314 - column * dx;
++			if(card_x > std::max<float>(dx, CARD_THUMB_WIDTH))
++				return;
++			const int seq = row_start + column;
++			is_lastcard = seq == static_cast<int>(cards.size()) - 1 && card_x >= CARD_THUMB_WIDTH / 2;
++			hovered_seq = seq;
++			hovered_code = cards[seq]->code;
++			return;
++		}
++
+ 		if(y >= 164 && y <= 435) {
+ 			constexpr auto DECK_LIST_VERTICAL_SPACING = 4;
+ 			hovered_pos = 1;
+@@ -1623,6 +1728,150 @@
+ 	GetHoveredCard();
+ 	RefreshLimitationStatusOnRemoved(pcard, DeckType::SIDE);
+ }
++bool DeckBuilder::IsToolboxOpen() const {
++	return toolbox_page != TOOLBOX_CLOSED && !mainGame->is_siding;
++}
++void DeckBuilder::ShowToolbox(ToolboxPage page) {
++	const bool open = page != TOOLBOX_CLOSED;
++	toolbox_page = page;
++	hovered_code = 0;
++	hovered_pos = 0;
++	hovered_seq = -1;
++	mainGame->btnToolbox->setText(open ? L"Back to deck" : L"Toolbox");
++	mainGame->btnToolboxDeck->setVisible(open);
++	mainGame->btnToolboxDeck->setPressed(page == TOOLBOX_DECK);
++	mainGame->btnToolboxSide->setVisible(open);
++	mainGame->btnToolboxSide->setPressed(page == TOOLBOX_SIDE);
++	mainGame->btnToolboxToDeck->setVisible(open);
++	mainGame->btnToolboxToDeck->setText(page == TOOLBOX_SIDE ? L"Transfer to side" : L"Transfer to deck");
++	mainGame->btnShuffleDeck->setEnabled(!open);
++	mainGame->btnDeleteDeck->setEnabled(!open);
++}
++// Relative to the deck folder, but kept outside of it so that it's not listed as a deck
++static constexpr auto TOOLBOX_FILE = EPRO_TEXT("../toolbox"sv);
++static bool IsExtraDeckCard(const CardDataC* card) {
++	if(card->type & (TYPE_FUSION | TYPE_SYNCHRO | TYPE_XYZ))
++		return true;
++	if(card->isRitualMonster())
++		return card->isRush();
++	return (card->type & (TYPE_LINK | TYPE_SPELL)) == TYPE_LINK;
++}
++void DeckBuilder::LoadToolbox() {
++	Deck saved;
++	DeckManager::LoadDeckFromFile(TOOLBOX_FILE, saved, true);
++	toolbox_deck.clear();
++	toolbox_side.clear();
++	const auto add = [](const Deck::Vector& cards, Deck& page) {
++		for(const auto* card : cards)
++			(IsExtraDeckCard(card) ? page.extra : page.main).push_back(card);
++	};
++	add(saved.main, toolbox_deck);
++	add(saved.extra, toolbox_deck);
++	add(saved.side, toolbox_side);
++	toolbox_changed = false;
++}
++void DeckBuilder::SaveToolbox() {
++	if(!toolbox_changed)
++		return;
++	Deck saved = toolbox_deck;
++	saved.side = toolbox_side.main;
++	saved.side.insert(saved.side.end(), toolbox_side.extra.begin(), toolbox_side.extra.end());
++	if(DeckManager::SaveDeck(TOOLBOX_FILE, saved)) {
++		toolbox_changed = false;
++		return;
++	}
++	mainGame->stACMessage->setText(L"The toolbox could not be saved");
++	mainGame->PopupElement(mainGame->wACMessage, 40);
++}
++// Cards always go to the panel matching their type, seq only counts when that's the panel it refers to
++bool DeckBuilder::push_toolbox(const CardDataC* pointer, ToolboxPage page, int seq, int seq_panel) {
++	const bool is_extra = IsExtraDeckCard(pointer);
++	auto& container = is_extra ? GetToolboxPage(page).extra : GetToolboxPage(page).main;
++	if(std::find(container.begin(), container.end(), pointer) != container.end())
++		return false;
++	if(seq_panel == (is_extra ? TOOLBOX_PANEL_EXTRA : TOOLBOX_PANEL_MAIN) && seq >= 0 && seq < static_cast<int>(container.size()))
++		container.insert(container.begin() + seq, pointer);
++	else
++		container.push_back(pointer);
++	toolbox_changed = true;
++	GetHoveredCard();
++	return true;
++}
++void DeckBuilder::push_transfer(const CardDataC* pointer, int seq) {
++	auto& container = toolbox_transfer;
++	if(seq >= 0 && seq < static_cast<int>(container.size()))
++		container.insert(container.begin() + seq, pointer);
++	else
++		container.push_back(pointer);
++	GetHoveredCard();
++}
++void DeckBuilder::pop_toolbox(int panel, int seq) {
++	auto& page = GetToolboxPage(toolbox_page);
++	auto& container = panel == TOOLBOX_PANEL_TRANSFER ? toolbox_transfer : panel == TOOLBOX_PANEL_EXTRA ? page.extra : page.main;
++	container.erase(container.begin() + seq);
++	if(panel != TOOLBOX_PANEL_TRANSFER)
++		toolbox_changed = true;
++	GetHoveredCard();
++}
++// Adds the transfer panel to the deck, or to its side deck from the side page; cards that don't fit stay on the panel
++void DeckBuilder::TransferToolboxToDeck() {
++	const auto cards = std::move(toolbox_transfer);
++	toolbox_transfer.clear();
++	const bool forced = gGameConfig->ignoreDeckContents;
++	for(const auto* card : cards) {
++		bool added = forced || check_limit(card);
++		if(added) {
++			if(toolbox_page == TOOLBOX_SIDE)
++				added = push_side(card, -1, forced);
++			else
++				added = push_main(card, -1, forced) || push_extra(card, -1, forced);
++		}
++		if(!added)
++			toolbox_transfer.push_back(card);
++	}
++	const auto left = toolbox_transfer.size();
++	std::wstring message = L"Drag cards to the transfer panel first";
++	if(left)
++		message = epro::format(L"Added: {}, over the deck or ban list limit: {}", cards.size() - left, left);
++	else if(cards.size())
++		message = epro::format(L"Added to deck: {}", cards.size());
++	mainGame->stACMessage->setText(message.data());
++	mainGame->PopupElement(mainGame->wACMessage, left ? 40 : 20);
++}
++// Copies the deck being edited, cards already on the page are skipped
++void DeckBuilder::TransferDeckToToolbox() {
++	int added = 0;
++	for(const auto* cards : { &current_deck.main, &current_deck.extra }) {
++		for(const auto* card : *cards)
++			added += push_toolbox(card, TOOLBOX_DECK);
++	}
++	for(const auto* card : current_deck.side)
++		added += push_toolbox(card, TOOLBOX_SIDE);
++	mainGame->stACMessage->setText(added ? epro::format(L"Added to toolbox: {}", added).data() : L"Nothing new to add");
++	mainGame->PopupElement(mainGame->wACMessage, 20);
++	SaveToolbox();
++}
++void DeckBuilder::ReturnDraggedCard() {
++	if(click_pos == 1)
++		push_main(dragging_pointer);
++	else if(click_pos == 2)
++		push_extra(dragging_pointer);
++	else if(click_pos == 3)
++		push_side(dragging_pointer);
++	else if(click_pos == TOOLBOX_PANEL_TRANSFER)
++		push_transfer(dragging_pointer, dragged_seq);
++	else if(IsToolboxPanel(click_pos))
++		push_toolbox(dragging_pointer, dragged_page, dragged_seq, click_pos);
++}
++int DeckBuilder::CountCopies(const CardDataC* pointer) const {
++	const uint32_t code = pointer->alias ? pointer->alias : pointer->code;
++	int count = 0;
++	for(const auto* cards : { &current_deck.main, &current_deck.extra, &current_deck.side }) {
++		for(const auto* card : *cards)
++			count += card->code == code || card->alias == code;
++	}
++	return count;
++}
+ bool DeckBuilder::check_limit(const CardDataC* pointer) {
+ 	uint32_t limitcode = pointer->alias ? pointer->alias : pointer->code;
+ 	int found = 0;
+@@ -1651,6 +1900,8 @@
+ }
+ void DeckBuilder::RefreshCurrentDeck() {
+ 	DeckManager::RefreshDeck(current_deck);
++	DeckManager::RefreshDeck(toolbox_deck);
++	DeckManager::RefreshDeck(toolbox_side);
+ 	RefreshLimitationStatus();
+ }
+ }
+diff -ru a/gframe/deck_con.h b/gframe/deck_con.h
+--- a/gframe/deck_con.h
++++ b/gframe/deck_con.h
+@@ -59,7 +59,54 @@
+ 	}
+ 	void StartFilter(bool force_refresh = false);
+ 	void RefreshCurrentDeck();
++	// The toolbox is one saved card collection with two pages, shown in place of the main, extra and side deck
++	enum ToolboxPage {
++		TOOLBOX_CLOSED,
++		TOOLBOX_DECK,
++		TOOLBOX_SIDE
++	};
++	// Values of hovered_pos and click_pos, following the ones for the deck and the search results
++	enum ToolboxPanel {
++		TOOLBOX_PANEL_MAIN = 5,
++		TOOLBOX_PANEL_EXTRA,
++		TOOLBOX_PANEL_TRANSFER
++	};
++	static constexpr int TOOLBOX_ROW_HEIGHT = 68;
++	static constexpr int GetToolboxRows(int panel) {
++		return panel == TOOLBOX_PANEL_MAIN ? 4 : 1;
++	}
++	static constexpr int GetToolboxTop(int panel) {
++		return panel == TOOLBOX_PANEL_MAIN ? 164 : panel == TOOLBOX_PANEL_EXTRA ? 466 : 564;
++	}
++	bool IsToolboxOpen() const;
++	const Deck::Vector& GetToolboxCards(int panel) const {
++		if(panel == TOOLBOX_PANEL_TRANSFER)
++			return toolbox_transfer;
++		const auto& page = toolbox_page == TOOLBOX_SIDE ? toolbox_side : toolbox_deck;
++		return panel == TOOLBOX_PANEL_EXTRA ? page.extra : page.main;
++	}
++	// The cards overlap once there are more than 10 in a row, so that all of them stay visible
++	int GetToolboxColumns(int panel) const {
++		const int rows = GetToolboxRows(panel);
++		const int columns = (static_cast<int>(GetToolboxCards(panel).size()) + rows - 1) / rows;
++		return columns > 10 ? columns : 10;
++	}
+ private:
++	Deck& GetToolboxPage(ToolboxPage page) {
++		return page == TOOLBOX_SIDE ? toolbox_side : toolbox_deck;
++	}
++	static bool IsToolboxPanel(int pos) {
++		return pos >= TOOLBOX_PANEL_MAIN && pos <= TOOLBOX_PANEL_TRANSFER;
++	}
++	void ShowToolbox(ToolboxPage page);
++	void LoadToolbox();
++	void SaveToolbox();
++	bool push_toolbox(const CardDataC* pointer, ToolboxPage page, int seq = -1, int seq_panel = 0);
++	void push_transfer(const CardDataC* pointer, int seq = -1);
++	void pop_toolbox(int panel, int seq);
++	void TransferDeckToToolbox();
++	void TransferToolboxToDeck();
++	void ReturnDraggedCard();
+ 	void GetHoveredCard();
+ 	bool FiltersChanged();
+ 	void FilterCards(bool force_refresh = false);
+@@ -89,6 +136,7 @@
+ 	void pop_extra(int seq);
+ 	void pop_side(int seq);
+ 	bool check_limit(const CardDataC* pointer);
++	int CountCopies(const CardDataC* pointer) const;
+ #define DECLARE_WITH_CACHE(type, name) type name;\
+ 										type prev_##name;
+ 	DECLARE_WITH_CACHE(uint64_t, filter_effect)
+@@ -115,6 +163,15 @@
+ 	uint16_t main_legend_count_trap;
+ 	uint16_t main_skill_count;
+ 	Deck current_deck;
++	// Only main and extra are used in these two
++	Deck toolbox_deck;
++	Deck toolbox_side;
++	// Copies of cards waiting to be added to the deck, not saved to the toolbox file
++	Deck::Vector toolbox_transfer;
++	ToolboxPage toolbox_page{ TOOLBOX_CLOSED };
++	ToolboxPage dragged_page{ TOOLBOX_CLOSED };
++	int dragged_seq{ -1 };
++	bool toolbox_changed{ false };
+ public:
+ 	uint32_t hovered_code;
+ 	int hovered_pos;
+diff -ru a/gframe/drawing.cpp b/gframe/drawing.cpp
+--- a/gframe/drawing.cpp
++++ b/gframe/drawing.cpp
+@@ -1255,9 +1255,66 @@
+ 		return epro::to_wstring(deck.size());
+ 	};
+ 	const auto& current_deck = deckBuilder.GetCurrentDeck();
++	const bool toolbox_open = deckBuilder.IsToolboxOpen();
+ 
++	//toolbox, covers the main, extra and side deck
++	if(toolbox_open) {
++		const auto DrawInfo = [&](const irr::core::recti& rect, const std::wstring& text) {
++			const auto size = textFont->getDimensionustring(text);
++			const auto pos = irr::core::recti(rect.LowerRightCorner.X - size.Width - 5, rect.UpperLeftCorner.Y, rect.LowerRightCorner.X, rect.LowerRightCorner.Y);
++			DrawShadowText(textFont, text, pos, irr::core::recti{ 1, 1, 1, 1 }, 0xffffffff, 0xff000000, false, true);
++		};
++		const auto DrawPanel = [&](int panel) {
++			const auto& panel_cards = deckBuilder.GetToolboxCards(panel);
++			const int panel_top = DeckBuilder::GetToolboxTop(panel);
++			const int columns = deckBuilder.GetToolboxColumns(panel);
++			const float dx = 436.0f / (columns - 1);
++			for(int i = 0; i < static_cast<int>(panel_cards.size()); ++i) {
++				const int x = 314 + (i % columns) * dx;
++				const int y = panel_top + (i / columns) * DeckBuilder::TOOLBOX_ROW_HEIGHT;
++				DrawThumb(panel_cards[i], irr::core::vector2di(x, y), deckBuilder.filterList);
++				if(deckBuilder.hovered_pos == panel && deckBuilder.hovered_seq == i)
++					driver->draw2DRectangleOutline(Resize(x - 1, y - 1, x + CARD_THUMB_WIDTH + 1, y + CARD_THUMB_HEIGHT + 1), skin::DECK_WINDOW_HOVERED_CARD_OUTLINE_VAL);
++			}
++		};
++		const auto& main_cards = deckBuilder.GetToolboxCards(DeckBuilder::TOOLBOX_PANEL_MAIN);
++		DRAWRECT(MAIN_INFO, 495, 137, 797, 157);
++		DRAWOUTLINE(MAIN_INFO, 494, 136, 797, 157);
++		DrawShadowText(numFont, epro::to_wstring(main_cards.size()), Resize(500, 137, 560, 157), Resize(1, 1, 1, 1), 0xffffffff, 0xff000000, false, true);
++		DrawInfo(Resize(495, 137, 797, 157), epro::format(L"{} {} {} {} {} {}",
++														  gDataManager->GetSysString(1312), DeckManager::TypeCount(main_cards, TYPE_MONSTER),
++														  gDataManager->GetSysString(1313), DeckManager::TypeCount(main_cards, TYPE_SPELL),
++														  gDataManager->GetSysString(1314), DeckManager::TypeCount(main_cards, TYPE_TRAP)));
++		DRAWRECT(MAIN, 310, 160, 797, 436);
++		DRAWOUTLINE(MAIN, 309, 159, 797, 436);
++		DrawPanel(DeckBuilder::TOOLBOX_PANEL_MAIN);
++
++		const auto& extra_cards = deckBuilder.GetToolboxCards(DeckBuilder::TOOLBOX_PANEL_EXTRA);
++		DRAWRECT(EXTRA_INFO, 310, 440, 797, 460);
++		DRAWOUTLINE(EXTRA_INFO, 309, 439, 797, 460);
++		DrawShadowText(textFont, gDataManager->GetSysString(1331), Resize(314, 439, 409, 459), Resize(1, 1, 1, 1), 0xffffffff, 0xff000000, false, true);
++		DrawShadowText(numFont, epro::to_wstring(extra_cards.size()), Resize(379, 440, 439, 460), Resize(1, 1, 1, 1), 0xffffffff, 0xff000000, false, true);
++		DrawInfo(Resize(310, 440, 797, 460), epro::format(L"{} {} {} {} {} {} {} {}",
++														  gDataManager->GetSysString(1056), DeckManager::TypeCount(extra_cards, TYPE_FUSION),
++														  gDataManager->GetSysString(1073), DeckManager::TypeCount(extra_cards, TYPE_XYZ),
++														  gDataManager->GetSysString(1063), DeckManager::TypeCount(extra_cards, TYPE_SYNCHRO),
++														  gDataManager->GetSysString(1076), DeckManager::TypeCount(extra_cards, TYPE_LINK)));
++		DRAWRECT(EXTRA, 310, 463, 797, 533);
++		DRAWOUTLINE(EXTRA, 309, 462, 797, 533);
++		DrawPanel(DeckBuilder::TOOLBOX_PANEL_EXTRA);
++
++		//the right end of this bar is covered by the button that adds the cards to the deck
++		const auto& transfer_cards = deckBuilder.GetToolboxCards(DeckBuilder::TOOLBOX_PANEL_TRANSFER);
++		DRAWRECT(SIDE_INFO, 310, 537, 694, 557);
++		DRAWOUTLINE(SIDE_INFO, 309, 536, 694, 557);
++		DrawShadowText(textFont, L"Transfer:", Resize(314, 536, 409, 556), Resize(1, 1, 1, 1), 0xffffffff, 0xff000000, false, true);
++		DrawShadowText(numFont, epro::to_wstring(transfer_cards.size()), Resize(379, 536, 439, 556), Resize(1, 1, 1, 1), 0xffffffff, 0xff000000, false, true);
++		DRAWRECT(SIDE, 310, 560, 797, 630);
++		DRAWOUTLINE(SIDE, 309, 559, 797, 630);
++		DrawPanel(DeckBuilder::TOOLBOX_PANEL_TRANSFER);
++	}
+ 	//main deck
+-	{
++	if(!toolbox_open) {
+ 		DRAWRECT(MAIN_INFO, 310, 137, 797, 157);
+ 		DRAWOUTLINE(MAIN_INFO, 309, 136, 797, 157);
+ 
+@@ -1291,7 +1348,7 @@
+ 		}
+ 	}
+ 	//extra deck
+-	{
++	if(!toolbox_open) {
+ 		DRAWRECT(EXTRA_INFO, 310, 440, 797, 460);
+ 		DRAWOUTLINE(EXTRA_INFO, 309, 439, 797, 460);
+ 
+@@ -1326,7 +1383,7 @@
+ 		}
+ 	}
+ 	//side deck
+-	{
++	if(!toolbox_open) {
+ 		DRAWRECT(SIDE_INFO, 310, 537, 797, 557);
+ 		DRAWOUTLINE(SIDE_INFO, 309, 536, 797, 557);
+ 
+diff -ru a/gframe/game.cpp b/gframe/game.cpp
+--- a/gframe/game.cpp
++++ b/gframe/game.cpp
+@@ -573,6 +573,17 @@
+ 	defaultStrings.emplace_back(btnClearDeck, 1304);
+ 	btnDeleteDeck = AlignElementWithParent(env->addButton(Scale(225, 95, 290, 120), wDeckEdit, BUTTON_DELETE_DECK, gDataManager->GetSysString(1308).data()));
+ 	defaultStrings.emplace_back(btnDeleteDeck, 1308);
++	btnToolbox = AlignElementWithParent(env->addButton(Scale(225, 5, 290, 30), wDeckEdit, BUTTON_TOOLBOX, L"Toolbox"));
++	btnToolboxDeck = AlignElementWithParent(env->addButton(Scale(309, 135, 399, 158), nullptr, BUTTON_TOOLBOX_DECK, L"Toolbox Deck"));
++	btnToolboxDeck->setIsPushButton(true);
++	btnToolboxDeck->setVisible(false);
++	btnToolboxSide = AlignElementWithParent(env->addButton(Scale(402, 135, 492, 158), nullptr, BUTTON_TOOLBOX_SIDE, L"Toolbox Side"));
++	btnToolboxSide->setIsPushButton(true);
++	btnToolboxSide->setVisible(false);
++	btnToolboxTransfer = AlignElementWithParent(env->addButton(Scale(205, 238, 295, 270), nullptr, BUTTON_TOOLBOX_TRANSFER, L"Transfer to toolbox"));
++	btnToolboxTransfer->setVisible(false);
++	btnToolboxToDeck = AlignElementWithParent(env->addButton(Scale(697, 535, 798, 558), nullptr, BUTTON_TOOLBOX_TO_DECK, L"Transfer to deck"));
++	btnToolboxToDeck->setVisible(false);
+ 	btnSideOK = AlignElementWithParent(env->addButton(Scale(510, 40, 820, 80), nullptr, BUTTON_SIDE_OK, gDataManager->GetSysString(1334).data()));
+ 	defaultStrings.emplace_back(btnSideOK, 1334);
+ 	btnSideOK->setVisible(false);
+diff -ru a/gframe/game.h b/gframe/game.h
+--- a/gframe/game.h
++++ b/gframe/game.h
+@@ -327,6 +327,11 @@
+ 	irr::gui::IGUIButton* btnDeleteDeck;
+ 	irr::gui::IGUIButton* btnSaveDeckAs;
+ 	irr::gui::IGUIButton* btnRenameDeck;
++	irr::gui::IGUIButton* btnToolbox;
++	irr::gui::IGUIButton* btnToolboxDeck;
++	irr::gui::IGUIButton* btnToolboxSide;
++	irr::gui::IGUIButton* btnToolboxTransfer;
++	irr::gui::IGUIButton* btnToolboxToDeck;
+ 	irr::gui::IGUIButton* btnSideOK;
+ 	irr::gui::IGUIButton* btnSideShuffle;
+ 	irr::gui::IGUIButton* btnSideSort;
+diff -ru a/gframe/menu_handler.h b/gframe/menu_handler.h
+--- a/gframe/menu_handler.h
++++ b/gframe/menu_handler.h
+@@ -157,6 +157,11 @@
+ 	BUTTON_EXPORT_YDKE,
+ 	BUTTON_EXPORT_DECK_PLAINTEXT,
+ 	BUTTON_CLOSE_YDKE_WINDOW,
++	BUTTON_TOOLBOX,
++	BUTTON_TOOLBOX_DECK,
++	BUTTON_TOOLBOX_SIDE,
++	BUTTON_TOOLBOX_TRANSFER,
++	BUTTON_TOOLBOX_TO_DECK,
+ 	BUTTON_DECK_EXTRA_OPTIONS,
+ 	COMBOBOX_OTHER_FILT,
+ 	BUTTON_REPLAY_START,
