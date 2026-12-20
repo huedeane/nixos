@@ -291,6 +291,8 @@ hl.config({
 
     follow_mouse  = 2,
     mouse_refocus = false,
+    -- Hovering a tiled window doesn't take focus from a floating one (or the reverse)
+    float_switch_override_focus = 0,
 
     sensitivity   = 0,
 
@@ -346,8 +348,8 @@ hl.bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd("nix-log.sh"))
 hl.bind(mainMod .. " + Q", hl.dsp.window.close())
 -- Kill Window
 hl.bind(mainMod .. " + SHIFT + Q", hl.dsp.window.kill())
--- Toggle Window Float
-hl.bind(mainMod .. " + F", hl.dsp.window.float({ action = "toggle" }))
+-- Toggle Window Float: shrinks when floated, full width when tiled again
+hl.bind(mainMod .. " + F", function() toggle_float() end)
 -- Toggle Fullscreen
 hl.bind(mainMod .. " + CTRL + SHIFT + F", hl.dsp.window.fullscreen({ action = "toggle" }))
 -- Screenshoot
@@ -414,7 +416,6 @@ hl.bind(mainMod .. " + J", hl.dsp.layout("colresize -conf"))
 hl.bind(mainMod .. " + K", hl.dsp.layout("colresize +conf"))
 hl.bind(mainMod .. " + UP", hl.dsp.layout("colresize +conf"))
 hl.bind(mainMod .. " + DOWN", hl.dsp.layout("colresize -conf"))
-hl.bind(mainMod .. " + F", hl.dsp.layout("fit active"))
 hl.bind(mainMod .. " + B", hl.dsp.layout("promote"))
 
 -- Move active window within workspace
@@ -645,12 +646,6 @@ hl.window_rule({
 })
 
 hl.window_rule({
-  name  = "windowrule-steam",
-  match = { title = "^(Steam)$" },
-  float = false,
-})
-
-hl.window_rule({
   name  = "windowrule-evolution",
   match = { initial_title = "Mail", class = "org.gnome.Evolution" },
   float = false,
@@ -768,6 +763,27 @@ hl.config({
 -----------------
 --- FUNCTIONS ---
 -----------------
+
+-- Super+F: float the window at 60% x 65% of the monitor, or tile it back at full width
+function toggle_float()
+  local w = hl.get_active_window()
+  if not w then return end
+  if w.floating then
+    hl.dispatch(hl.dsp.window.float({ action = "unset", window = w }))
+    hl.dispatch(hl.dsp.layout("fit active"))
+    return
+  end
+  local mon = w.monitor or hl.get_active_monitor()
+  hl.dispatch(hl.dsp.window.float({ action = "set", window = w }))
+  hl.dispatch(hl.dsp.window.resize({
+    window = w,
+    x = math.floor(mon.width / mon.scale * 0.60),
+    y = math.floor(mon.height / mon.scale * 0.65),
+  }))
+  hl.dispatch(hl.dsp.window.center({ window = w }))
+  -- Keep focus (and the cursor) on it so the next Super+F tiles it again
+  hl.dispatch(hl.dsp.focus({ window = w }))
+end
 
 -- Super+Shift+F: an open ags popup (launcher, notifications) wins, otherwise focus the
 -- topmost floating window on this monitor (repeat to cycle). Either way the cursor is parked
