@@ -10,6 +10,7 @@
 {
   imports = [
     (configHomeDir + "/terminal/bash/bash.nix")
+    (configHomeDir + "/terminal/run-script/run-script.nix")
     (configHomeDir + "/terminal/yazi/yazi.nix")
     (configHomeDir + "/terminal/gitui/gitui.nix")
     (configHomeDir + "/terminal/fastfetch/fastfetch.nix")

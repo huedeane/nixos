@@ -12,6 +12,7 @@
   imports = [
     (configHomeDir + "/terminal/claude-code/claude-code.nix")
     (configHomeDir + "/terminal/bash/bash.nix")
+    (configHomeDir + "/terminal/run-script/run-script.nix")
     (configHomeDir + "/terminal/kitty/kitty.nix")
     (configHomeDir + "/terminal/yazi/yazi.nix")
     (configHomeDir + "/terminal/rmpc/rmpc.nix")
