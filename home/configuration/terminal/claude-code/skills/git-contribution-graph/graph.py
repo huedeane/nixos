@@ -1,5 +1,6 @@
 # Print the GitHub contribution calendar as a markdown table: python3 -I graph.py [user] [weeks] [--target YYYY-MM-DD[:N] ...]
 import re
+import subprocess
 import sys
 import urllib.request
 from datetime import date, timedelta
@@ -33,6 +34,19 @@ for cid, text in re.findall(r'for="([^"]+)"[^>]*>([^<]*)</tool-tip>', html):
 if not days:
     sys.exit(f"no contribution data found for {user}")
 
+# Local commits not pushed yet (in the repo the script runs from), by author day
+pending = {}
+try:
+    out = subprocess.run(
+        ["git", "log", "--branches", "--not", "--remotes", "--format=%ad", "--date=short"],
+        capture_output=True, text=True, timeout=10,
+    ).stdout
+    for line in out.split():
+        d = date.fromisoformat(line)
+        pending[d] = pending.get(d, 0) + 1
+except (OSError, ValueError, subprocess.SubprocessError):
+    pass
+
 # Weeks start on Sunday, like GitHub; the last row holds the newest day
 last = max(days)
 first = last - timedelta(days=(last.isoweekday() % 7) + 7 * (weeks - 1))
@@ -49,6 +63,11 @@ def cell(d):
         return f"📌 **{base} → +{n}**" if n else f"📌 **{base} ← commit here**"
     if d not in days:
         return ""
+    p = pending.get(d, 0)
+    if p and days[d] == 0:
+        return f"🟨 {d:%b} {d.day}: +{p} pending"
+    if p:
+        return f"🟩 {d:%b} {d.day}: {days[d]} (+{p} pending)"
     if days[d] == 0 and d >= today:
         return f"⬜ {d:%b} {d.day}{' (today)' if d == today else ''}"
     if days[d] == 0:
@@ -72,7 +91,9 @@ for r in rows:
 # Summary: total, days behind (empty days before today), current streak, busiest day
 window = [d for d in days if first <= d <= last]
 total = sum(days[d] for d in window)
-behind = sorted(d for d in window if d < today and days[d] == 0 and d not in targets)
+behind = sorted(
+    d for d in window if d < today and days[d] == 0 and d not in targets and d not in pending
+)
 streak, d = 0, today if days.get(today) else today - timedelta(days=1)
 while days.get(d, 0) > 0:
     streak += 1
@@ -82,6 +103,11 @@ print(
     f"\n{total} contributions from {first:%b} {first.day} to {last:%b} {last.day} · "
     f"streak {streak} day{'' if streak == 1 else 's'} · busiest {best:%b} {best.day} ({days[best]})"
 )
+shown = sorted(d for d in pending if first <= d <= last)
+if shown:
+    n = sum(pending[d] for d in shown)
+    dates = ", ".join(f"{d:%b} {d.day}" for d in shown)
+    print(f"\n**🟨 {n} commit{'' if n == 1 else 's'} pending push:** {dates}")
 for d, n in sorted(targets.items()):
     what = f"{n} commit{'' if n == 1 else 's'}" if n else "Commits"
     print(f"\n**📌 {what} going on {d:%a} {d:%b} {d.day}** ({days.get(d, 0)} there already)")
