@@ -179,6 +179,8 @@
   "findbar.highlightAll" = true;
   "layout.word_select.eat_space_to_next_word" = false;
   "browser.autofocus" = false;
+  # Tapping Alt (Hyprland's Super) doesn't show the menu bar
+  "ui.key.menuAccessKeyFocuses" = false;
 
   # Tui Prompt
   "widget.use-xdg-desktop-portal.file-picker" = 1;

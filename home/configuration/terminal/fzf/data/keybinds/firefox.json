@@ -1,0 +1,555 @@
+[
+  {
+    "keys": "'Ctrl-j'",
+    "group": "firefox",
+    "mode": "Page",
+    "description": "Scroll down",
+    "tags": ["essential", "scroll", "down"]
+  },
+  {
+    "keys": "'Ctrl-k'",
+    "group": "firefox",
+    "mode": "Page",
+    "description": "Scroll up",
+    "tags": ["essential", "scroll", "up"]
+  },
+  {
+    "keys": "'Ctrl-h'",
+    "group": "firefox",
+    "mode": "Page",
+    "description": "Scroll left",
+    "tags": ["scroll", "left"]
+  },
+  {
+    "keys": "'Ctrl-l'",
+    "group": "firefox",
+    "mode": "Page",
+    "description": "Scroll right",
+    "tags": ["scroll", "right"]
+  },
+  {
+    "keys": "'Ctrl-d'",
+    "group": "firefox",
+    "mode": "Page",
+    "description": "Scroll down half a page",
+    "tags": ["essential", "scroll", "down", "half"]
+  },
+  {
+    "keys": "'Ctrl-u'",
+    "group": "firefox",
+    "mode": "Page",
+    "description": "Scroll up half a page",
+    "tags": ["essential", "scroll", "up", "half"]
+  },
+  {
+    "keys": "'Ctrl-g', 'Ctrl-g'",
+    "group": "firefox",
+    "mode": "Page",
+    "description": "Go to the top of the page",
+    "tags": ["essential", "scroll", "top"]
+  },
+  {
+    "keys": "'Ctrl-Shift-G'",
+    "group": "firefox",
+    "mode": "Page",
+    "description": "Go to the bottom of the page",
+    "tags": ["essential", "scroll", "bottom"]
+  },
+  {
+    "keys": "'Ctrl-r'",
+    "group": "firefox",
+    "mode": "Page",
+    "description": "Reload the page, works on every page",
+    "tags": ["essential", "reload", "refresh"]
+  },
+  {
+    "keys": "'Ctrl-Shift-R'",
+    "group": "firefox",
+    "mode": "Page",
+    "description": "Reload without the cache, works on every page",
+    "tags": ["reload", "refresh", "cache"]
+  },
+  {
+    "keys": "'Ctrl-['",
+    "group": "firefox",
+    "mode": "Page",
+    "description": "Follow the previous page link",
+    "tags": ["previous", "page"]
+  },
+  {
+    "keys": "'Ctrl-]'",
+    "group": "firefox",
+    "mode": "Page",
+    "description": "Follow the next page link",
+    "tags": ["next", "page"]
+  },
+  {
+    "keys": "'Ctrl-='",
+    "group": "firefox",
+    "mode": "Page",
+    "description": "Zoom in",
+    "tags": ["zoom", "in"]
+  },
+  {
+    "keys": "'Ctrl--'",
+    "group": "firefox",
+    "mode": "Page",
+    "description": "Zoom out",
+    "tags": ["zoom", "out"]
+  },
+  {
+    "keys": "'Ctrl-f'",
+    "group": "firefox",
+    "mode": "Links",
+    "description": "Open a link",
+    "tags": ["essential", "link", "open", "hint"]
+  },
+  {
+    "keys": "'Ctrl-Shift-F'",
+    "group": "firefox",
+    "mode": "Links",
+    "description": "Open a link in a new tab",
+    "tags": ["essential", "link", "open", "tab", "hint"]
+  },
+  {
+    "keys": "'Ctrl-Shift-J' / 'Ctrl-Tab'",
+    "group": "firefox",
+    "mode": "Tabs",
+    "description": "Next tab, works on every page",
+    "tags": ["essential", "tab", "next"]
+  },
+  {
+    "keys": "'Ctrl-Shift-K' / 'Ctrl-Shift-Tab'",
+    "group": "firefox",
+    "mode": "Tabs",
+    "description": "Previous tab, works on every page",
+    "tags": ["essential", "tab", "previous"]
+  },
+  {
+    "keys": "'Ctrl-^'",
+    "group": "firefox",
+    "mode": "Tabs",
+    "description": "Go back to the last used tab",
+    "tags": ["tab", "last", "switch"]
+  },
+  {
+    "keys": "'Ctrl-Shift-T'",
+    "group": "firefox",
+    "mode": "Tabs",
+    "description": "Search open tabs, works on every page",
+    "tags": ["essential", "tab", "search", "switch"]
+  },
+  {
+    "keys": "'Ctrl-q'",
+    "group": "firefox",
+    "mode": "Tabs",
+    "description": "Close the tab, works on every page",
+    "tags": ["essential", "tab", "close", "quit"]
+  },
+  {
+    "keys": "'Ctrl-Shift-Q'",
+    "group": "firefox",
+    "mode": "Tabs",
+    "description": "Reopen the last closed tab, works on every page",
+    "tags": ["essential", "tab", "restore", "undo"]
+  },
+  {
+    "keys": "'Ctrl-<'",
+    "group": "firefox",
+    "mode": "Tabs",
+    "description": "Move the tab left",
+    "tags": ["tab", "move", "left"]
+  },
+  {
+    "keys": "'Ctrl->'",
+    "group": "firefox",
+    "mode": "Tabs",
+    "description": "Move the tab right",
+    "tags": ["tab", "move", "right"]
+  },
+  {
+    "keys": "'Ctrl-t'",
+    "group": "firefox",
+    "mode": "Tabs",
+    "description": "Show or hide the Sidebery tab bar",
+    "tags": ["essential", "sidebery", "sidebar", "tab", "toggle"]
+  },
+  {
+    "keys": "'Ctrl-Shift-H'",
+    "group": "firefox",
+    "mode": "History",
+    "description": "Go back, works on every page",
+    "tags": ["essential", "back", "history"]
+  },
+  {
+    "keys": "'Ctrl-Shift-L'",
+    "group": "firefox",
+    "mode": "History",
+    "description": "Go forward, works on every page",
+    "tags": ["essential", "forward", "history"]
+  },
+  {
+    "keys": "'Ctrl-Enter'",
+    "group": "firefox",
+    "mode": "Search Bar",
+    "description": "Open the result in a new tab",
+    "tags": ["open", "tab"]
+  },
+  {
+    "keys": "'Ctrl-/'",
+    "group": "firefox",
+    "mode": "Find",
+    "description": "Find on the page, works everywhere but settings",
+    "tags": ["essential", "find", "search"]
+  },
+  {
+    "keys": "'Ctrl-n'",
+    "group": "firefox",
+    "mode": "Find",
+    "description": "Next match, works everywhere but settings",
+    "tags": ["essential", "find", "next"]
+  },
+  {
+    "keys": "'Ctrl-Shift-N'",
+    "group": "firefox",
+    "mode": "Find",
+    "description": "Previous match, works everywhere but settings",
+    "tags": ["essential", "find", "previous"]
+  },
+  {
+    "keys": "'Ctrl-Shift-I'",
+    "group": "firefox",
+    "mode": "Other",
+    "description": "Open or close the developer tools (inspect)",
+    "tags": ["essential", "inspect", "devtools", "html", "css"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'z', 'H'",
+    "group": "firefox",
+    "mode": "Page",
+    "description": "Scroll all the way to the left",
+    "tags": ["scroll", "left"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'z', 'L'",
+    "group": "firefox",
+    "mode": "Page",
+    "description": "Scroll all the way to the right",
+    "tags": ["scroll", "right"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'g', 'i'",
+    "group": "firefox",
+    "mode": "Page",
+    "description": "Focus the first text box, Tab for the next one",
+    "tags": ["essential", "input", "text", "focus"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'g', 'u'",
+    "group": "firefox",
+    "mode": "Page",
+    "description": "Go up one level in the URL",
+    "tags": ["url", "up"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'g', 'U'",
+    "group": "firefox",
+    "mode": "Page",
+    "description": "Go to the site's main page",
+    "tags": ["url", "root", "home"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'g', 'f'",
+    "group": "firefox",
+    "mode": "Page",
+    "description": "Focus the next frame on the page",
+    "tags": ["frame", "next"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'g', 'F'",
+    "group": "firefox",
+    "mode": "Page",
+    "description": "Focus the page's main frame",
+    "tags": ["frame", "main"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'z', '0'",
+    "group": "firefox",
+    "mode": "Page",
+    "description": "Reset the zoom",
+    "tags": ["zoom", "reset"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'g', 's'",
+    "group": "firefox",
+    "mode": "Page",
+    "description": "View the page source",
+    "tags": ["source", "html"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'y', 'f'",
+    "group": "firefox",
+    "mode": "Links",
+    "description": "Copy a link's URL",
+    "tags": ["link", "copy", "url"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'g', '0'",
+    "group": "firefox",
+    "mode": "Tabs",
+    "description": "First tab",
+    "tags": ["tab", "first"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'g', '$'",
+    "group": "firefox",
+    "mode": "Tabs",
+    "description": "Last tab",
+    "tags": ["tab", "last"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'e'",
+    "group": "firefox",
+    "mode": "Tabs",
+    "description": "New tab with the search bar",
+    "tags": ["essential", "tab", "new", "open"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'y', 't'",
+    "group": "firefox",
+    "mode": "Tabs",
+    "description": "Duplicate the tab",
+    "tags": ["tab", "duplicate", "copy"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'W'",
+    "group": "firefox",
+    "mode": "Tabs",
+    "description": "Move the tab to a new window",
+    "tags": ["tab", "move", "window"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'o'",
+    "group": "firefox",
+    "mode": "Search Bar",
+    "description": "Open a URL, bookmark or history entry",
+    "tags": ["essential", "url", "search", "open"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'O'",
+    "group": "firefox",
+    "mode": "Search Bar",
+    "description": "The same, in a new tab",
+    "tags": ["essential", "url", "search", "open", "tab"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'b'",
+    "group": "firefox",
+    "mode": "Search Bar",
+    "description": "Open a bookmark",
+    "tags": ["bookmark", "open"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'B'",
+    "group": "firefox",
+    "mode": "Search Bar",
+    "description": "Open a bookmark in a new tab",
+    "tags": ["bookmark", "open", "tab"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'g', 'e'",
+    "group": "firefox",
+    "mode": "Search Bar",
+    "description": "Edit the current URL",
+    "tags": ["url", "edit"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'g', 'E'",
+    "group": "firefox",
+    "mode": "Search Bar",
+    "description": "Edit the current URL and open it in a new tab",
+    "tags": ["url", "edit", "tab"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'y', 'y'",
+    "group": "firefox",
+    "mode": "Clipboard",
+    "description": "Copy the page's URL",
+    "tags": ["essential", "copy", "url", "yank"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'p'",
+    "group": "firefox",
+    "mode": "Clipboard",
+    "description": "Open the copied URL",
+    "tags": ["paste", "open", "url"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'P'",
+    "group": "firefox",
+    "mode": "Clipboard",
+    "description": "Open the copied URL in a new tab",
+    "tags": ["paste", "open", "url", "tab"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'm'",
+    "group": "firefox",
+    "mode": "Marks",
+    "description": "Set a mark, followed by a letter (a capital works from any tab)",
+    "tags": ["mark", "set"]
+  },
+  {
+    "keys": "'Ctrl-Space', '`'",
+    "group": "firefox",
+    "mode": "Marks",
+    "description": "Jump to a mark, followed by its letter",
+    "tags": ["mark", "jump"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'v'",
+    "group": "firefox",
+    "mode": "Visual",
+    "description": "Start selecting text",
+    "tags": ["select", "visual"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'V'",
+    "group": "firefox",
+    "mode": "Visual",
+    "description": "Start selecting whole lines",
+    "tags": ["select", "visual", "line"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'i'",
+    "group": "firefox",
+    "mode": "Other",
+    "description": "Insert mode: send every key to the page",
+    "tags": ["essential", "insert", "type"]
+  },
+  {
+    "keys": "'Ctrl-Space', '?'",
+    "group": "firefox",
+    "mode": "Other",
+    "description": "Vimium's own help",
+    "tags": ["help", "keys"]
+  },
+  {
+    "keys": "'Shift'",
+    "group": "firefox",
+    "mode": "Links",
+    "description": "Hold while picking a link: switch between this tab and a new one",
+    "tags": ["link", "tab", "hint"]
+  },
+  {
+    "keys": "'Ctrl'",
+    "group": "firefox",
+    "mode": "Links",
+    "description": "Hold while picking a link: open it in a new tab and go there",
+    "tags": ["link", "tab", "hint"]
+  },
+  {
+    "keys": "'Down' / 'Ctrl-j' / 'Ctrl-n'",
+    "group": "firefox",
+    "mode": "Search Bar",
+    "description": "Next result",
+    "tags": ["select", "next", "down"]
+  },
+  {
+    "keys": "'Up' / 'Ctrl-k' / 'Ctrl-p'",
+    "group": "firefox",
+    "mode": "Search Bar",
+    "description": "Previous result",
+    "tags": ["select", "previous", "up"]
+  },
+  {
+    "keys": "'Shift-Delete'",
+    "group": "firefox",
+    "mode": "Search Bar",
+    "description": "Remove the selected history entry",
+    "tags": ["history", "delete", "remove"]
+  },
+  {
+    "keys": "'h' / 'j' / 'k' / 'l'",
+    "group": "firefox",
+    "mode": "Visual",
+    "description": "Extend the selection",
+    "tags": ["select", "move"]
+  },
+  {
+    "keys": "'w' / 'e' / 'b'",
+    "group": "firefox",
+    "mode": "Visual",
+    "description": "Extend by word",
+    "tags": ["select", "move", "word"]
+  },
+  {
+    "keys": "'0' / '$'",
+    "group": "firefox",
+    "mode": "Visual",
+    "description": "Extend to the start or end of the line",
+    "tags": ["select", "line", "start", "end"]
+  },
+  {
+    "keys": "'a', 'w'",
+    "group": "firefox",
+    "mode": "Visual",
+    "description": "Select the word",
+    "tags": ["select", "word"]
+  },
+  {
+    "keys": "'a', 's'",
+    "group": "firefox",
+    "mode": "Visual",
+    "description": "Select the sentence",
+    "tags": ["select", "sentence"]
+  },
+  {
+    "keys": "'o'",
+    "group": "firefox",
+    "mode": "Visual",
+    "description": "Move the other end of the selection",
+    "tags": ["select", "swap"]
+  },
+  {
+    "keys": "'c'",
+    "group": "firefox",
+    "mode": "Visual",
+    "description": "Move the cursor without selecting (caret mode)",
+    "tags": ["caret", "cursor", "move"]
+  },
+  {
+    "keys": "'y'",
+    "group": "firefox",
+    "mode": "Visual",
+    "description": "Copy the selection",
+    "tags": ["copy", "yank"]
+  },
+  {
+    "keys": "'Y'",
+    "group": "firefox",
+    "mode": "Visual",
+    "description": "Copy the whole line",
+    "tags": ["copy", "yank", "line"]
+  },
+  {
+    "keys": "'p'",
+    "group": "firefox",
+    "mode": "Visual",
+    "description": "Open the selection as a URL or search",
+    "tags": ["open", "search"]
+  },
+  {
+    "keys": "'P'",
+    "group": "firefox",
+    "mode": "Visual",
+    "description": "Open it in a new tab",
+    "tags": ["open", "search", "tab"]
+  },
+  {
+    "keys": "'Escape'",
+    "group": "firefox",
+    "mode": "Other",
+    "description": "Leave the current mode, or leave a text box",
+    "tags": ["essential", "escape", "cancel", "exit"]
+  }
+]

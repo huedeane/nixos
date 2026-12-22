@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  pkgs,
   username,
   editMode,
   ...
@@ -35,5 +36,21 @@
       config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/.config/nixos/home/configuration/application/firefox/chrome"
     else
       ./chrome;
+  # Firefox's own shortcuts: all blank; force, as about:keyboard replaces the link when it saves
+  home.file.".config/mozilla/firefox/${username}/customKeys.json" = {
+    force = true;
+    source =
+      if editMode then
+        config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/.config/nixos/home/configuration/application/firefox/customKeys.json"
+      else
+        ./customKeys.json;
+  };
+  # Sidebery's sidebar on Ctrl+T: Firefox keeps add-on shortcuts in this file, along with other settings it writes itself
+  home.activation.sideberyShortcut = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    settings="$HOME/.config/mozilla/firefox/${username}/extension-settings.json"
+    if [ -f "$settings" ] && [ -z "''${DRY_RUN:-}" ]; then
+      ${lib.getExe pkgs.jq} -c -f ${./sidebery-shortcut.jq} "$settings" > "$settings.new" && mv "$settings.new" "$settings"
+    fi
+  '';
   home.file."Downloads/vimium-options.json".source = ./vimium-options.json;
 }

@@ -1,0 +1,117 @@
+{
+  "key_toggleToolbox": {
+    "modifiers": "accel,shift",
+    "key": "I"
+  },
+  "key_toggleToolboxF12": {},
+  "key_browserToolbox": {},
+  "key_browserConsole": {},
+  "key_responsiveDesignMode": {},
+  "key_inspector": {},
+  "key_webconsole": {},
+  "key_jsdebugger": {},
+  "key_netmonitor": {},
+  "key_styleeditor": {},
+  "key_performance": {},
+  "key_storage": {},
+  "key_dom": {},
+  "key_accessibility": {},
+  "key_newNavigator": {},
+  "key_newNavigatorTab": {},
+  "focusURLBar": {},
+  "focusURLBar2": {},
+  "key_search": {},
+  "key_search2": {},
+  "key_openDownloads": {},
+  "key_openAddons": {},
+  "openFileKb": {},
+  "key_savePage": {},
+  "printKb": {},
+  "key_close": {
+    "modifiers": "accel",
+    "key": "Q"
+  },
+  "key_closeWindow": {},
+  "key_toggleMute": {},
+  "key_delete": {},
+  "goBackKb": {
+    "modifiers": "accel,shift",
+    "key": "H"
+  },
+  "goForwardKb": {
+    "modifiers": "accel,shift",
+    "key": "L"
+  },
+  "goBackKb2": {},
+  "goForwardKb2": {},
+  "goHome": {},
+  "key_reload2": {},
+  "showAllHistoryKb": {},
+  "key_reload_skip_cache2": {},
+  "key_enterFullScreen": {},
+  "key_exitFullScreen": {},
+  "key_toggleReaderMode": {},
+  "key_togglePictureInPicture": {},
+  "key_reload": {
+    "modifiers": "accel",
+    "key": "R"
+  },
+  "key_reload_skip_cache": {
+    "modifiers": "accel,shift",
+    "key": "R"
+  },
+  "key_aboutProcesses": {},
+  "key_viewSource": {},
+  "key_viewInfo": {},
+  "key_find": {
+    "modifiers": "accel",
+    "key": "/"
+  },
+  "key_findAgain": {
+    "modifiers": "accel",
+    "key": "N"
+  },
+  "key_findPrevious": {
+    "modifiers": "accel,shift",
+    "key": "N"
+  },
+  "key_findAgain2": {},
+  "key_findPrevious2": {},
+  "addBookmarkAsKb": {},
+  "bookmarkAllTabsKb": {},
+  "manBookmarkKb": {},
+  "viewBookmarksSidebarKb": {},
+  "viewBookmarksToolbarKb": {},
+  "key_stop": {},
+  "viewGenaiChatSidebarKb": {},
+  "viewOpenTabsSidebarKb": {},
+  "toggleSidebarKb": {},
+  "key_gotoHistory": {},
+  "key_fullZoomReduce": {},
+  "key_fullZoomEnlarge": {},
+  "key_fullZoomReset": {},
+  "key_showAllTabs": {},
+  "key_switchTextDirection": {},
+  "key_privatebrowsing": {},
+  "key_screenshot": {},
+  "key_searchTabs": {
+    "modifiers": "accel,shift",
+    "key": "T"
+  },
+  "key_sanitize": {},
+  "key_quitApplication": {},
+  "key_restoreLastClosedTabOrWindowOrSession": {
+    "modifiers": "accel,shift",
+    "key": "Q"
+  },
+  "key_undoCloseWindow": {},
+  "key_selectTab1": {},
+  "key_selectTab2": {},
+  "key_selectTab3": {},
+  "key_selectTab4": {},
+  "key_selectTab5": {},
+  "key_selectTab6": {},
+  "key_selectTab7": {},
+  "key_selectTab8": {},
+  "key_selectLastTab": {}
+}
