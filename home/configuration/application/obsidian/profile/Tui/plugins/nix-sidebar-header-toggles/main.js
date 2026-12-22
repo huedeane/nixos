@@ -15,6 +15,27 @@ module.exports = class SidebarHeaderToggles extends Plugin {
       this.addBtn(header, "right", "panel-right", ".view-actions", "prepend");
     }
     this.addLeftPanelToggle();
+    this.app.workspace.getLeavesOfType("file-explorer").forEach((leaf) => this.openFolderNotesOnEnter(leaf.view));
+  }
+
+  // Enter on a folder with a folder note opens the note, like clicking its name; ←/→ still fold
+  openFolderNotesOnEnter(view) {
+    const enter = view.scope?.keys?.find((k) => k.key === "Enter" && !k.modifiers);
+    if (!enter || enter.folderNotes) return;
+    const original = enter.func;
+    enter.folderNotes = true;
+    enter.func = (...args) => {
+      const title = view.tree?.focusedItem?.selfEl;
+      const name = title?.matches(".nav-folder-title.has-folder-note:not(.is-being-renamed)")
+        && title.querySelector(".nav-folder-title-content");
+      if (!name) return original(...args);
+      name.click();
+      return false;
+    };
+    this.register(() => {
+      enter.func = original;
+      delete enter.folderNotes;
+    });
   }
 
   addLeftPanelToggle() {

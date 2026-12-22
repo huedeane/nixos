@@ -572,6 +572,15 @@ $border-width: 3px;
   overflow: clip;
 }
 
+// Keyboard cursor: a filled bar, as the clip above cuts off Obsidian's outline
+body:not(.is-phone) .workspace-leaf.mod-active .nav-files-container .tree-item-self.has-focus {
+  box-shadow: none;
+
+  &:not(.is-active, :hover, .is-being-renamed) {
+    background-color: var(--ctp-surface1);
+  }
+}
+
 .tree-item-self {
   &.is-active {
     .tree-item-icon {

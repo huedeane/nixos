@@ -395,6 +395,13 @@
   overflow: clip;
 }
 
+body:not(.is-phone) .workspace-leaf.mod-active .nav-files-container .tree-item-self.has-focus {
+  box-shadow: none;
+}
+body:not(.is-phone) .workspace-leaf.mod-active .nav-files-container .tree-item-self.has-focus:not(.is-active, :hover, .is-being-renamed) {
+  background-color: var(--ctp-surface1);
+}
+
 .tree-item-self.is-active .tree-item-icon {
   color: var(--ctp-mantle);
 }

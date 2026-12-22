@@ -885,6 +885,31 @@ function createMarker(text, parentEl, input = "") {
   };
   return data;
 }
+// Local change: no markers for elements scrolled out of view, e.g. in the file list
+function visibleOnly(elements) {
+  const screen = { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
+  const areas = new Map();
+  const overlap = (a, b) => ({
+    left: Math.max(a.left, b.left),
+    top: Math.max(a.top, b.top),
+    right: Math.min(a.right, b.right),
+    bottom: Math.min(a.bottom, b.bottom)
+  });
+  // The part of the screen that el's contents can show in
+  const areaOf = (el) => {
+    if (!el) return screen;
+    if (!areas.has(el)) {
+      const outer = areaOf(el.parentElement);
+      const clips = getComputedStyle(el).overflow !== "visible";
+      areas.set(el, clips ? overlap(outer, el.getBoundingClientRect()) : outer);
+    }
+    return areas.get(el);
+  };
+  return Array.from(elements).filter((el) => {
+    const seen = overlap(areaOf(el.parentElement), el.getBoundingClientRect());
+    return seen.right - seen.left > 4 && seen.bottom - seen.top > 4;
+  });
+}
 function findMarkerMatch(text, markers) {
   for (const marker of markers) {
     if (text === marker.text) {
@@ -965,7 +990,7 @@ var Vimium = class extends import_obsidian2.Plugin {
     this.addSettingTab(new VimiumSettingTab(this.app, this));
   }
   createMarkers() {
-    const clickableElements = document.querySelectorAll(this.settings.clickableCssSelector);
+    const clickableElements = visibleOnly(document.querySelectorAll(this.settings.clickableCssSelector));
     this.containerEl = createDiv();
     this.containerEl.addClass("vimium-container");
     this.app.workspace.containerEl.appendChild(this.containerEl);

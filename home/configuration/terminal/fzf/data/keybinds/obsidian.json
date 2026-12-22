@@ -1,0 +1,499 @@
+[
+  {
+    "keys": "'Ctrl-f'",
+    "group": "obsidian",
+    "mode": "Any",
+    "description": "Show letter labels on links and buttons, then type the letters",
+    "tags": ["essential", "link", "hint", "label", "click", "vimium"]
+  },
+  {
+    "keys": "'Ctrl-/'",
+    "group": "obsidian",
+    "mode": "Any",
+    "description": "Find in this note",
+    "tags": ["essential", "find", "search", "note"]
+  },
+  {
+    "keys": "'Ctrl-q'",
+    "group": "obsidian",
+    "mode": "Any",
+    "description": "Close this tab",
+    "tags": ["essential", "tab", "close", "quit"]
+  },
+  {
+    "keys": "'Ctrl-Shift-T'",
+    "group": "obsidian",
+    "mode": "Any",
+    "description": "Reopen the closed tab",
+    "tags": ["essential", "tab", "reopen", "undo", "restore"]
+  },
+  {
+    "keys": "'Ctrl-Shift-J'",
+    "group": "obsidian",
+    "mode": "Any",
+    "description": "Next tab",
+    "tags": ["essential", "tab", "next", "switch"]
+  },
+  {
+    "keys": "'Ctrl-Shift-K'",
+    "group": "obsidian",
+    "mode": "Any",
+    "description": "Previous tab",
+    "tags": ["essential", "tab", "previous", "switch"]
+  },
+  {
+    "keys": "'Ctrl-Shift-H'",
+    "group": "obsidian",
+    "mode": "Any",
+    "description": "Go back",
+    "tags": ["essential", "back", "history"]
+  },
+  {
+    "keys": "'Ctrl-Shift-L'",
+    "group": "obsidian",
+    "mode": "Any",
+    "description": "Go forward",
+    "tags": ["essential", "forward", "history"]
+  },
+  {
+    "keys": "'Ctrl-1..8'",
+    "group": "obsidian",
+    "mode": "Any",
+    "description": "Go to tab 1 to 8",
+    "tags": ["tab", "number", "switch"]
+  },
+  {
+    "keys": "'Ctrl-='",
+    "group": "obsidian",
+    "mode": "Any",
+    "description": "Zoom in",
+    "tags": ["zoom", "in"]
+  },
+  {
+    "keys": "'Ctrl--'",
+    "group": "obsidian",
+    "mode": "Any",
+    "description": "Zoom out",
+    "tags": ["zoom", "out"]
+  },
+  {
+    "keys": "'Ctrl-e'",
+    "group": "obsidian",
+    "mode": "Any",
+    "description": "Edit the note in Neovim, or close it and go back",
+    "tags": ["essential", "neovim", "nvim", "edit", "toggle"]
+  },
+  {
+    "keys": "'Ctrl-b'",
+    "group": "obsidian",
+    "mode": "Editing",
+    "description": "Bold",
+    "tags": ["text", "bold", "format"]
+  },
+  {
+    "keys": "'Ctrl-i'",
+    "group": "obsidian",
+    "mode": "Editing",
+    "description": "Italic",
+    "tags": ["text", "italic", "format"]
+  },
+  {
+    "keys": "'Ctrl-l'",
+    "group": "obsidian",
+    "mode": "Editing",
+    "description": "Tick or untick the checkbox",
+    "tags": ["checkbox", "task", "todo", "toggle"]
+  },
+  {
+    "keys": "'Ctrl-Space'",
+    "group": "obsidian",
+    "mode": "Any",
+    "description": "Open the leader menu, it lists the next keys",
+    "tags": ["essential", "leader", "menu", "spacekeys"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'Enter'",
+    "group": "obsidian",
+    "mode": "Leader",
+    "description": "Command palette",
+    "tags": ["essential", "command", "palette"]
+  },
+  {
+    "keys": "'Ctrl-Space', '/'",
+    "group": "obsidian",
+    "mode": "Leader",
+    "description": "Search in all files",
+    "tags": ["essential", "search", "files"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'Tab'",
+    "group": "obsidian",
+    "mode": "Leader",
+    "description": "Focus the last note",
+    "tags": ["focus", "note"]
+  },
+  {
+    "keys": "'Ctrl-Space', ','",
+    "group": "obsidian",
+    "mode": "Leader",
+    "description": "Context menu at the cursor",
+    "tags": ["context", "menu"]
+  },
+  {
+    "keys": "'Ctrl-Space', '.'",
+    "group": "obsidian",
+    "mode": "Leader",
+    "description": "Repeat the last leader command",
+    "tags": ["repeat", "last"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'o'",
+    "group": "obsidian",
+    "mode": "Leader",
+    "description": "Quick switcher, open a note by name",
+    "tags": ["essential", "switcher", "open", "note", "file"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'e'",
+    "group": "obsidian",
+    "mode": "Leader",
+    "description": "New tab",
+    "tags": ["essential", "tab", "new"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'y', 'y'",
+    "group": "obsidian",
+    "mode": "Leader",
+    "description": "Copy the note's path",
+    "tags": ["copy", "path"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'y', 'l'",
+    "group": "obsidian",
+    "mode": "Leader",
+    "description": "Copy the note's Obsidian link",
+    "tags": ["copy", "url", "link"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'g', '0'",
+    "group": "obsidian",
+    "mode": "Leader",
+    "description": "First tab",
+    "tags": ["tab", "first"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'g', '$'",
+    "group": "obsidian",
+    "mode": "Leader",
+    "description": "Last tab",
+    "tags": ["tab", "last"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'z', '0'",
+    "group": "obsidian",
+    "mode": "Leader",
+    "description": "Reset the zoom",
+    "tags": ["zoom", "reset"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'w', 'P'",
+    "group": "obsidian",
+    "mode": "Workspace",
+    "description": "Pin or unpin this tab",
+    "tags": ["tab", "pin"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'w', 's'",
+    "group": "obsidian",
+    "mode": "Workspace",
+    "description": "Split down",
+    "tags": ["essential", "split", "horizontal"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'w', 'v'",
+    "group": "obsidian",
+    "mode": "Workspace",
+    "description": "Split right",
+    "tags": ["essential", "split", "vertical"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'w', 'k'",
+    "group": "obsidian",
+    "mode": "Workspace",
+    "description": "Focus the split above",
+    "tags": ["split", "focus", "up"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'w', 'j'",
+    "group": "obsidian",
+    "mode": "Workspace",
+    "description": "Focus the split below",
+    "tags": ["split", "focus", "down"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'w', 'S'",
+    "group": "obsidian",
+    "mode": "Workspace",
+    "description": "Stack or unstack tabs",
+    "tags": ["tab", "stack"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'w', 'h'",
+    "group": "obsidian",
+    "mode": "Workspace",
+    "description": "Show or hide the left sidebar",
+    "tags": ["essential", "sidebar", "left", "toggle"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'w', 'l'",
+    "group": "obsidian",
+    "mode": "Workspace",
+    "description": "Show or hide the right sidebar",
+    "tags": ["essential", "sidebar", "right", "toggle"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'w', 'R'",
+    "group": "obsidian",
+    "mode": "Workspace",
+    "description": "Show or hide the ribbon",
+    "tags": ["ribbon", "toggle"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'w', 'f'",
+    "group": "obsidian",
+    "mode": "Workspace",
+    "description": "Go to the file list",
+    "tags": ["essential", "files", "explorer", "focus"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'w', 'o'",
+    "group": "obsidian",
+    "mode": "Workspace",
+    "description": "Show the outline",
+    "tags": ["outline", "headings"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'w', 't'",
+    "group": "obsidian",
+    "mode": "Workspace",
+    "description": "Show tags",
+    "tags": ["tags"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'w', 'w'",
+    "group": "obsidian",
+    "mode": "Workspace",
+    "description": "Copy this tab to a new window",
+    "tags": ["window", "new"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'w', 'W'",
+    "group": "obsidian",
+    "mode": "Workspace",
+    "description": "Move this tab to a new window",
+    "tags": ["window", "move"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'w', 'x', 'T'",
+    "group": "obsidian",
+    "mode": "Workspace",
+    "description": "Close all other tabs",
+    "tags": ["tab", "close", "others"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'w', 'x', 'g'",
+    "group": "obsidian",
+    "mode": "Workspace",
+    "description": "Close this tab group",
+    "tags": ["group", "close"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'w', 'x', 'G'",
+    "group": "obsidian",
+    "mode": "Workspace",
+    "description": "Close the other tabs in this group",
+    "tags": ["group", "close", "others"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'w', 'x', 'w'",
+    "group": "obsidian",
+    "mode": "Workspace",
+    "description": "Close the window",
+    "tags": ["window", "close"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'f', 'n', 'n'",
+    "group": "obsidian",
+    "mode": "File",
+    "description": "New note",
+    "tags": ["essential", "note", "new", "create"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'f', 'n', 'N'",
+    "group": "obsidian",
+    "mode": "File",
+    "description": "New note in this tab",
+    "tags": ["note", "new", "create"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'f', 'n', 'r'",
+    "group": "obsidian",
+    "mode": "File",
+    "description": "New note to the right",
+    "tags": ["note", "new", "split"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'f', 'n', 'c'",
+    "group": "obsidian",
+    "mode": "File",
+    "description": "Copy this note to a new one",
+    "tags": ["note", "duplicate", "copy"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'f', 'R'",
+    "group": "obsidian",
+    "mode": "File",
+    "description": "Rename this note",
+    "tags": ["essential", "rename", "title"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'f', 'm'",
+    "group": "obsidian",
+    "mode": "File",
+    "description": "Move this note to another folder",
+    "tags": ["essential", "move", "folder"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'f', 'd'",
+    "group": "obsidian",
+    "mode": "File",
+    "description": "Delete this note",
+    "tags": ["delete", "remove"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'f', 'r'",
+    "group": "obsidian",
+    "mode": "File",
+    "description": "Find and replace in this note",
+    "tags": ["essential", "find", "replace"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'f', 't'",
+    "group": "obsidian",
+    "mode": "File",
+    "description": "Show this note in the file explorer",
+    "tags": ["files", "reveal"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'f', 'u'",
+    "group": "obsidian",
+    "mode": "File",
+    "description": "Outline of this note",
+    "tags": ["outline", "headings"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'f', 'o'",
+    "group": "obsidian",
+    "mode": "File",
+    "description": "Open in the default app",
+    "tags": ["open", "external"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'f', 'O'",
+    "group": "obsidian",
+    "mode": "File",
+    "description": "Show in the file manager",
+    "tags": ["open", "folder"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'f', 'a'",
+    "group": "obsidian",
+    "mode": "File",
+    "description": "Add an alias",
+    "tags": ["alias"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'f', 'p', 'a'",
+    "group": "obsidian",
+    "mode": "File",
+    "description": "Add a property",
+    "tags": ["property", "metadata"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'f', 'p', 'c'",
+    "group": "obsidian",
+    "mode": "File",
+    "description": "Clear all properties",
+    "tags": ["property", "metadata", "clear"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'i', 't', 't'",
+    "group": "obsidian",
+    "mode": "Insert",
+    "description": "Template",
+    "tags": ["essential", "insert", "template"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'i', 't', 'd'",
+    "group": "obsidian",
+    "mode": "Insert",
+    "description": "Today's date",
+    "tags": ["insert", "date", "template"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'i', 't', 'T'",
+    "group": "obsidian",
+    "mode": "Insert",
+    "description": "The current time",
+    "tags": ["insert", "time", "template"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'v', 'r'",
+    "group": "obsidian",
+    "mode": "View",
+    "description": "Switch between reading and editing",
+    "tags": ["essential", "view", "reading", "edit", "preview"]
+  },
+  {
+    "keys": "'Ctrl-Space', 'v', 'T'",
+    "group": "obsidian",
+    "mode": "View",
+    "description": "Keep the window on top",
+    "tags": ["view", "window", "top"]
+  },
+  {
+    "keys": "'Escape'",
+    "group": "obsidian",
+    "mode": "Labels",
+    "description": "Close the labels",
+    "tags": ["link", "hint", "label", "close"]
+  },
+  {
+    "keys": "'Backspace'",
+    "group": "obsidian",
+    "mode": "Labels",
+    "description": "Delete the last letter typed",
+    "tags": ["link", "hint", "label", "delete"]
+  },
+  {
+    "keys": "'↓' / '↑'",
+    "group": "obsidian",
+    "mode": "File List",
+    "description": "Move down or up, the list scrolls along",
+    "tags": ["essential", "files", "scroll", "down", "up"]
+  },
+  {
+    "keys": "'→' / '←'",
+    "group": "obsidian",
+    "mode": "File List",
+    "description": "Expand or collapse the folder",
+    "tags": ["files", "folder", "expand", "collapse"]
+  },
+  {
+    "keys": "'Enter'",
+    "group": "obsidian",
+    "mode": "File List",
+    "description": "Open the file, or the folder's own note",
+    "tags": ["files", "open"]
+  }
+]

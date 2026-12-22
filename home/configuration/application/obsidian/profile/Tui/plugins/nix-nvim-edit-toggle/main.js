@@ -7,6 +7,7 @@ const TERMINAL_PLUGIN_ID = "terminal";
 const TARGET_FILE = path.join(process.env.XDG_RUNTIME_DIR || os.tmpdir(), "obsidian-nvim-target");
 const CLAUDE_FILE = path.join(process.env.XDG_RUNTIME_DIR || os.tmpdir(), "obsidian-claude-target");
 const NVIM_VIEW_TYPE = "nvim-edit-redirect";
+const CLAUDE_KEY = "claude:";
 
 // Text/code extensions that Obsidian can't display natively (so it would hand
 // them to the OS / browser). Images, md, canvas, pdf, audio, video are left
@@ -74,6 +75,24 @@ module.exports = class NvimEditToggle extends Plugin {
       },
     });
 
+    // Not available in other terminals, so they keep the hotkey for themselves
+    this.addCommand({
+      id: "toggle-nvim",
+      name: "Edit in Neovim, or close it and return to the note",
+      checkCallback: (checking) => {
+        const leaf = this.app.workspace.activeLeaf;
+        const entry = this.sessionForLeaf(leaf);
+        if (entry && entry.key !== CLAUDE_KEY) {
+          if (!checking) this.closeSession(entry.key);
+          return true;
+        }
+        const view = leaf && leaf.view;
+        if (!view || view.getViewType() !== "markdown" || !view.file) return false;
+        if (!checking) this.toggle(view);
+        return true;
+      },
+    });
+
     // Open non-image text/code files in nvim instead of the browser — but only
     // in vaults where the Terminal plugin exists (checked once layout is ready,
     // so plugin load order doesn't matter). Elsewhere, leave the default
@@ -92,15 +111,28 @@ module.exports = class NvimEditToggle extends Plugin {
       }
     });
     this.registerEvent(this.app.workspace.on("active-leaf-change", this.apply));
+    this.registerEvent(this.app.vault.on("rename", (file, oldPath) => {
+      const s = this.sessions.get(oldPath);
+      if (!s) return;
+      this.sessions.delete(oldPath);
+      this.sessions.set(file.path, s);
+      this.nameTab(s.termLeaf, file);
+    }));
     this.registerEvent(this.app.workspace.on("layout-change", this.apply));
   }
 
   apply() {
+    // Forget sessions whose terminal tab was closed by hand or now shows something else
+    const leaves = this.allLeaves();
+    for (const [key, s] of this.sessions) {
+      if (!leaves.includes(s.termLeaf) || s.termLeaf.view !== s.view) this.sessions.delete(key);
+    }
     const leaf = this.app.workspace.activeLeaf;
     const view = leaf && leaf.view;
     if (view && view.getViewType && view.getViewType() === "markdown") {
       this.addNoteButton(view);
     }
+    for (const l of leaves) this.addClaudeButton(l);
     for (const [key, s] of this.sessions) {
       if (s.termLeaf && s.termLeaf.view) this.addBackButton(s.termLeaf.view, key);
     }
@@ -111,31 +143,39 @@ module.exports = class NvimEditToggle extends Plugin {
   addNoteButton(view) {
     const actions = view.containerEl && view.containerEl.querySelector(".view-header .view-actions");
     if (!actions) return;
-    const btn = this.addToggleButton(view, actions, "nvim-edit-toggle", "terminal", "nvim");
-    const claudeBtn = this.addToggleButton(view, actions, "claude-code-toggle", "square-terminal", "claude");
+    const btn = this.addToggleButton(actions, "nvim-edit-toggle", "terminal", () => this.toggle(view));
     const rightToggle = actions.querySelector(".hdr-sidebar-toggle.mod-right");
     if (rightToggle && rightToggle.nextElementSibling !== btn) {
       rightToggle.insertAdjacentElement("afterend", btn);
     }
-    if (btn.nextElementSibling !== claudeBtn) {
-      btn.insertAdjacentElement("afterend", claudeBtn);
-    }
-    const nvimOpen = view.file && this.sessions.has(this.sessionKey(view.file, "nvim"));
+    const nvimOpen = view.file && this.sessions.has(view.file.path);
     btn.toggleClass("is-active", !!nvimOpen);
     btn.setAttribute("aria-label", nvimOpen ? "Close Neovim" : "Edit in Neovim");
-    const claudeOpen = view.file && this.sessions.has(this.sessionKey(view.file, "claude"));
-    claudeBtn.toggleClass("is-active", !!claudeOpen);
-    claudeBtn.setAttribute("aria-label", claudeOpen ? "Close Claude Code" : "Open Claude Code");
   }
 
-  addToggleButton(view, actions, cls, icon, mode) {
+  // Every main-area tab gets this one, note or not, since Claude Code opens the whole vault
+  addClaudeButton(leaf) {
+    const { leftSplit, rightSplit } = this.app.workspace;
+    const root = leaf.getRoot();
+    const session = this.sessions.get(CLAUDE_KEY);
+    if (root === leftSplit || root === rightSplit) return;
+    const actions = leaf.view && leaf.view.containerEl && leaf.view.containerEl.querySelector(".view-header .view-actions");
+    if (!actions) return;
+    const btn = this.addToggleButton(actions, "claude-code-toggle", "square-terminal", () => this.toggleClaude(leaf));
+    const before = actions.querySelector(".nvim-edit-toggle") || actions.querySelector(".hdr-sidebar-toggle.mod-right");
+    if (before && before.nextElementSibling !== btn) before.insertAdjacentElement("afterend", btn);
+    btn.toggleClass("is-active", !!session);
+    btn.setAttribute("aria-label", session ? "Close Claude Code" : "Open Claude Code");
+  }
+
+  addToggleButton(actions, cls, icon, onClick) {
     let btn = actions.querySelector(`.${cls}`);
     if (!btn) {
       btn = createEl("button", { cls: `clickable-icon view-action ${cls}` });
       setIcon(btn, icon);
       btn.addEventListener("click", (e) => {
         e.preventDefault();
-        this.toggle(view, mode);
+        onClick();
       });
       actions.prepend(btn);
     }
@@ -174,38 +214,40 @@ module.exports = class NvimEditToggle extends Plugin {
 
   // --- Toggle / launch logic ------------------------------------------------
 
-  async toggle(view, mode = "nvim") {
+  async toggle(view) {
     const file = view.file;
     if (!file) return;
-    const key = this.sessionKey(file, mode);
-    if (this.sessions.has(key)) {
-      this.closeSession(key);
+    if (this.sessions.has(file.path)) {
+      this.closeSession(file.path);
     } else {
-      await this.launchNvim(file, this.app.workspace.activeLeaf, mode);
+      await this.launchNvim(file, view.leaf, true);
     }
   }
 
-  sessionKey(file, mode) {
-    return mode === "claude" ? `claude:${file.path}` : file.path;
+  async toggleClaude(leaf) {
+    if (this.sessions.has(CLAUDE_KEY)) this.closeSession(CLAUDE_KEY);
+    else await this.launchNvim(null, leaf);
   }
 
-  async launchNvim(file, sourceLeaf, mode = "nvim") {
+  // Without a file it opens Claude Code in the vault
+  // inPlace: the terminal takes over the note's own tab instead of a new one
+  async launchNvim(file, sourceLeaf, inPlace) {
     if (!this.app.plugins.plugins[TERMINAL_PLUGIN_ID]) {
       new Notice("Terminal plugin is not enabled in this vault");
       return false;
     }
-    const cmdId = this.findOpenCommand();
+    const cmdId = this.findOpenCommand(!file);
     if (!cmdId) {
       new Notice("Terminal 'open default' command not found");
       return false;
     }
 
     try {
-      fs.writeFileSync(TARGET_FILE, this.absPath(file.path));
-      if (mode === "claude") {
-        fs.writeFileSync(CLAUDE_FILE, this.absPath(""));
-      } else {
+      if (file) {
+        fs.writeFileSync(TARGET_FILE, this.absPath(file.path));
         fs.rmSync(CLAUDE_FILE, { force: true });
+      } else {
+        fs.writeFileSync(CLAUDE_FILE, this.absPath(""));
       }
     } catch (e) {
       console.error("nvim-edit-toggle: cannot write target file", e);
@@ -213,14 +255,17 @@ module.exports = class NvimEditToggle extends Plugin {
       return false;
     }
 
-    const before = this.allLeaves();
+    // An empty tab gets reused for the terminal, so compare terminals, not tabs
+    const before = this.allLeaves().filter((l) => this.isTerminalLeaf(l));
+    const note = inPlace ? this.saveNote(sourceLeaf) : null;
+    if (note) this.lendTab(sourceLeaf);
     this.app.commands.executeCommandById(cmdId);
 
     let termLeaf = null;
     for (let i = 0; i < 40 && !termLeaf; i++) {
       await sleep(50);
       const active = this.app.workspace.activeLeaf;
-      if (active && active !== sourceLeaf && this.isTerminalLeaf(active)) {
+      if (active && !before.includes(active) && this.isTerminalLeaf(active)) {
         termLeaf = active;
         break;
       }
@@ -231,14 +276,81 @@ module.exports = class NvimEditToggle extends Plugin {
       }
     }
 
+    delete this.app.workspace.getLeaf;
     if (!termLeaf) {
       new Notice("nvim-edit: opened, but couldn't track the terminal tab");
       return false;
     }
 
-    this.sessions.set(this.sessionKey(file, mode), { termLeaf, sourceLeaf: sourceLeaf || null });
+    if (file) this.nameTab(termLeaf, file);
+    this.sessions.set(file ? file.path : CLAUDE_KEY, {
+      termLeaf,
+      view: termLeaf.view,
+      sourceLeaf: sourceLeaf === termLeaf ? null : sourceLeaf || null,
+      note: sourceLeaf === termLeaf ? note : null,
+    });
+    if (note && note.state.pinned) termLeaf.setPinned(true);
+    if (file) this.closeOnExit(termLeaf);
     [0, 100, 300, 600].forEach((d) => setTimeout(() => this.apply(), d));
     return true;
+  }
+
+  // The terminal plugin always asks for a new tab, so answer that one request with this tab
+  lendTab(leaf) {
+    const { workspace } = this.app;
+    workspace.getLeaf = function (...args) {
+      delete workspace.getLeaf;
+      return args[0] === "tab" ? leaf : workspace.getLeaf(...args);
+    };
+  }
+
+  // Quitting Neovim (:q) goes back to the note, instead of leaving a dead terminal
+  async closeOnExit(leaf) {
+    const { view } = leaf;
+    for (let i = 0; i < 100 && !view.emulator; i++) await sleep(50);
+    if (!view.emulator) return;
+    try {
+      await (await view.emulator.pseudoterminal).onExit;
+    } catch (e) {
+      return;
+    }
+    const entry = this.sessionForLeaf(leaf);
+    if (entry && leaf.view === view && this.allLeaves().includes(leaf)) this.closeSession(entry.key);
+  }
+
+  saveNote(leaf) {
+    const { currentMode } = leaf.view;
+    const { backHistory = [], forwardHistory = [] } = leaf.history || {};
+    return {
+      state: leaf.getViewState(),
+      scroll: currentMode && currentMode.getScroll(),
+      history: { backHistory: [...backHistory], forwardHistory: [...forwardHistory] },
+    };
+  }
+
+  // Puts the note back in the tab the terminal took over
+  async restoreNote(leaf, note, path) {
+    await leaf.setViewState({ ...note.state, state: { ...note.state.state, file: path }, active: true });
+    // Back and forward should skip the terminal
+    if (leaf.history) Object.assign(leaf.history, note.history);
+    this.app.workspace.setActiveLeaf(leaf, { focus: true });
+    this.apply();
+    // Scrolling only works once the note is drawn, so try until it sticks
+    for (let i = 0; note.scroll && i < 20; i++) {
+      const mode = leaf.view.currentMode;
+      if (!mode || Math.abs(mode.getScroll() - note.scroll) < 1) break;
+      mode.applyScroll(note.scroll);
+      await sleep(50);
+    }
+  }
+
+  // Tab, view header and window title: "Card - Edit"
+  nameTab(leaf, file) {
+    const name = `${file.extension === "md" ? file.basename : file.name} - Edit`;
+    leaf.view.getDisplayText = () => name;
+    leaf.view.titleEl?.setText(name);
+    leaf.updateHeader();
+    this.app.workspace.updateTitle?.();
   }
 
   isTerminalLeaf(leaf) {
@@ -249,6 +361,10 @@ module.exports = class NvimEditToggle extends Plugin {
   closeSession(key) {
     const s = this.sessions.get(key);
     this.sessions.delete(key);
+    if (s && s.note && this.app.vault.getAbstractFileByPath(key)) {
+      this.restoreNote(s.termLeaf, s.note, key);
+      return;
+    }
     if (s && s.termLeaf) {
       try {
         s.termLeaf.detach();
@@ -268,12 +384,14 @@ module.exports = class NvimEditToggle extends Plugin {
 
   // --- Helpers --------------------------------------------------------------
 
-  findOpenCommand() {
+  findOpenCommand(vaultRoot) {
     const cmds = this.app.commands.commands || {};
     const prefer = [
       `${TERMINAL_PLUGIN_ID}:open-terminal.default.current`,
       `${TERMINAL_PLUGIN_ID}:open-terminal.default.root`,
     ];
+    // "current" needs an open note, "root" works from any tab
+    if (vaultRoot) prefer.reverse();
     return prefer.find((id) => cmds[id]) || null;
   }
 
@@ -293,11 +411,15 @@ module.exports = class NvimEditToggle extends Plugin {
 
   allLeaves() {
     const leaves = [];
-    this.app.workspace.iterateAllLeaves((l) => leaves.push(l));
+    // Braces matter: returning anything stops the loop after the first tab
+    this.app.workspace.iterateAllLeaves((l) => {
+      leaves.push(l);
+    });
     return leaves;
   }
 
   onunload() {
+    delete this.app.workspace.getLeaf;
     document
       .querySelectorAll(".nvim-edit-toggle, .claude-code-toggle, .nvim-edit-back, .nvim-edit-back-float")
       .forEach((el) => el.remove());

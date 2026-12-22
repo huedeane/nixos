@@ -17,7 +17,14 @@
   "editor:delete-paragraph": [],
   "global-search:open": [],
   "markdown:add-metadata-property": [],
-  "workspace:close": [],
+  "workspace:close": [
+    {
+      "modifiers": [
+        "Mod"
+      ],
+      "key": "Q"
+    }
+  ],
   "workspace:close-window": [],
   "file-explorer:new-file-in-new-pane": [],
   "file-explorer:new-file": [],
@@ -25,8 +32,24 @@
   "graph:open": [],
   "obsidian-icon-folder:iconize:set-icon-for-file": [],
   "editor:insert-link": [],
-  "app:go-back": [],
-  "app:go-forward": [],
+  "app:go-back": [
+    {
+      "modifiers": [
+        "Mod",
+        "Shift"
+      ],
+      "key": "H"
+    }
+  ],
+  "app:go-forward": [
+    {
+      "modifiers": [
+        "Mod",
+        "Shift"
+      ],
+      "key": "L"
+    }
+  ],
   "workspace:new-tab": [],
   "app:open-help": [],
   "editor:open-link-in-new-window": [],
@@ -36,7 +59,14 @@
   "workspace:edit-file-title": [],
   "editor:save-file": [],
   "editor:open-search-replace": [],
-  "editor:open-search": [],
+  "editor:open-search": [
+    {
+      "modifiers": [
+        "Mod"
+      ],
+      "key": "/"
+    }
+  ],
   "workspace:goto-last-tab": [],
   "spacekeys:leader": [
     {
@@ -44,6 +74,59 @@
         "Mod"
       ],
       "key": " "
+    }
+  ],
+  "editor:toggle-comments": [],
+  "workspace:next-tab": [
+    {
+      "modifiers": [
+        "Mod",
+        "Shift"
+      ],
+      "key": "J"
+    }
+  ],
+  "workspace:previous-tab": [
+    {
+      "modifiers": [
+        "Mod",
+        "Shift"
+      ],
+      "key": "K"
+    }
+  ],
+  "vimium:show-markers": [
+    {
+      "modifiers": [
+        "Mod"
+      ],
+      "key": "F"
+    }
+  ],
+  "terminal:open-terminal.integrated.current": [],
+  "markdown:toggle-preview": [],
+  "nix-nvim-edit-toggle:toggle-nvim": [
+    {
+      "modifiers": [
+        "Mod"
+      ],
+      "key": "E"
+    }
+  ],
+  "window:zoom-in": [
+    {
+      "modifiers": [
+        "Mod"
+      ],
+      "key": "="
+    }
+  ],
+  "window:zoom-out": [
+    {
+      "modifiers": [
+        "Mod"
+      ],
+      "key": "-"
     }
   ]
 }
