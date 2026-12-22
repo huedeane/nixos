@@ -4,7 +4,7 @@
     "group": "yazi",
     "mode": "",
     "description": "Exit visual mode, clear selection, or cancel search",
-    "tags": ["escape", "cancel", "exit"]
+    "tags": ["essential", "escape", "cancel", "exit"]
   },
   {
     "keys": "'Ctrl-['",
@@ -18,7 +18,7 @@
     "group": "yazi",
     "mode": "",
     "description": "Quit the process",
-    "tags": ["quit", "exit"]
+    "tags": ["essential", "quit", "exit"]
   },
   {
     "keys": "'Q'",
@@ -46,14 +46,14 @@
     "group": "yazi",
     "mode": "",
     "description": "Previous file",
-    "tags": ["navigate", "move", "cursor"]
+    "tags": ["essential", "navigate", "move", "cursor"]
   },
   {
     "keys": "'j'",
     "group": "yazi",
     "mode": "",
     "description": "Next file",
-    "tags": ["navigate", "move", "cursor"]
+    "tags": ["essential", "navigate", "move", "cursor"]
   },
   {
     "keys": "'Up'",
@@ -130,28 +130,28 @@
     "group": "yazi",
     "mode": "",
     "description": "Go to top",
-    "tags": ["navigate", "move", "cursor"]
+    "tags": ["essential", "navigate", "move", "cursor"]
   },
   {
     "keys": "'G'",
     "group": "yazi",
     "mode": "",
     "description": "Go to bottom",
-    "tags": ["navigate", "move", "cursor"]
+    "tags": ["essential", "navigate", "move", "cursor"]
   },
   {
     "keys": "'h'",
     "group": "yazi",
     "mode": "",
     "description": "Back to the parent directory",
-    "tags": ["navigate", "parent", "back", "directory"]
+    "tags": ["essential", "navigate", "parent", "back", "directory"]
   },
   {
     "keys": "'l'",
     "group": "yazi",
     "mode": "",
     "description": "Enter the child directory",
-    "tags": ["navigate", "open", "directory"]
+    "tags": ["essential", "navigate", "open", "directory"]
   },
   {
     "keys": "'Left'",
@@ -207,7 +207,7 @@
     "group": "yazi",
     "mode": "",
     "description": "Enter visual mode (selection mode)",
-    "tags": ["select", "visual"]
+    "tags": ["essential", "select", "visual"]
   },
   {
     "keys": "'V'",
@@ -256,7 +256,7 @@
     "group": "yazi",
     "mode": "",
     "description": "Open selected files",
-    "tags": ["open"]
+    "tags": ["essential", "open"]
   },
   {
     "keys": "'S-Enter'",
@@ -270,21 +270,21 @@
     "group": "yazi",
     "mode": "",
     "description": "Yank selected files (copy)",
-    "tags": ["copy", "yank", "cut"]
+    "tags": ["essential", "copy", "yank", "cut"]
   },
   {
     "keys": "'x'",
     "group": "yazi",
     "mode": "",
     "description": "Yank selected files (cut)",
-    "tags": ["yank", "cut"]
+    "tags": ["essential", "yank", "cut"]
   },
   {
     "keys": "'p'",
     "group": "yazi",
     "mode": "",
     "description": "Paste yanked files",
-    "tags": ["paste"]
+    "tags": ["essential", "paste"]
   },
   {
     "keys": "'P'",
@@ -333,7 +333,7 @@
     "group": "yazi",
     "mode": "",
     "description": "Trash selected files",
-    "tags": ["delete", "remove", "trash"]
+    "tags": ["essential", "delete", "remove", "trash"]
   },
   {
     "keys": "'D'",
@@ -347,14 +347,14 @@
     "group": "yazi",
     "mode": "",
     "description": "Create a file (ends with / for directories)",
-    "tags": ["create", "new", "file", "directory"]
+    "tags": ["essential", "create", "new", "file", "directory"]
   },
   {
     "keys": "'r'",
     "group": "yazi",
     "mode": "",
     "description": "Rename selected file(s)",
-    "tags": ["rename"]
+    "tags": ["essential", "rename"]
   },
   {
     "keys": "';'",
@@ -375,21 +375,21 @@
     "group": "yazi",
     "mode": "",
     "description": "Toggle the visibility of hidden files",
-    "tags": ["hidden", "toggle", "dotfiles"]
+    "tags": ["essential", "hidden", "toggle", "dotfiles"]
   },
   {
     "keys": "'s'",
     "group": "yazi",
     "mode": "",
     "description": "Search files by name via fd",
-    "tags": ["search", "find"]
+    "tags": ["essential", "search", "find"]
   },
   {
     "keys": "'S'",
     "group": "yazi",
     "mode": "",
     "description": "Search files by content via ripgrep",
-    "tags": ["search", "find"]
+    "tags": ["essential", "search", "find"]
   },
   {
     "keys": "'Ctrl-s'",
@@ -403,14 +403,14 @@
     "group": "yazi",
     "mode": "",
     "description": "Jump to a file/directory via fzf",
-    "tags": ["shell", "command"]
+    "tags": ["essential", "shell", "command"]
   },
   {
     "keys": "'Z'",
     "group": "yazi",
     "mode": "",
     "description": "Jump to a directory via zoxide",
-    "tags": ["plugin"]
+    "tags": ["essential", "plugin"]
   },
   {
     "keys": "'Space', 't'",
@@ -473,7 +473,7 @@
     "group": "yazi",
     "mode": "",
     "description": "Copy the file path",
-    "tags": ["copy", "clipboard"]
+    "tags": ["essential", "copy", "clipboard"]
   },
   {
     "keys": "'c', 'd'",
@@ -501,14 +501,14 @@
     "group": "yazi",
     "mode": "",
     "description": "Filter files",
-    "tags": ["filter"]
+    "tags": ["essential", "filter"]
   },
   {
     "keys": "'/'",
     "group": "yazi",
     "mode": "",
     "description": "Find next file",
-    "tags": ["find", "search"]
+    "tags": ["essential", "find", "search"]
   },
   {
     "keys": "'?'",
@@ -698,7 +698,7 @@
     "group": "yazi",
     "mode": "",
     "description": "Create a new tab with CWD",
-    "tags": ["tab", "create", "new"]
+    "tags": ["essential", "tab", "create", "new"]
   },
   {
     "keys": "'1'",
@@ -803,7 +803,7 @@
     "group": "yazi",
     "mode": "",
     "description": "Open help",
-    "tags": ["help", "keybind"]
+    "tags": ["essential", "help", "keybind"]
   },
   {
     "keys": "'F1'",

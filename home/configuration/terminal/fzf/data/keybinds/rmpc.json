@@ -11,7 +11,7 @@
     "group": "rmpc",
     "mode": "",
     "description": "Decrease volume",
-    "tags": ["volume", "down", "sound"]
+    "tags": ["essential", "volume", "down", "sound"]
   },
   {
     "keys": "'s'",
@@ -25,14 +25,14 @@
     "group": "rmpc",
     "mode": "",
     "description": "Increase volume",
-    "tags": ["volume", "up", "sound"]
+    "tags": ["essential", "volume", "up", "sound"]
   },
   {
     "keys": "'Tab'",
     "group": "rmpc",
     "mode": "",
     "description": "Next tab",
-    "tags": ["tab", "next", "switch"]
+    "tags": ["essential", "tab", "next", "switch"]
   },
   {
     "keys": "'S-Tab'",
@@ -95,28 +95,28 @@
     "group": "rmpc",
     "mode": "",
     "description": "Quit",
-    "tags": ["quit", "exit"]
+    "tags": ["essential", "quit", "exit"]
   },
   {
     "keys": "'>'",
     "group": "rmpc",
     "mode": "",
     "description": "Next track",
-    "tags": ["playback", "next", "track", "skip", "control"]
+    "tags": ["essential", "playback", "next", "track", "skip", "control"]
   },
   {
     "keys": "'p'",
     "group": "rmpc",
     "mode": "",
     "description": "Toggle pause",
-    "tags": ["playback", "pause", "play", "toggle", "control"]
+    "tags": ["essential", "playback", "pause", "play", "toggle", "control"]
   },
   {
     "keys": "'<'",
     "group": "rmpc",
     "mode": "",
     "description": "Previous track",
-    "tags": ["playback", "previous", "prev", "track", "control"]
+    "tags": ["essential", "playback", "previous", "prev", "track", "control"]
   },
   {
     "keys": "'f'",
@@ -130,14 +130,14 @@
     "group": "rmpc",
     "mode": "",
     "description": "Toggle repeat",
-    "tags": ["toggle", "repeat", "mode"]
+    "tags": ["essential", "toggle", "repeat", "mode"]
   },
   {
     "keys": "'x'",
     "group": "rmpc",
     "mode": "",
     "description": "Toggle random",
-    "tags": ["toggle", "random", "shuffle", "mode"]
+    "tags": ["essential", "toggle", "random", "shuffle", "mode"]
   },
   {
     "keys": "'c'",
@@ -165,7 +165,7 @@
     "group": "rmpc",
     "mode": "",
     "description": "Show help",
-    "tags": ["help", "keybind"]
+    "tags": ["essential", "help", "keybind"]
   },
   {
     "keys": "'u'",
@@ -214,28 +214,28 @@
     "group": "rmpc",
     "mode": "",
     "description": "Move up",
-    "tags": ["navigate", "up", "move", "cursor"]
+    "tags": ["essential", "navigate", "up", "move", "cursor"]
   },
   {
     "keys": "'j'",
     "group": "rmpc",
     "mode": "",
     "description": "Move down",
-    "tags": ["navigate", "down", "move", "cursor"]
+    "tags": ["essential", "navigate", "down", "move", "cursor"]
   },
   {
     "keys": "'h'",
     "group": "rmpc",
     "mode": "",
     "description": "Move left",
-    "tags": ["navigate", "left", "move", "cursor"]
+    "tags": ["essential", "navigate", "left", "move", "cursor"]
   },
   {
     "keys": "'l'",
     "group": "rmpc",
     "mode": "",
     "description": "Move right",
-    "tags": ["navigate", "right", "move", "cursor"]
+    "tags": ["essential", "navigate", "right", "move", "cursor"]
   },
   {
     "keys": "'Up'",
@@ -312,7 +312,7 @@
     "group": "rmpc",
     "mode": "",
     "description": "Add to queue",
-    "tags": ["add", "queue"]
+    "tags": ["essential", "add", "queue"]
   },
   {
     "keys": "'A'",
@@ -368,7 +368,7 @@
     "group": "rmpc",
     "mode": "",
     "description": "Confirm / select",
-    "tags": ["confirm", "enter", "select"]
+    "tags": ["essential", "confirm", "enter", "select"]
   },
   {
     "keys": "'i'",
@@ -396,7 +396,7 @@
     "group": "rmpc",
     "mode": "",
     "description": "Enter search",
-    "tags": ["search", "find"]
+    "tags": ["essential", "search", "find"]
   },
   {
     "keys": "'Ctrl-c'",
@@ -410,7 +410,7 @@
     "group": "rmpc",
     "mode": "",
     "description": "Close / cancel",
-    "tags": ["close", "cancel", "exit"]
+    "tags": ["essential", "close", "cancel", "exit"]
   },
   {
     "keys": "'K'",
@@ -445,7 +445,7 @@
     "group": "rmpc",
     "mode": "",
     "description": "Rate current song (choose 1-5)",
-    "tags": ["rate", "rating", "stars"]
+    "tags": ["essential", "rate", "rating", "stars"]
   },
   {
     "keys": "'Ctrl-1'",
@@ -508,20 +508,20 @@
     "group": "rmpc",
     "mode": "",
     "description": "Delete from queue",
-    "tags": ["queue", "delete", "remove"]
+    "tags": ["essential", "queue", "delete", "remove"]
   },
   {
     "keys": "'C'",
     "group": "rmpc",
     "mode": "",
     "description": "Jump to current song",
-    "tags": ["queue", "jump", "current"]
+    "tags": ["essential", "queue", "jump", "current"]
   },
   {
     "keys": "'X'",
     "group": "rmpc",
     "mode": "",
     "description": "Shuffle queue",
-    "tags": ["queue", "shuffle", "random"]
+    "tags": ["essential", "queue", "shuffle", "random"]
   }
 ]

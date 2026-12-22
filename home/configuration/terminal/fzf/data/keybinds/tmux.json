@@ -4,41 +4,41 @@
     "group": "tmux",
     "mode": "Normal",
     "description": "Create new window",
-    "tags": ["window", "create", "new"]
+    "tags": ["essential", "window", "create", "new"]
   },
   {
     "keys": "'leader', 'Ctrl-q'",
     "group": "tmux",
     "mode": "Normal",
     "description": "Kill current window",
-    "tags": ["window", "kill", "close"]
+    "tags": ["essential", "window", "kill", "close"]
   },
   {
     "keys": "'leader', 'Ctrl-h'",
     "group": "tmux",
     "mode": "Normal",
     "description": "Select previous window",
-    "tags": ["window", "navigate", "previous", "prev"]
+    "tags": ["essential", "window", "navigate", "previous", "prev"]
   },
   {
     "keys": "'leader', 'Ctrl-l'",
     "group": "tmux",
     "mode": "Normal",
     "description": "Select next window",
-    "tags": ["window", "navigate", "next"]
+    "tags": ["essential", "window", "navigate", "next"]
   },
   {
     "keys": "'leader', 'Ctrl-j'",
     "group": "tmux",
     "mode": "Normal",
-    "description": "Swap window with next and select it",
+    "description": "Swap window with previous and select it",
     "tags": ["window", "swap", "move", "reorder"]
   },
   {
     "keys": "'leader', 'Ctrl-k'",
     "group": "tmux",
     "mode": "Normal",
-    "description": "Swap window with previous and select it",
+    "description": "Swap window with next and select it",
     "tags": ["window", "swap", "move", "reorder"]
   },
   {
@@ -123,14 +123,14 @@
     "group": "tmux",
     "mode": "Normal",
     "description": "Create new pane vertically",
-    "tags": ["pane", "split", "create", "new"]
+    "tags": ["essential", "pane", "split", "create", "new"]
   },
   {
     "keys": "'leader', 'T'",
     "group": "tmux",
     "mode": "Normal",
     "description": "Create new pane horizontally",
-    "tags": ["pane", "split", "create", "new"]
+    "tags": ["essential", "pane", "split", "create", "new"]
   },
   {
     "keys": "'leader', 'v'",
@@ -140,7 +140,7 @@
     "tags": ["pane", "layout"]
   },
   {
-    "keys": "'leader', 'v'",
+    "keys": "'leader', 'V'",
     "group": "tmux",
     "mode": "Normal",
     "description": "Set pane layout vertically",
@@ -151,21 +151,21 @@
     "group": "tmux",
     "mode": "Normal",
     "description": "Kill current pane",
-    "tags": ["pane", "kill", "close"]
+    "tags": ["essential", "pane", "kill", "close"]
   },
   {
     "keys": "'leader', 'h'",
     "group": "tmux",
     "mode": "Normal",
     "description": "Select previous pane",
-    "tags": ["pane", "navigate", "previous", "prev", "focus"]
+    "tags": ["essential", "pane", "navigate", "previous", "prev", "focus"]
   },
   {
     "keys": "'leader', 'l'",
     "group": "tmux",
     "mode": "Normal",
     "description": "Select next pane",
-    "tags": ["pane", "navigate", "next", "focus"]
+    "tags": ["essential", "pane", "navigate", "next", "focus"]
   },
   {
     "keys": "'leader', 'j'",
@@ -200,7 +200,7 @@
     "group": "tmux",
     "mode": "Normal",
     "description": "Zoom the active pane",
-    "tags": ["pane", "zoom", "fullscreen", "maximize"]
+    "tags": ["essential", "pane", "zoom", "fullscreen", "maximize"]
   },
   {
     "keys": "'leader', 'space'",
@@ -249,7 +249,7 @@
     "group": "tmux",
     "mode": "Normal",
     "description": "Detach client",
-    "tags": ["session", "detach", "client", "exit"]
+    "tags": ["essential", "session", "detach", "client", "exit"]
   },
   {
     "keys": "'leader', 'Ctrl-w'",
@@ -280,80 +280,290 @@
     "tags": ["help", "keybind", "list", "bindings"]
   },
   {
-    "keys": "'leader', 'j'",
+    "keys": "'leader', 'c'",
     "group": "tmux",
-    "mode": "Session Tree",
-    "description": "Move up in list",
-    "tags": ["session", "tree", "navigate", "up"]
+    "mode": "Normal",
+    "description": "Pick a saved command",
+    "tags": ["essential", "command", "list", "fzf"]
   },
   {
-    "keys": "'leader', '↑'",
+    "keys": "'leader', '~'",
     "group": "tmux",
-    "mode": "Session Tree",
-    "description": "Move up in list",
-    "tags": ["session", "tree", "navigate", "up"]
+    "mode": "Normal",
+    "description": "Cheatsheet for the program in the pane",
+    "tags": ["essential", "help", "keybind", "cheatsheet"]
   },
   {
-    "keys": "'leader', 'k'",
+    "keys": "'leader', 'g'",
+    "group": "tmux",
+    "mode": "Normal",
+    "description": "Open gitui in a popup",
+    "tags": ["essential", "git", "gitui", "popup"]
+  },
+  {
+    "keys": "'leader', 'm'",
+    "group": "tmux",
+    "mode": "Normal",
+    "description": "Open the music player in a popup",
+    "tags": ["music", "rmpc", "popup"]
+  },
+  {
+    "keys": "'leader', 'w'",
+    "group": "tmux",
+    "mode": "Normal",
+    "description": "Open session tree",
+    "tags": ["essential", "session", "tree", "switch", "navigate", "picker"]
+  },
+  {
+    "keys": "'leader', 'Ctrl-Left'",
+    "group": "tmux",
+    "mode": "Normal",
+    "description": "Select previous window",
+    "tags": ["window", "navigate", "previous", "prev"]
+  },
+  {
+    "keys": "'leader', 'Ctrl-Right'",
+    "group": "tmux",
+    "mode": "Normal",
+    "description": "Select next window",
+    "tags": ["window", "navigate", "next"]
+  },
+  {
+    "keys": "'leader', 'Ctrl-Down'",
+    "group": "tmux",
+    "mode": "Normal",
+    "description": "Swap window with previous and select it",
+    "tags": ["window", "swap", "move", "reorder"]
+  },
+  {
+    "keys": "'leader', 'Ctrl-Up'",
+    "group": "tmux",
+    "mode": "Normal",
+    "description": "Swap window with next and select it",
+    "tags": ["window", "swap", "move", "reorder"]
+  },
+  {
+    "keys": "'leader', 'Left'",
+    "group": "tmux",
+    "mode": "Normal",
+    "description": "Select previous pane",
+    "tags": ["pane", "navigate", "previous", "prev", "focus"]
+  },
+  {
+    "keys": "'leader', 'Right'",
+    "group": "tmux",
+    "mode": "Normal",
+    "description": "Select next pane",
+    "tags": ["pane", "navigate", "next", "focus"]
+  },
+  {
+    "keys": "'leader', 'Up'",
+    "group": "tmux",
+    "mode": "Normal",
+    "description": "Resize pane left by 5",
+    "tags": ["pane", "resize", "width", "left"]
+  },
+  {
+    "keys": "'leader', 'Down'",
+    "group": "tmux",
+    "mode": "Normal",
+    "description": "Resize pane right by 5",
+    "tags": ["pane", "resize", "width", "right"]
+  },
+  {
+    "keys": "'leader', '{'",
+    "group": "tmux",
+    "mode": "Normal",
+    "description": "Swap pane with the previous one",
+    "tags": ["pane", "swap", "move", "reorder"]
+  },
+  {
+    "keys": "'leader', '}'",
+    "group": "tmux",
+    "mode": "Normal",
+    "description": "Swap pane with the next one",
+    "tags": ["pane", "swap", "move", "reorder"]
+  },
+  {
+    "keys": "'leader', '*'",
+    "group": "tmux",
+    "mode": "Normal",
+    "description": "Create new floating pane",
+    "tags": ["pane", "float", "create", "new"]
+  },
+  {
+    "keys": "'leader', '@'",
+    "group": "tmux",
+    "mode": "Normal",
+    "description": "Toggle pane between floating and tiled",
+    "tags": ["pane", "float", "tile"]
+  },
+  {
+    "keys": "'leader', 'Tab'",
+    "group": "tmux",
+    "mode": "Normal",
+    "description": "Switch window from a floating list",
+    "tags": ["window", "switch", "float"]
+  },
+  {
+    "keys": "'leader', 'Shift-Tab'",
+    "group": "tmux",
+    "mode": "Normal",
+    "description": "Switch session from a floating list",
+    "tags": ["session", "switch", "float"]
+  },
+  {
+    "keys": "'leader', 'y'",
+    "group": "tmux",
+    "mode": "Normal",
+    "description": "Copy the current command line",
+    "tags": ["copy", "clipboard", "command", "yank"]
+  },
+  {
+    "keys": "'leader', 'Y'",
+    "group": "tmux",
+    "mode": "Normal",
+    "description": "Copy the pane's directory",
+    "tags": ["copy", "clipboard", "path", "directory", "yank"]
+  },
+  {
+    "keys": "'leader', 'Ctrl-s'",
+    "group": "tmux",
+    "mode": "Normal",
+    "description": "Save tmux environment",
+    "tags": ["session", "save", "resurrect", "persist", "backup"]
+  },
+  {
+    "keys": "'leader', 'Ctrl-r'",
+    "group": "tmux",
+    "mode": "Normal",
+    "description": "Restore the saved tmux environment",
+    "tags": ["session", "restore", "resurrect", "backup"]
+  },
+  {
+    "keys": "'leader', 'Ctrl-Space'",
+    "group": "tmux",
+    "mode": "Normal",
+    "description": "Send the leader key to the program",
+    "tags": ["leader", "prefix", "send"]
+  },
+  {
+    "keys": "'leader', 'o'",
+    "group": "tmux",
+    "mode": "Normal",
+    "description": "Scroll the pane history (again to exit)",
+    "tags": ["essential", "scroll", "history", "copy"]
+  },
+  {
+    "keys": "'j' / 'k'",
+    "group": "tmux",
+    "mode": "Scroll",
+    "description": "Scroll down / up",
+    "tags": ["scroll", "navigate"]
+  },
+  {
+    "keys": "'Ctrl-d' / 'Ctrl-u'",
+    "group": "tmux",
+    "mode": "Scroll",
+    "description": "Scroll half a page down / up",
+    "tags": ["scroll", "page"]
+  },
+  {
+    "keys": "'/'",
+    "group": "tmux",
+    "mode": "Scroll",
+    "description": "Search the history",
+    "tags": ["essential", "scroll", "search", "find"]
+  },
+  {
+    "keys": "'v'",
+    "group": "tmux",
+    "mode": "Scroll",
+    "description": "Open the whole history in nvim",
+    "tags": ["essential", "scroll", "nvim", "history"]
+  },
+  {
+    "keys": "'Escape'",
+    "group": "tmux",
+    "mode": "Scroll",
+    "description": "Clear the selection, or exit scrolling",
+    "tags": ["essential", "scroll", "exit", "escape"]
+  },
+  {
+    "keys": "'j'",
     "group": "tmux",
     "mode": "Session Tree",
     "description": "Move down in list",
     "tags": ["session", "tree", "navigate", "down"]
   },
   {
-    "keys": "'leader', '↓'",
+    "keys": "'↑'",
+    "group": "tmux",
+    "mode": "Session Tree",
+    "description": "Move up in list",
+    "tags": ["session", "tree", "navigate", "up"]
+  },
+  {
+    "keys": "'k'",
+    "group": "tmux",
+    "mode": "Session Tree",
+    "description": "Move up in list",
+    "tags": ["session", "tree", "navigate", "up"]
+  },
+  {
+    "keys": "'↓'",
     "group": "tmux",
     "mode": "Session Tree",
     "description": "Move down in list",
     "tags": ["session", "tree", "navigate", "down"]
   },
   {
-    "keys": "'leader', 'h'",
+    "keys": "'h'",
     "group": "tmux",
     "mode": "Session Tree",
     "description": "Collapse selected item",
     "tags": ["session", "tree", "collapse"]
   },
   {
-    "keys": "'leader', '←'",
+    "keys": "'←'",
     "group": "tmux",
     "mode": "Session Tree",
     "description": "Collapse selected item",
     "tags": ["session", "tree", "collapse"]
   },
   {
-    "keys": "'leader', 'l'",
+    "keys": "'l'",
     "group": "tmux",
     "mode": "Session Tree",
     "description": "Expand selected item",
     "tags": ["session", "tree", "expand"]
   },
   {
-    "keys": "'leader', '→'",
+    "keys": "'→'",
     "group": "tmux",
     "mode": "Session Tree",
     "description": "Expand selected item",
     "tags": ["session", "tree", "expand"]
   },
   {
-    "keys": "'leader', 'Enter'",
+    "keys": "'Enter'",
     "group": "tmux",
     "mode": "Session Tree",
     "description": "Execute item",
     "tags": ["session", "tree", "select", "execute", "open"]
   },
   {
-    "keys": "'leader', 'x'",
+    "keys": "'x'",
     "group": "tmux",
     "mode": "Session Tree",
     "description": "Kill selected item",
     "tags": ["session", "tree", "kill", "close", "delete"]
   },
   {
-    "keys": "'leader', 'Escape'",
+    "keys": "'Escape'",
     "group": "tmux",
     "mode": "Session Tree",
-    "description": "Execute session tree",
+    "description": "Close session tree",
     "tags": ["session", "tree", "escape"]
   }
 ]

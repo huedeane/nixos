@@ -1,0 +1,135 @@
+[
+  {
+    "keys": "'Ctrl-r'",
+    "group": "terminal",
+    "mode": "Shell",
+    "description": "Search command history",
+    "tags": ["essential", "history", "search", "fzf"]
+  },
+  {
+    "keys": "'Ctrl-t'",
+    "group": "terminal",
+    "mode": "Shell",
+    "description": "Pick a file and insert its path",
+    "tags": ["essential", "file", "find", "insert", "fzf"]
+  },
+  {
+    "keys": "'Tab'",
+    "group": "terminal",
+    "mode": "Shell",
+    "description": "Complete a command or path",
+    "tags": ["essential", "complete", "autocomplete"]
+  },
+  {
+    "keys": "'Up' / 'Ctrl-p'",
+    "group": "terminal",
+    "mode": "Shell",
+    "description": "Previous command",
+    "tags": ["history", "previous"]
+  },
+  {
+    "keys": "'Down' / 'Ctrl-n'",
+    "group": "terminal",
+    "mode": "Shell",
+    "description": "Next command",
+    "tags": ["history", "next"]
+  },
+  {
+    "keys": "'Ctrl-c'",
+    "group": "terminal",
+    "mode": "Shell",
+    "description": "Stop the running program, or drop the line",
+    "tags": ["essential", "stop", "cancel", "interrupt"]
+  },
+  {
+    "keys": "'Ctrl-d'",
+    "group": "terminal",
+    "mode": "Shell",
+    "description": "Exit the shell when the line is empty",
+    "tags": ["exit", "close", "quit"]
+  },
+  {
+    "keys": "'Ctrl-l'",
+    "group": "terminal",
+    "mode": "Shell",
+    "description": "Clear the screen",
+    "tags": ["essential", "clear", "screen"]
+  },
+  {
+    "keys": "'Ctrl-a' / 'Home'",
+    "group": "terminal",
+    "mode": "Shell",
+    "description": "Go to the start of the line",
+    "tags": ["essential", "move", "start", "line"]
+  },
+  {
+    "keys": "'Ctrl-e' / 'End'",
+    "group": "terminal",
+    "mode": "Shell",
+    "description": "Go to the end of the line",
+    "tags": ["essential", "move", "end", "line"]
+  },
+  {
+    "keys": "'Ctrl-Left'",
+    "group": "terminal",
+    "mode": "Shell",
+    "description": "Move back one word",
+    "tags": ["move", "word", "back"]
+  },
+  {
+    "keys": "'Ctrl-Right'",
+    "group": "terminal",
+    "mode": "Shell",
+    "description": "Move forward one word",
+    "tags": ["move", "word", "forward"]
+  },
+  {
+    "keys": "'Ctrl-w'",
+    "group": "terminal",
+    "mode": "Shell",
+    "description": "Delete the word before the cursor",
+    "tags": ["essential", "delete", "word", "cut"]
+  },
+  {
+    "keys": "'Ctrl-Delete'",
+    "group": "terminal",
+    "mode": "Shell",
+    "description": "Delete the word after the cursor",
+    "tags": ["delete", "word", "cut"]
+  },
+  {
+    "keys": "'Ctrl-u'",
+    "group": "terminal",
+    "mode": "Shell",
+    "description": "Delete back to the start of the line",
+    "tags": ["essential", "delete", "line", "cut"]
+  },
+  {
+    "keys": "'Ctrl-k'",
+    "group": "terminal",
+    "mode": "Shell",
+    "description": "Delete to the end of the line",
+    "tags": ["delete", "line", "cut"]
+  },
+  {
+    "keys": "'Ctrl-y'",
+    "group": "terminal",
+    "mode": "Shell",
+    "description": "Paste back what was last deleted",
+    "tags": ["paste", "yank"]
+  },
+  {
+    "keys": "'Ctrl-_'",
+    "group": "terminal",
+    "mode": "Shell",
+    "description": "Undo the last edit",
+    "tags": ["undo", "edit"]
+  },
+  {
+    "keys": "'Ctrl-x', 'Ctrl-e'",
+    "group": "terminal",
+    "mode": "Shell",
+    "description": "Edit the command in the editor, then run it",
+    "tags": ["essential", "edit", "editor", "command"]
+  }
+]

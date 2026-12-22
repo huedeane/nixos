@@ -377,6 +377,12 @@ hl.bind(mainMod .. " + SHIFT + period", hl.dsp.exec_cmd("rmpc volume +5"), { rep
 -- Music Player Seek Back / Forward 5s (hold to repeat)
 hl.bind(mainMod .. " + SHIFT + CTRL + comma", hl.dsp.exec_cmd("rmpc seek -5"), { repeating = true })
 hl.bind(mainMod .. " + SHIFT + CTRL + period", hl.dsp.exec_cmd("rmpc seek +5"), { repeating = true })
+-- Cheatsheet for the active window (~ with or without Shift)
+hl.bind(mainMod .. " + grave", hl.dsp.exec_cmd("fzf-cheatsheet.sh --active"))
+hl.bind(mainMod .. " + SHIFT + grave", hl.dsp.exec_cmd("fzf-cheatsheet.sh --active"))
+-- Cheatsheet for these binds (?)
+hl.bind(mainMod .. " + SHIFT + slash",
+  hl.dsp.exec_cmd("kitty --class tui-cheatsheet -o confirm_os_window_close=0 fzf-cheatsheet.sh hyprland"))
 -- Clipboard History
 hl.bind(mainMod .. " + C", hl.dsp.exec_cmd("kitty --class tui-clipvault -o confirm_os_window_close=0 fzf-clipvault.sh"))
 

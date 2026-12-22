@@ -1,0 +1,457 @@
+[
+  {
+    "keys": "'Super-T'",
+    "group": "hyprland",
+    "mode": "Apps",
+    "description": "Focus the terminal, or open one",
+    "tags": ["essential", "terminal", "kitty", "tmux", "open"]
+  },
+  {
+    "keys": "'Super-Shift-T'",
+    "group": "hyprland",
+    "mode": "Apps",
+    "description": "Open a plain terminal without tmux",
+    "tags": ["terminal", "kitty", "bash", "open"]
+  },
+  {
+    "keys": "'Super-Return'",
+    "group": "hyprland",
+    "mode": "Apps",
+    "description": "App launcher",
+    "tags": ["essential", "launcher", "app", "open", "search"]
+  },
+  {
+    "keys": "'Super-N'",
+    "group": "hyprland",
+    "mode": "Apps",
+    "description": "Notification history",
+    "tags": ["notification", "history", "panel"]
+  },
+  {
+    "keys": "'Super-W'",
+    "group": "hyprland",
+    "mode": "Window",
+    "description": "Window switcher",
+    "tags": ["essential", "window", "switch", "rofi"]
+  },
+  {
+    "keys": "'Super-~'",
+    "group": "hyprland",
+    "mode": "Apps",
+    "description": "Cheatsheet for the active window",
+    "tags": ["essential", "cheatsheet", "keybind", "help"]
+  },
+  {
+    "keys": "'Super-?'",
+    "group": "hyprland",
+    "mode": "Apps",
+    "description": "Cheatsheet for the Hyprland keybinds",
+    "tags": ["essential", "cheatsheet", "keybind", "help"]
+  },
+  {
+    "keys": "'Super-C'",
+    "group": "hyprland",
+    "mode": "Apps",
+    "description": "Clipboard history",
+    "tags": ["essential", "clipboard", "copy", "paste", "history"]
+  },
+  {
+    "keys": "'Super-P'",
+    "group": "hyprland",
+    "mode": "Apps",
+    "description": "Screenshot an area and edit it, press twice for the whole monitor",
+    "tags": ["essential", "screenshot", "capture", "image"]
+  },
+  {
+    "keys": "'Super-Shift-P'",
+    "group": "hyprland",
+    "mode": "Apps",
+    "description": "Record an area as a GIF, press twice for the whole monitor",
+    "tags": ["essential", "record", "capture", "gif", "video"]
+  },
+  {
+    "keys": "'Super-Fn'",
+    "group": "hyprland",
+    "mode": "Workspace",
+    "description": "Toggle the overview",
+    "tags": ["essential", "overview", "workspace", "window"]
+  },
+  {
+    "keys": "'Super-Fn-L'",
+    "group": "hyprland",
+    "mode": "System",
+    "description": "Lock the screen",
+    "tags": ["essential", "lock", "session"]
+  },
+  {
+    "keys": "'Super-Ctrl-Shift-Escape'",
+    "group": "hyprland",
+    "mode": "System",
+    "description": "Log out",
+    "tags": ["logout", "exit", "session"]
+  },
+  {
+    "keys": "'Super-R'",
+    "group": "hyprland",
+    "mode": "System",
+    "description": "Nix rebuild (edit mode)",
+    "tags": ["essential", "nix", "rebuild", "edit"]
+  },
+  {
+    "keys": "'Super-Ctrl-Shift-R'",
+    "group": "hyprland",
+    "mode": "System",
+    "description": "Nix rebuild",
+    "tags": ["nix", "rebuild"]
+  },
+  {
+    "keys": "'Super-Shift-R'",
+    "group": "hyprland",
+    "mode": "System",
+    "description": "Show the last Nix build log",
+    "tags": ["nix", "log", "build"]
+  },
+  {
+    "keys": "'Super-Q'",
+    "group": "hyprland",
+    "mode": "Window",
+    "description": "Close window",
+    "tags": ["essential", "window", "close", "quit"]
+  },
+  {
+    "keys": "'Super-Shift-Q'",
+    "group": "hyprland",
+    "mode": "Window",
+    "description": "Force kill window",
+    "tags": ["window", "kill", "force"]
+  },
+  {
+    "keys": "'Super-F'",
+    "group": "hyprland",
+    "mode": "Window",
+    "description": "Toggle floating (smaller when floating, full width when tiled)",
+    "tags": ["essential", "window", "float", "tile"]
+  },
+  {
+    "keys": "'Super-Shift-F'",
+    "group": "hyprland",
+    "mode": "Window",
+    "description": "Focus the open popup, or the topmost floating window",
+    "tags": ["window", "float", "popup", "focus"]
+  },
+  {
+    "keys": "'Super-Ctrl-Shift-F'",
+    "group": "hyprland",
+    "mode": "Window",
+    "description": "Toggle fullscreen",
+    "tags": ["essential", "window", "fullscreen"]
+  },
+  {
+    "keys": "'Super-H' / 'Super-Left' / 'Super-WheelUp'",
+    "group": "hyprland",
+    "mode": "Window",
+    "description": "Move to the column on the left",
+    "tags": ["essential", "window", "focus", "left", "column"]
+  },
+  {
+    "keys": "'Super-L' / 'Super-Right' / 'Super-WheelDown'",
+    "group": "hyprland",
+    "mode": "Window",
+    "description": "Move to the column on the right",
+    "tags": ["essential", "window", "focus", "right", "column"]
+  },
+  {
+    "keys": "'Super-Tab'",
+    "group": "hyprland",
+    "mode": "Window",
+    "description": "Cycle through windows",
+    "tags": ["window", "focus", "cycle", "next"]
+  },
+  {
+    "keys": "'Super-K' / 'Super-Up'",
+    "group": "hyprland",
+    "mode": "Window",
+    "description": "Make the column wider",
+    "tags": ["essential", "window", "resize", "width", "bigger"]
+  },
+  {
+    "keys": "'Super-J' / 'Super-Down'",
+    "group": "hyprland",
+    "mode": "Window",
+    "description": "Make the column narrower",
+    "tags": ["essential", "window", "resize", "width", "smaller"]
+  },
+  {
+    "keys": "'Super-B'",
+    "group": "hyprland",
+    "mode": "Window",
+    "description": "Move the window out into its own column",
+    "tags": ["window", "column", "promote"]
+  },
+  {
+    "keys": "'Super-Shift-H' / 'Super-Shift-Left'",
+    "group": "hyprland",
+    "mode": "Window",
+    "description": "Swap the column with the one on the left",
+    "tags": ["window", "move", "swap", "left", "column"]
+  },
+  {
+    "keys": "'Super-Shift-L' / 'Super-Shift-Right'",
+    "group": "hyprland",
+    "mode": "Window",
+    "description": "Swap the column with the one on the right",
+    "tags": ["window", "move", "swap", "right", "column"]
+  },
+  {
+    "keys": "'Super-LeftClick'",
+    "group": "hyprland",
+    "mode": "Window",
+    "description": "Drag to move a window",
+    "tags": ["window", "move", "mouse", "drag"]
+  },
+  {
+    "keys": "'Super-RightClick'",
+    "group": "hyprland",
+    "mode": "Window",
+    "description": "Drag to resize a window",
+    "tags": ["window", "resize", "mouse", "drag"]
+  },
+  {
+    "keys": "'Super-Ctrl-H' / 'Super-Ctrl-Left'",
+    "group": "hyprland",
+    "mode": "Monitor",
+    "description": "Focus the previous monitor",
+    "tags": ["essential", "monitor", "focus", "previous", "left"]
+  },
+  {
+    "keys": "'Super-Ctrl-L' / 'Super-Ctrl-Right'",
+    "group": "hyprland",
+    "mode": "Monitor",
+    "description": "Focus the next monitor",
+    "tags": ["essential", "monitor", "focus", "next", "right"]
+  },
+  {
+    "keys": "'Super-Ctrl-Shift-H' / 'Super-Ctrl-Shift-Left'",
+    "group": "hyprland",
+    "mode": "Monitor",
+    "description": "Move the window to the previous monitor",
+    "tags": ["monitor", "window", "move", "left"]
+  },
+  {
+    "keys": "'Super-Ctrl-Shift-L' / 'Super-Ctrl-Shift-Right'",
+    "group": "hyprland",
+    "mode": "Monitor",
+    "description": "Move the window to the next monitor",
+    "tags": ["monitor", "window", "move", "right"]
+  },
+  {
+    "keys": "'Super-1..5'",
+    "group": "hyprland",
+    "mode": "Workspace",
+    "description": "Switch to a workspace",
+    "tags": ["essential", "workspace", "switch", "number"]
+  },
+  {
+    "keys": "'Super-Ctrl-J' / 'Super-Ctrl-Down'",
+    "group": "hyprland",
+    "mode": "Workspace",
+    "description": "Next workspace",
+    "tags": ["workspace", "switch", "next", "down"]
+  },
+  {
+    "keys": "'Super-Ctrl-K' / 'Super-Ctrl-Up'",
+    "group": "hyprland",
+    "mode": "Workspace",
+    "description": "Previous workspace",
+    "tags": ["workspace", "switch", "previous", "up"]
+  },
+  {
+    "keys": "'Super-Shift-1..5'",
+    "group": "hyprland",
+    "mode": "Workspace",
+    "description": "Move the window to a workspace and follow it",
+    "tags": ["essential", "workspace", "window", "move", "number"]
+  },
+  {
+    "keys": "'Super-Ctrl-1..5'",
+    "group": "hyprland",
+    "mode": "Workspace",
+    "description": "Move the window to a workspace, stay here",
+    "tags": ["workspace", "window", "move", "silent", "number"]
+  },
+  {
+    "keys": "'Super-Ctrl-Shift-J' / 'Super-Ctrl-Shift-Down'",
+    "group": "hyprland",
+    "mode": "Workspace",
+    "description": "Move the window to the next workspace, stay here",
+    "tags": ["workspace", "window", "move", "next", "down"]
+  },
+  {
+    "keys": "'Super-Ctrl-Shift-K' / 'Super-Ctrl-Shift-Up'",
+    "group": "hyprland",
+    "mode": "Workspace",
+    "description": "Move the window to the previous workspace, stay here",
+    "tags": ["workspace", "window", "move", "previous", "up"]
+  },
+  {
+    "keys": "'Super-S'",
+    "group": "hyprland",
+    "mode": "Workspace",
+    "description": "Toggle the scratchpad",
+    "tags": ["essential", "scratchpad", "special", "workspace"]
+  },
+  {
+    "keys": "'Super-Shift-S'",
+    "group": "hyprland",
+    "mode": "Workspace",
+    "description": "Send the window to the scratchpad",
+    "tags": ["scratchpad", "window", "move"]
+  },
+  {
+    "keys": "'Super-Ctrl-Shift-S'",
+    "group": "hyprland",
+    "mode": "Workspace",
+    "description": "Bring the window back from the scratchpad",
+    "tags": ["scratchpad", "window", "move", "back"]
+  },
+  {
+    "keys": "'Super-M'",
+    "group": "hyprland",
+    "mode": "Media",
+    "description": "Open or close the music player",
+    "tags": ["essential", "music", "rmpc", "player"]
+  },
+  {
+    "keys": "'Super-,'",
+    "group": "hyprland",
+    "mode": "Media",
+    "description": "Previous song",
+    "tags": ["music", "previous", "song"]
+  },
+  {
+    "keys": "'Super-.'",
+    "group": "hyprland",
+    "mode": "Media",
+    "description": "Next song",
+    "tags": ["music", "next", "song"]
+  },
+  {
+    "keys": "'Super-/'",
+    "group": "hyprland",
+    "mode": "Media",
+    "description": "Pause or resume music",
+    "tags": ["essential", "music", "pause", "play"]
+  },
+  {
+    "keys": "'Super-Shift-,'",
+    "group": "hyprland",
+    "mode": "Media",
+    "description": "Music volume down",
+    "tags": ["music", "volume", "down"]
+  },
+  {
+    "keys": "'Super-Shift-.'",
+    "group": "hyprland",
+    "mode": "Media",
+    "description": "Music volume up",
+    "tags": ["music", "volume", "up"]
+  },
+  {
+    "keys": "'Super-Ctrl-Shift-,'",
+    "group": "hyprland",
+    "mode": "Media",
+    "description": "Seek back 5 seconds",
+    "tags": ["music", "seek", "back"]
+  },
+  {
+    "keys": "'Super-Ctrl-Shift-.'",
+    "group": "hyprland",
+    "mode": "Media",
+    "description": "Seek forward 5 seconds",
+    "tags": ["music", "seek", "forward"]
+  },
+  {
+    "keys": "'VolumeUp' / 'VolumeDown'",
+    "group": "hyprland",
+    "mode": "Media",
+    "description": "System volume",
+    "tags": ["volume", "audio", "media"]
+  },
+  {
+    "keys": "'Mute' / 'MicMute'",
+    "group": "hyprland",
+    "mode": "Media",
+    "description": "Mute the speakers or the microphone",
+    "tags": ["mute", "audio", "mic", "media"]
+  },
+  {
+    "keys": "'BrightnessUp' / 'BrightnessDown'",
+    "group": "hyprland",
+    "mode": "System",
+    "description": "Screen brightness",
+    "tags": ["brightness", "screen", "laptop"]
+  },
+  {
+    "keys": "'Play' / 'Pause' / 'Next' / 'Prev'",
+    "group": "hyprland",
+    "mode": "Media",
+    "description": "Control whatever is playing",
+    "tags": ["media", "play", "pause", "next", "previous"]
+  },
+  {
+    "keys": "'Escape'",
+    "group": "hyprland",
+    "mode": "Apps",
+    "description": "Close open popups",
+    "tags": ["popup", "close"]
+  },
+  {
+    "keys": "'Ctrl-S'",
+    "group": "hyprland",
+    "mode": "Recording",
+    "description": "Save the recording",
+    "tags": ["essential", "record", "gif", "save"]
+  },
+  {
+    "keys": "'Ctrl-C'",
+    "group": "hyprland",
+    "mode": "Recording",
+    "description": "Copy the recording",
+    "tags": ["record", "gif", "copy"]
+  },
+  {
+    "keys": "'Ctrl-Escape'",
+    "group": "hyprland",
+    "mode": "Recording",
+    "description": "Cancel the recording",
+    "tags": ["essential", "record", "gif", "cancel"]
+  },
+  {
+    "keys": "'Left' / 'Right' / 'Up' / 'Down'",
+    "group": "hyprland",
+    "mode": "Overview",
+    "description": "Pick a window",
+    "tags": ["overview", "navigate", "window"]
+  },
+  {
+    "keys": "'Return' / 'LeftClick'",
+    "group": "hyprland",
+    "mode": "Overview",
+    "description": "Go to the picked window",
+    "tags": ["overview", "select", "open"]
+  },
+  {
+    "keys": "'Escape'",
+    "group": "hyprland",
+    "mode": "Overview",
+    "description": "Close the overview",
+    "tags": ["overview", "close"]
+  },
+  {
+    "keys": "'Wheel' / 'Shift-Wheel'",
+    "group": "hyprland",
+    "mode": "Overview",
+    "description": "Scroll through windows, or workspaces with Shift",
+    "tags": ["overview", "scroll", "workspace"]
+  }
+]
