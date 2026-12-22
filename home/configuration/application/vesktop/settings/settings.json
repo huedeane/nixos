@@ -16,7 +16,7 @@
     "winNativeTitleBar": false,
     "plugins": {
         "ChatInputButtonAPI": {
-            "enabled": false
+            "enabled": true
         },
         "CommandsAPI": {
             "enabled": true
@@ -501,6 +501,9 @@
         "ViewRaw": {
             "enabled": false
         },
+        "VimNav": {
+            "enabled": true
+        },
         "VoiceDownload": {
             "enabled": false
         },
@@ -607,7 +610,7 @@
         "authenticated": false,
         "url": "https://api.vencord.dev/",
         "settingsSync": false,
-        "settingsSyncVersion": 1796074623974
+        "settingsSyncVersion": 1798331191039
     },
     "windowsMaterial": "none",
     "nativeTitleBar": false,

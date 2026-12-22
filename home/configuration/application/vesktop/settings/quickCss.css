@@ -243,6 +243,9 @@
   color: var(--yellow-3);
   padding: 0px 15px;
 }
+#app-mount .appAsidePanelWrapper_YRXZu0 .app_YRXZu0 .layers_Fd0FEH .content_pog62O .sidebar_pog62O .panels_pog62O .mask_jdr5pz {
+  display: none;
+}
 #app-mount .appAsidePanelWrapper_YRXZu0 .app_YRXZu0 .layers_Fd0FEH .content_pog62O .page_pog62O .chat_z_gUBg {
   padding-top: 5px;
 }
