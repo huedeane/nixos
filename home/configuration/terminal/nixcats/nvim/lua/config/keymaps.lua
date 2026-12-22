@@ -9,6 +9,8 @@ vim.keymap.set("n", "<leader>y", function() require("features.yazi").open() end,
 vim.keymap.set('n', '<esc>', '<cmd>nohlsearch<cr>')
 
 -- Buffer
+vim.keymap.set("n", "<C-S-j>", "<cmd>bnext<cr>", { desc = "Next buffer" })
+vim.keymap.set("n", "<C-S-k>", "<cmd>bprevious<cr>", { desc = "Prev buffer" })
 vim.keymap.set("n", "<leader>b<Tab>", "<cmd>bnext<cr>", { desc = "Next buffer" })
 vim.keymap.set("n", "<leader>b<S-Tab>", "<cmd>bprevious<cr>", { desc = "Prev buffer" })
 vim.keymap.set("n", "<leader>b<up>", "<cmd>bnext<cr>", { desc = "which_key_ignore" })

@@ -15,7 +15,7 @@
     "tags": ["system", "power", "laptop"]
   },
   {
-    "command": "ags run $HOME/.config/nixos/home/configuration/widget/ags/src/greeter.ts",
+    "command": "(cd $HOME/.config/nixos/home/configuration/widget/ags/src && ags run greeter.ts)",
     "description": "Open Login Manager In Test Mode",
     "tags": ["greeter", "greetd", "ags", "login"]
   },
@@ -30,7 +30,7 @@
     "tags": ["lock", "ags", "hypridle", "login"]
   },
   {
-    "command": "ags run $HOME/.config/nixos/home/configuration/widget/ags/src/lock-test.ts",
+    "command": "(cd $HOME/.config/nixos/home/configuration/widget/ags/src && ags run lock-test.ts)",
     "description": "Open Lock Screen In Test Mode",
     "tags": ["lock", "ags", "login"]
   },

@@ -5,6 +5,7 @@
     "mode": "Normal",
     "description": "Find files in the project",
     "tags": [
+      "essential",
       "fzf",
       "file",
       "find",
@@ -17,6 +18,7 @@
     "mode": "Normal",
     "description": "Search text across files (live grep)",
     "tags": [
+      "essential",
       "fzf",
       "grep",
       "search",
@@ -29,6 +31,7 @@
     "mode": "Normal",
     "description": "Switch between open buffers",
     "tags": [
+      "essential",
       "fzf",
       "buffer",
       "switch"
@@ -40,9 +43,34 @@
     "mode": "Normal",
     "description": "Diff Check: diff current file vs pick, or Tab-mark two",
     "tags": [
+      "essential",
       "fzf",
       "diff",
       "compare"
+    ]
+  },
+  {
+    "keys": "'Ctrl-Shift-J'",
+    "group": "nvim",
+    "mode": "Normal",
+    "description": "Next buffer",
+    "tags": [
+      "essential",
+      "buffer",
+      "switch",
+      "next"
+    ]
+  },
+  {
+    "keys": "'Ctrl-Shift-K'",
+    "group": "nvim",
+    "mode": "Normal",
+    "description": "Previous buffer",
+    "tags": [
+      "essential",
+      "buffer",
+      "switch",
+      "previous"
     ]
   },
   {
@@ -51,6 +79,7 @@
     "mode": "Picker",
     "description": "Move down (wraps around)",
     "tags": [
+      "essential",
       "fzf",
       "navigate",
       "down"
@@ -62,6 +91,7 @@
     "mode": "Picker",
     "description": "Move up (wraps around)",
     "tags": [
+      "essential",
       "fzf",
       "navigate",
       "up"
@@ -73,6 +103,7 @@
     "mode": "Picker",
     "description": "Open the item",
     "tags": [
+      "essential",
       "fzf",
       "open",
       "accept"
@@ -84,6 +115,7 @@
     "mode": "Picker",
     "description": "Open in vertical split",
     "tags": [
+      "essential",
       "fzf",
       "open",
       "split",
@@ -119,6 +151,7 @@
     "mode": "Picker",
     "description": "Mark item and move down",
     "tags": [
+      "essential",
       "fzf",
       "select",
       "mark",
@@ -231,6 +264,7 @@
     "mode": "Picker",
     "description": "Close the picker",
     "tags": [
+      "essential",
       "fzf",
       "close",
       "quit",
@@ -243,6 +277,7 @@
     "mode": "Picker",
     "description": "Show every key for this picker",
     "tags": [
+      "essential",
       "fzf",
       "help"
     ]

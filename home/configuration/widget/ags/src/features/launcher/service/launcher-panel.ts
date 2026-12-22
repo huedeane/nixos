@@ -7,6 +7,8 @@ import type GioUnix from "gi://GioUnix"
 
 const RECENT_FILE = `${GLib.get_user_cache_dir()}/ags/launcher-recent.json`
 const SEARCH_URL = "https://duckduckgo.com/?q="
+// -S both: app output piped to ags would break when ags restarts (Electron shows an EPIPE error)
+const UWSM_APP = ["uwsm", "app", "-S", "both", "--"]
 
 export type App = AstalApps.Application
 
@@ -49,7 +51,7 @@ export const launchApp = (a: App) => {
   // those go through gio, which uwsm only sees as a plain command
   // AstalApps types `app` as never; it's the GioUnix.DesktopAppInfo the entry was read from
   const file = a.entry.includes(" ") ? (a.app as unknown as GioUnix.DesktopAppInfo).get_filename() : null
-  execAsync(["uwsm", "app", "--", ...(file ? ["gio", "launch", file] : [a.entry])]).catch(console.error)
+  execAsync([...UWSM_APP, ...(file ? ["gio", "launch", file] : [a.entry])]).catch(console.error)
 }
 
 const hostOf = (term: string) => {
@@ -63,7 +65,7 @@ const hostOf = (term: string) => {
 
 // Opens `term` in Firefox if it's an address that resolves, otherwise searches the web for it
 export const searchWeb = (term: string) => {
-  const open = (url: string) => execAsync(["uwsm", "app", "--", "firefox", "--new-tab", url]).catch(console.error)
+  const open = (url: string) => execAsync([...UWSM_APP, "firefox", "--new-tab", url]).catch(console.error)
   const search = () => open(SEARCH_URL + GLib.uri_escape_string(term, null, true))
   const host = hostOf(term)
   if (!host) return search()
@@ -78,11 +80,11 @@ export const searchWeb = (term: string) => {
 }
 
 export const runInTerminal = (cmd: string) =>
-  execAsync(["uwsm", "app", "--", "kitty", "--hold", "sh", "-c", cmd]).catch(console.error)
+  execAsync([...UWSM_APP, "kitty", "--hold", "sh", "-c", cmd]).catch(console.error)
 
 // nix-search-tv (ns) in a kitty, with `term` already typed in
 export const searchNixpkgs = (term: string) =>
   execAsync([
-    "uwsm", "app", "--", "kitty", "sh", "-c",
+    ...UWSM_APP, "kitty", "sh", "-c",
     'FZF_DEFAULT_OPTS="$FZF_DEFAULT_OPTS --query=$1" exec ns', "sh", term,
   ]).catch(console.error)
