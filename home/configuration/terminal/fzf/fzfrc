@@ -1,58 +1,63 @@
 # --- Layout ---
 --style=full
 --height=100%
---preview-window='right,50%,wrap,<60(up,60%,wrap)'
---border --padding 1,0,0,0
+--preview-window='right,58%,wrap,<60(up,55%,wrap)'
+--border --padding 0
+--tabstop=4
 
 # --- Symbol ---
---prompt="  "
---pointer="➤"
---marker="➤"
---color=pointer:#232634
---color=marker:#BABBF1
+--prompt="❯ "
+--pointer="▌"
+--gutter=" "
+--marker="┃"
+--color=pointer:#BABBF1,gutter:#303446
+--color=marker:#E5C890
 
 # --- Border ---
 --border-label=" Search "
 --border=rounded
---color=border:#BABBF1,label:#E5C890
+--color=border:#BABBF1,label:#E5C890:bold
 
 # --- List ---
---list-label=" Results "
 --list-border=rounded
 --bind 'result:transform-list-label:
-  if [[ -z $FZF_QUERY ]]; then
-    echo " $FZF_MATCH_COUNT items "
+  if [[ $FZF_MATCH_COUNT == 0 && -n $FZF_QUERY ]]; then
+    echo " Nothing matches [$FZF_QUERY] "
   else
-    echo " $FZF_MATCH_COUNT matches for [$FZF_QUERY] "
+    echo " $FZF_TOTAL_COUNT ${FZF_ITEMS:-Items} "
   fi
   '
 --bind 'ctrl-r:change-list-label( Reloading the list )+reload(sleep 2; git ls-files)'
---color 'list-border:#737994,list-label:#BABBF1'
+--color 'list-border:#51576D,list-label:#A5ADCE'
 
 # --- Input ---
 --input-label " Input "
 --input-border=rounded
---prompt=" > "
---color 'input-border:#737994,input-label:#BABBF1,input:#BABBF1'
+--color 'input-border:#51576D,input-label:#A5ADCE,input:#C6D0F5:regular'
 --color=prompt:#BABBF1
 --color=spinner:#F2D5CF
 
 # --- Info ---
---color=info:#BABBF1
+--info=inline-right
+--color=info:#949CBB
 
 
 # --- Other ---
 --color=bg:#303446,fg:#C6D0F5
---color=bg+:#babbf1,fg+:#232634
---color=hl:#E78284,hl+:#E78284
---color=selected-bg:#BABBF1
+--color=bg+:#414559,fg+:#C6D0F5:regular
+--color=hl:#E5C890:bold,hl+:#E5C890:bold
+--color=selected-bg:#414559
 --bind 'ctrl-v:execute(nvim {})'
 # One click picks an item, like the popups' Enter (pickers that do more on Enter rebind left-click to match)
 --bind 'left-click:accept'
 --no-hscroll
+--ellipsis="…"
 
 # --- Preview ---
---color 'preview-border:#737994,preview-label:#BABBF1'
+--preview-border=rounded
+--preview-wrap-sign=''
+--color 'preview-border:#51576D,preview-label:#A5ADCE'
 
 # --- Header ---
---color 'header-border:#737994,header-label:#BABBF1,header:#BABBF1'
+--color 'header-border:#51576D,header-label:#A5ADCE,header:#A5ADCE'
+--color 'footer-border:#51576D,footer-label:#A5ADCE,footer:#A5ADCE'

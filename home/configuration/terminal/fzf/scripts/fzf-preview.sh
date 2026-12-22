@@ -13,6 +13,38 @@ if [[ $# -ne 1 ]]; then
   exit 1
 fi
 
+# Wraps coloured lines at spaces, continuing at the line's own indent
+wrap_indented() {
+  awk -v width="$1" '
+    {
+      plain = $0
+      gsub(/\033\[[0-9;]*m/, "", plain)
+      total = length(plain)
+      if (total <= width || total > 20000) { print; next }
+      match(plain, /^ */)
+      indent = RLENGTH + 2
+      if (indent > width / 2) indent = 2
+      # cell[i] is the i-th visible character with the colour codes in front of it
+      rest = $0; n = 0; codes = ""
+      while (rest != "") {
+        if (match(rest, /^\033\[[0-9;]*m/)) { codes = codes substr(rest, 1, RLENGTH); rest = substr(rest, RLENGTH + 1); continue }
+        cell[++n] = codes substr(rest, 1, 1); codes = ""; rest = substr(rest, 2)
+      }
+      start = 1; room = width; prefix = ""
+      while (start <= n) {
+        stop = start + room - 1
+        if (stop < n) {
+          for (i = stop; i > start + room / 2; i--) if (substr(plain, i, 1) == " ") { stop = i; break }
+        } else stop = n
+        line = prefix
+        for (i = start; i <= stop; i++) line = line cell[i]
+        print line (stop == n ? codes : "")
+        start = stop + 1; room = width - indent; prefix = sprintf("%*s", indent, "")
+      }
+    }
+  '
+}
+
 file=${1/#\~\//$HOME/}
 
 center=0
@@ -44,7 +76,12 @@ if [[ ! $type =~ image/ ]]; then
     exit
   fi
 
-  ${batname} --style="${BAT_STYLE:-numbers}" --color=always --pager=never --highlight-line="${center:-0}" -- "$file"
+  bat_args=(--style="${BAT_STYLE:-numbers}" --theme="Catppuccin Frappe" --italic-text=always --color=always --pager=never)
+  if [[ ${BAT_STYLE:-} == plain && $FZF_PREVIEW_COLUMNS ]]; then
+    ${batname} "${bat_args[@]}" --wrap=never --tabs=4 -- "$file" | wrap_indented "$FZF_PREVIEW_COLUMNS"
+  else
+    ${batname} "${bat_args[@]}" --highlight-line="${center:-0}" -- "$file"
+  fi
   exit
 fi
 

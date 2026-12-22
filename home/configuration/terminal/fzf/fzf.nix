@@ -12,6 +12,7 @@ in
     bat
     fd
     ripgrep
+    sqlite
     file
     jq
   ];
