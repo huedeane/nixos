@@ -137,6 +137,67 @@
   }
 }
 
+/* Closing: the sidebar slides out with the page, instead of staying put while the page covers it */
+@keyframes sidebar-slide-out {
+  to {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+}
+
+@keyframes page-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+:root:active-view-transition-type(panel-open, panel-close) {
+  &::view-transition-group(*) {
+    animation-duration: 300ms !important;
+    animation-timing-function: ease-in-out !important;
+  }
+
+  /* The page's old and new pictures fill its changing width, so it's never cut off or short of the edge */
+  &::view-transition-old(tabbrowser-tabbox),
+  &::view-transition-new(tabbrowser-tabbox) {
+    display: block !important;
+    inset: 0 !important;
+    margin: 0 !important;
+    inline-size: 100% !important;
+    block-size: 100% !important;
+    object-fit: fill !important;
+    mix-blend-mode: normal !important;
+  }
+
+  &::view-transition-new(tabbrowser-tabbox) {
+    animation: page-fade-in 300ms ease-in-out both !important;
+  }
+}
+
+/* Pictured on their own, as the titles stick out above their boxes, which cut them (and the top border) off */
+#tabbrowser-tabbox::before {
+  view-transition-name: browser-title;
+}
+
+:root:active-view-transition-type(panel-open) #sidebar-box::before {
+  view-transition-name: sidebar-title;
+}
+
+:root::view-transition-group(browser-title) {
+  z-index: 3;
+}
+
+/* Firefox trims the page to its own rounded corner here, which would hide the box's top border */
+:root:active-view-transition-type(panel-open, panel-close)::view-transition-image-pair(tabbrowser-tabbox) {
+  overflow: visible !important;
+  border: none !important;
+  animation: none !important;
+}
+
+:root:active-view-transition-type(panel-close)::view-transition-old(sidebar-box) {
+  animation: sidebar-slide-out 300ms ease-in-out both !important;
+}
+
 @media (-moz-bool-pref: "sidebar.revamp") {
   #sidebar {
     box-shadow: none !important;
@@ -321,6 +382,11 @@
   }
 }
 
+/* The margins below cancel the one Firefox tucks the closed bar away with, which left an empty strip */
+findbar[hidden] {
+  display: none !important;
+}
+
 findbar {
   margin-top: 10px !important;
 
@@ -355,7 +421,8 @@ findbar {
   }
 }
 .browserSidebarContainer {
-  browser {
+  /* Not in a page's popups, whose text it cut off */
+  browser:not(.dialogFrame) {
     padding: 5px;
   }
 }
