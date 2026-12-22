@@ -1,0 +1,34 @@
+@use "../../../lib/variables" as *;
+
+// Under .header-bar so it outranks .component's focused/hover colours
+.header-bar .record-badge.component {
+  font-family: $font-family;
+  padding: 0px bar(12px);
+  border-color: $red;
+
+  label {
+    color: $red;
+    // The text is centred, so 2px above it moves it down 1px
+    margin-top: 2px;
+  }
+
+  .record-dot {
+    min-width: bar(8px);
+    min-height: bar(8px);
+    border-radius: bar(4px);
+    background: $red;
+    animation: record-blink 1200ms ease-in-out infinite;
+  }
+}
+
+@keyframes record-blink {
+  from {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.15;
+  }
+  to {
+    opacity: 1;
+  }
+}

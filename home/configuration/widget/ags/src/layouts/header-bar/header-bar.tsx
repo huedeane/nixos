@@ -18,6 +18,7 @@ import Microphone from "@features/microphone/microphone"
 import Media from "@features/media/media"
 import Notification from "@features/notification/notification"
 import Launcher from "@features/launcher/launcher"
+import RecordBadge from "@features/record-border/record-badge"
 import Vnc from "@features/vnc/vnc"
 import Tailscale from "@features/tailscale/tailscale"
 
@@ -79,6 +80,7 @@ export default function Bar(gdkmonitor: Gdk.Monitor) {
               <Notification />
             </box>
             <box $type="end" cssClasses={["end"]} halign={Gtk.Align.END} spacing={10}>
+              <RecordBadge />
               <Vnc />
               <Battery />
               <Tailscale />

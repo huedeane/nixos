@@ -18,9 +18,16 @@ export default function RecordBorder(gdkmonitor: Gdk.Monitor) {
   const { TOP, LEFT } = Astal.WindowAnchor
   const geo = gdkmonitor.get_geometry()
 
-  // Only the monitor holding the region's top-left corner draws it
+  // Only the monitor holding the region's top-left corner draws it, unless all of it is recorded (no room outside)
   const here = region((r) =>
-    r && r.x >= geo.x && r.x < geo.x + geo.width && r.y >= geo.y && r.y < geo.y + geo.height ? r : null,
+    r &&
+    r.x >= geo.x &&
+    r.x < geo.x + geo.width &&
+    r.y >= geo.y &&
+    r.y < geo.y + geo.height &&
+    !(r.w >= geo.width && r.h >= geo.height)
+      ? r
+      : null,
   )
 
   return (

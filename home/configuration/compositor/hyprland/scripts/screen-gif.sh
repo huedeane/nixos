@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 
-# No argument: drag an area and start recording, or if already recording, save it as a GIF
-# and copy it. While recording (binds in hyprland.lua): `save` (Ctrl+S) saves without
-# copying, `copy` (Ctrl+C) saves and copies, `cancel` (Esc) throws it away.
+# No argument: drag an area and start recording (run again instead of dragging: the whole
+# monitor), or if already recording, save it as a GIF and copy it. While recording (binds in
+# hyprland.lua): `save` (Ctrl+S) saves without copying, `copy` (Ctrl+C) saves and copies,
+# `cancel` (Ctrl+Esc) throws it away.
 
 mode=${1:-toggle}
 
@@ -10,8 +11,9 @@ dir="$HOME/Videos/Recordings"
 state="${XDG_RUNTIME_DIR:-/tmp}/screen-gif"
 pidfile="$state/pid"
 video="$state/recording.mp4"
+selecting="$state/selecting"
 
-# Red outline around the recorded area, drawn by ags just outside it
+# Red outline just outside the recorded area and "Recording" in the bar, drawn by ags
 border() {
   ags request record-border "$@" >/dev/null 2>&1 || true
 }
@@ -81,7 +83,20 @@ fi
 [ "$mode" = toggle ] || exit 0
 
 mkdir -p "$state"
-geometry=$(slurp -d) || exit 0
+slurp=$(cat "$selecting" 2>/dev/null)
+if [ -n "$slurp" ] && [ "$(ps -o comm= -p "$slurp")" = slurp ]; then
+  # Second press while choosing an area: record the monitor the mouse is on
+  kill "$slurp"
+  geometry=$(hyprctl monitors -j | jq -r '.[] | select(.focused)
+    | (if .transform % 2 == 1 then [.height, .width] else [.width, .height] end) as [$w, $h]
+    | "\(.x),\(.y) \($w / .scale | round)x\($h / .scale | round)"')
+  [ -n "$geometry" ] || exit 1
+else
+  slurp -d >"$state/geometry" &
+  echo $! >"$selecting"
+  wait $! || exit 0
+  geometry=$(cat "$state/geometry")
+fi
 IFS=', x' read -r x y w h <<<"$geometry"
 border show "$x" "$y" "$w" "$h"
 rm -f "$video"

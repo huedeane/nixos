@@ -352,8 +352,8 @@ hl.bind(mainMod .. " + SHIFT + Q", hl.dsp.window.kill())
 hl.bind(mainMod .. " + F", function() toggle_float() end)
 -- Toggle Fullscreen
 hl.bind(mainMod .. " + CTRL + SHIFT + F", hl.dsp.window.fullscreen({ action = "toggle" }))
--- Screenshoot
-hl.bind(mainMod .. " + P", hl.dsp.exec_cmd("grimblast --freeze save area - | satty -f -"))
+-- Screenshot: an area, press twice for the whole monitor
+hl.bind(mainMod .. " + P", function() screenshot() end)
 -- Screen Capture
 hl.bind(mainMod .. " + SHIFT + P", hl.dsp.exec_cmd("screen-gif.sh"))
 -- Music Player
@@ -481,10 +481,11 @@ end, { non_consuming = true })
 hl.bind("CTRL + C", function()
   if recording() then hl.dispatch(hl.dsp.exec_cmd("screen-gif.sh copy")) end
 end, { non_consuming = true })
-hl.bind("Escape", function()
+hl.bind("CTRL + Escape", function()
   if recording() then hl.dispatch(hl.dsp.exec_cmd("screen-gif.sh cancel")) end
-  hl.dispatch(hl.dsp.exec_cmd("ags request close-popups"))
 end, { non_consuming = true })
+
+hl.bind("Escape", hl.dsp.exec_cmd("ags request close-popups"), { non_consuming = true })
 
 -- Firefox: next / previous tab on Ctrl+Shift+J / K, as its own Ctrl+Tab can't be moved to other keys
 local firefox_binds = {
@@ -585,6 +586,12 @@ hl.window_rule({
 hl.layer_rule({
   name    = "layerrule-window-close",
   match   = { namespace = "^(window-close)$" },
+  no_anim = true,
+})
+
+hl.layer_rule({
+  name    = "layerrule-screenshot-freeze",
+  match   = { namespace = "^(hyprpicker)$" },
   no_anim = true,
 })
 
@@ -852,6 +859,21 @@ function focus_topmost_float()
 
   hl.dispatch(hl.dsp.focus({ window = "address:" .. target.address }))
   park_cursor({ x = target.at.x + target.size.x / 2, y = target.at.y + target.size.y / 2 })
+end
+
+-- Super+P: grimblast's lock file exists while an area is being picked, then a second press takes the whole monitor instead
+function screenshot()
+  hl.dispatch(hl.dsp.exec_cmd([[
+    lock="$XDG_RUNTIME_DIR/.grimblast-wrapped.lock"
+    if [ -e "$lock" ]; then
+      until pkill -x slurp; do [ -e "$lock" ] || exit 0; sleep 0.05; done
+      while [ -e "$lock" ] || pgrep hyprpicker >/dev/null; do sleep 0.05; done
+      sleep 0.1
+      grimblast save output - | satty -f -
+    else
+      grimblast --freeze save area - | satty -f -
+    fi
+  ]]))
 end
 
 -- Screen recording: whether screen-gif.sh is recording (global, used by the binds above)
