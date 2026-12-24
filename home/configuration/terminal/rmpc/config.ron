@@ -228,7 +228,6 @@
             "c":       ToggleConsume,
             "v":       ToggleSingle,
             "b":       SeekBack,
-            "~":       ShowHelp,
             "u":       Update,
             "U":       Rescan,
             "I":       ShowCurrentSongInfo,
@@ -376,7 +375,8 @@
           sample_bits: 16,
       ),
       smoothing: (
-          noise_reduction: 20,
+          noise_reduction: 65,
+          monstercat: true,
       ),
       eq: []
     ),

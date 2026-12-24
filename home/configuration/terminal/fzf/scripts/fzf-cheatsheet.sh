@@ -5,8 +5,9 @@ export CHEAT_DIR          # so the fzf ctrl-e child process can see it
 
 # --active: open a floating cheatsheet for the active window, Hyprland's own binds if there is none
 if [ "${1:-}" = "--active" ]; then
-  win=$(hyprctl activewindow -j | jq -r '"\(.pid // "") \(.class // "")"')
+  win=$(hyprctl activewindow -j | jq -r '"\(.pid // "") \(.floating // false) \(.class // "")"')
   pid=${win%% *} class=${win#* }
+  floating=${class%% *} class=${class#* }
   # Pressing it again closes the cheatsheet
   [ "$class" = "tui-cheatsheet" ] && { kill "$pid"; exit 0; }
   name=$(printf '%s' "${class##*.}" | tr '[:upper:]' '[:lower:]')
@@ -32,7 +33,10 @@ if [ "${1:-}" = "--active" ]; then
     notify-send "Cheatsheet" "No cheatsheet for $name" --expire-time=3000
     exit 0
   fi
-  exec kitty --class tui-cheatsheet -o confirm_os_window_close=0 fzf-cheatsheet.sh "$name"
+  # Over a popup it opens smaller, by a window rule on this title
+  title=cheatsheet
+  [ "$floating" = true ] && title=cheatsheet-small
+  exec kitty --class tui-cheatsheet --title "$title" -o confirm_os_window_close=0 fzf-cheatsheet.sh "$name"
 fi
 
 # --tag FILE MODE KEYS DESCRIPTION: add or remove the "essential" tag of one keybind, then redo the open cheatsheet's lists

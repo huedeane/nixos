@@ -652,6 +652,13 @@ hl.window_rule({
   dim_around = true,
 })
 
+-- The cheatsheet opened over a popup, so the popup stays visible around it
+hl.window_rule({
+  name  = "windowrule-cheatsheet-small",
+  match = { class = "^(tui-cheatsheet)$", title = "^(cheatsheet-small)$" },
+  size  = { "monitor_w*0.60", "monitor_h*0.52" },
+})
+
 hl.window_rule({
   name       = "windowrule-filechooser",
   match      = { title = "^(termfilechooser)$" },

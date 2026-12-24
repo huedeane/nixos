@@ -161,13 +161,6 @@
     "tags": ["seek", "back", "backward", "scrub"]
   },
   {
-    "keys": "'~'",
-    "group": "rmpc",
-    "mode": "",
-    "description": "Show help",
-    "tags": ["essential", "help", "keybind"]
-  },
-  {
     "keys": "'u'",
     "group": "rmpc",
     "mode": "",
