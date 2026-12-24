@@ -1,0 +1,103 @@
+@use "../../../lib/variables" as *;
+
+$line: 1px dashed $overlay0;
+
+.record-panel {
+  min-width: 380px;
+  padding: 16px;
+  font-family: $font-family;
+
+  label {
+    color: $text;
+    font-size: 13px;
+  }
+
+  label.title {
+    color: $yellow;
+    font-weight: bold;
+    padding-bottom: 12px;
+    margin-bottom: 10px;
+    border-bottom: $line;
+  }
+
+  label.dim {
+    color: $overlay1;
+    font-size: 12px;
+  }
+
+  .separator {
+    margin: 2px 0px;
+    border-left: $line;
+  }
+
+  .block {
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+    border-bottom: $line;
+  }
+
+  label.elapsed {
+    font-size: 26px;
+    font-weight: bold;
+  }
+
+  label.state {
+    color: $red;
+    font-weight: bold;
+  }
+
+  &.paused label.state {
+    color: $peach;
+  }
+
+  .action {
+    min-height: 26px;
+    min-width: 0px;
+    padding: 0px;
+    border: 2px solid $surface2;
+    border-radius: 6px;
+    background: transparent;
+    box-shadow: none;
+    outline: none;
+
+    label.icon {
+      font-size: 16px;
+    }
+
+    &:hover {
+      border-color: $yellow;
+    }
+
+    // A gap between the button and its ring, so it shows on the filled one too
+    &:focus-visible {
+      outline: 2px solid $lavender;
+      outline-offset: 1px;
+    }
+  }
+
+  .action.save {
+    border-color: $lavender;
+    background: $lavender;
+
+    label {
+      color: $crust;
+      font-weight: bold;
+    }
+
+    &:hover {
+      filter: brightness(1.05);
+    }
+  }
+
+  .action.discard {
+    border-color: $peach;
+
+    label {
+      color: $peach;
+    }
+  }
+
+  label.footer {
+    font-size: 12px;
+  }
+}

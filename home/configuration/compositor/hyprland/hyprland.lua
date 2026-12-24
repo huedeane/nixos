@@ -885,9 +885,15 @@ function screenshot()
   ]]))
 end
 
--- Screen recording: whether screen-gif.sh is recording (global, used by the binds above)
+-- Screen recording: whether screen-gif.sh is recording or paused (global, used by the binds above)
 function recording()
-  local pidfile = io.open((os.getenv("XDG_RUNTIME_DIR") or "/tmp") .. "/screen-gif/pid")
+  local state = (os.getenv("XDG_RUNTIME_DIR") or "/tmp") .. "/screen-gif"
+  local paused = io.open(state .. "/paused")
+  if paused then
+    paused:close()
+    return true
+  end
+  local pidfile = io.open(state .. "/pid")
   if not pidfile then return false end
   local pid = pidfile:read("*l")
   pidfile:close()

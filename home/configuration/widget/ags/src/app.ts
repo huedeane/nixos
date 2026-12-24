@@ -3,7 +3,7 @@ import app from "ags/gtk4/app"
 
 // Project
 import { dimBars } from "@layouts/header-bar/service/header-bar"
-import { handleRecordBorder } from "@features/record-border/service/record-border"
+import { handleRecordBorder, recoverRecording } from "@features/record-border/service/record-border"
 import StartupFade, { logout } from "@features/startup-fade/startup-fade"
 import { isLocked, lock } from "@layouts/lock-screen/lock-screen"
 import { toggleLauncher } from "@features/launcher/launcher"
@@ -44,5 +44,6 @@ app.start({
     app.get_monitors().map(ColumnPeek)
     app.get_monitors().map(PopupDim)
     app.get_monitors().map(HotCorner)
+    recoverRecording()
   },
 })

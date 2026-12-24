@@ -3,21 +3,55 @@
 // Under .header-bar so it outranks .component's focused/hover colours
 .header-bar .record-badge.component {
   font-family: $font-family;
-  padding: 0px bar(12px);
+  padding: 0px;
   border-color: $red;
+  background: $red;
 
-  label {
-    color: $red;
+  &.paused {
+    border-color: $peach;
+    background: $peach;
+  }
+
+  > button {
+    background: transparent;
+    border: none;
+    padding: 0px bar(7px);
+  }
+
+  label.pause-icon {
+    color: $crust;
+    font-size: 16px;
+  }
+
+  label.text {
+    color: $crust;
     // The text is centred, so 2px above it moves it down 1px
     margin-top: 2px;
+  }
+
+  label.time {
+    font-weight: bold;
+  }
+
+  .dot-divider .dot {
+    background: $crust;
   }
 
   .record-dot {
     min-width: bar(8px);
     min-height: bar(8px);
     border-radius: bar(4px);
-    background: $red;
+    background: $crust;
     animation: record-blink 1200ms ease-in-out infinite;
+  }
+
+  popover > contents {
+    background: $base;
+    border: $border-width solid $lavender;
+    border-radius: $radius;
+    padding: 0px;
+    margin: 40px 24px 24px 24px;
+    box-shadow: 0px 8px 24px rgba($black, 0.45);
   }
 }
 

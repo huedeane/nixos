@@ -10,6 +10,9 @@ const hypr = Hyprland.get_default()
 // Runs Lua in Hyprland (hyprland.lua's globals, hl.*)
 export const hyprLua = (code: string) => execAsync(["hyprctl", "dispatch", `function() ${code} end`]).catch(console.error)
 
+// Starts a command from Hyprland, so it isn't tied to ags and its restarts
+export const hyprExec = (command: string) => hyprLua(`hl.dispatch(hl.dsp.exec_cmd(${JSON.stringify(command)}))`)
+
 // The monitor Hyprland has focused, kept up to date
 export const focusedMonitor = () => createBinding(hypr, "focusedMonitor")
 
