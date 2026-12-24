@@ -329,6 +329,8 @@ hl.bind(mainMod .. " + Return", hl.dsp.exec_cmd("ags request launcher"))
 hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("ags request notifications"))
 -- Calendar
 hl.bind(mainMod .. " + D", hl.dsp.exec_cmd("ags request calendar"))
+-- Tailscale
+hl.bind(mainMod .. " + V", hl.dsp.exec_cmd("ags request tailscale"))
 -- Window Manager
 hl.bind(mainMod .. " + W", hl.dsp.exec_cmd(rofi_window))
 -- Overview: leader + Windows key, either order, on release (another key in between cancels it)

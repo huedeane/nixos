@@ -1,5 +1,6 @@
 // Libraries
-import { createComputed, createState, For } from "ags"
+import { createComputed, createState, For, With } from "ags"
+import type { Accessor } from "ags"
 import { Gdk, Gtk } from "ags/gtk4"
 import app from "ags/gtk4/app"
 import GLib from "gi://GLib"
@@ -11,18 +12,19 @@ import { palette } from "@lib/palette"
 import { colored, pointer } from "@lib/utils"
 import {
   backend,
-  copyText,
   countries,
-  device,
+  devices,
   exitNode,
   loadExitNodes,
   pingCountry,
   pings,
   running,
+  toggleExitNode,
   toggleRunning,
   useExitNode,
 } from "./service/tailscale"
-import type { City, Country } from "./service/tailscale"
+import type { City, Country, Device } from "./service/tailscale"
+import { copyText } from "@shared/service/clipboard"
 import Hint from "@shared/component/hint/hint"
 
 // Styles
@@ -31,9 +33,7 @@ import style from "./style/tailscale-panel.scss"
 app.apply_css(style)
 
 const ICON_COPY = "\u{f0c5}"
-const ICON_OFF = "⊘"
 const ICON_CHECK = "✓"
-const OFF = "off"
 const PING_FAST_MS = 60
 const PING_MID_MS = 150
 const COPIED_MS = 1500
@@ -41,20 +41,17 @@ const COPIED_MS = 1500
 const LIST_PX = 232
 const LABEL_CHARS = 18
 
-const { text: TEXT, subtext0: SUBTEXT, overlay1: DIM, mantle: MANTLE, yellow: YELLOW, green: GREEN, red: RED } = palette
-const { lavender: LAVENDER, peach: PEACH } = palette
+const { text: TEXT, overlay1: DIM, overlay0: FAINT, yellow: YELLOW, green: GREEN, red: RED, lavender: LAVENDER } = palette
 
-// Ping colour: green under 60 ms, gold under 150, peach above
+// The pill's ping colour: green under 60 ms, gold under 150, peach above
 export const pingClass = (ms: number | null | undefined) =>
   ms == null ? "unknown" : ms < PING_FAST_MS ? "fast" : ms < PING_MID_MS ? "mid" : "slow"
-const pingColor = (ms: number | null | undefined) =>
-  ms == null ? DIM : ms < PING_FAST_MS ? GREEN : ms < PING_MID_MS ? YELLOW : PEACH
 
 const STATES: Record<string, [string, string]> = {
-  Running: ["connected", GREEN],
-  Stopped: ["off", DIM],
-  Starting: ["connecting", YELLOW],
-  NeedsLogin: ["logged out", RED],
+  Running: ["Connected", GREEN],
+  Stopped: ["Off", DIM],
+  Starting: ["Connecting", YELLOW],
+  NeedsLogin: ["Logged out", RED],
 }
 
 // Markup for `text` in `color` with the first match of `query` underlined
@@ -79,11 +76,18 @@ const filterCountries = (list: Country[], query: string): Row[] => {
   })
 }
 
+// The whole list takes focus, not a row, and GTK would scroll to its top each time
+const ownScrolling = (scroller: Gtk.ScrolledWindow) => {
+  const viewport = scroller.get_child()
+  if (viewport instanceof Gtk.Viewport) viewport.set_scroll_to_focus(false)
+  else console.error("tailscale: list has no viewport, focus will scroll it to the top")
+}
+
 // A just-opened list's scroll range settles over a few frames, so centring repeats this many frames
 const CENTER_FRAMES = 15
 const MOVE_FRAMES = 2
 
-// Scrolls the list's selected row into view: centred (opening), or just enough to show it (moving)
+// Scrolls the row the arrows are on into view: centred (opening), or just enough to show it (moving)
 const revealSelected = (scroller: Gtk.ScrolledWindow, center = false) => {
   let frames = 0
   scroller.add_tick_callback(() => {
@@ -95,7 +99,7 @@ const revealSelected = (scroller: Gtk.ScrolledWindow, center = false) => {
     let row: Gtk.Widget | null = null
     const walk = (w: Gtk.Widget) => {
       for (let c = w.get_first_child(); c && !row; c = c.get_next_sibling()) {
-        if (c.has_css_class("selected")) row = c
+        if (c.has_css_class("cursor")) row = c
         else walk(c)
       }
     }
@@ -120,70 +124,86 @@ const revealSelected = (scroller: Gtk.ScrolledWindow, center = false) => {
   })
 }
 
+function Track({ on }: { on: Accessor<boolean> }) {
+  return (
+    // hexpand false stops the knob's expand spreading up and stretching the switch
+    <box cssClasses={on((o) => (o ? ["track", "on"] : ["track"]))} valign={Gtk.Align.CENTER} hexpand={false}>
+      <box cssClasses={["knob"]} hexpand halign={on((o) => (o ? Gtk.Align.END : Gtk.Align.START))} />
+    </box>
+  )
+}
+
+// Colours are set in the markup, as the open pill's label colour would win over the stylesheet
+// Everything tab lands on has the "stop" class, and a name for the footer's hints
 function Toggle() {
-  const state = backend((b) => STATES[b] ?? [b.toLowerCase(), DIM])
+  const state = backend((b) => STATES[b] ?? [b, DIM])
   return (
     <box spacing={10}>
       <label useMarkup label={state(([label, color]) => colored(label, color))} />
-      <button
-        cursor={pointer}
-        cssClasses={running((r) => (r ? ["switch", "on"] : ["switch"]))}
-        onClicked={toggleRunning}
-        name="switch"
-      >
-        {/* hexpand false stops the knob's expand spreading up and stretching the switch */}
-        <box cssClasses={["track"]} valign={Gtk.Align.CENTER} hexpand={false}>
-          <box cssClasses={["knob"]} hexpand halign={running((r) => (r ? Gtk.Align.END : Gtk.Align.START))} />
-        </box>
+      <button cursor={pointer} cssClasses={["stop", "switch"]} onClicked={toggleRunning} name="switch">
+        <Track on={running} />
       </button>
     </box>
   )
 }
 
-function DeviceCard() {
+function DeviceRow({ device }: { device: Device }) {
   const [copied, setCopied] = createState(false)
   return (
-    <box cssClasses={running((r) => (r ? ["device", "on"] : ["device"]))} spacing={12}>
+    <box cssClasses={device.online ? ["device", "on"] : ["device"]} spacing={12}>
       <box cssClasses={["dot"]} valign={Gtk.Align.CENTER} />
-      <box orientation={Gtk.Orientation.VERTICAL} hexpand valign={Gtk.Align.CENTER} spacing={2}>
-        <label
-          xalign={0}
-          useMarkup
-          label={device((d) => `${colored(d.name, TEXT, true)} ${colored("·", DIM)} <i>${colored("this device", DIM)}</i>`)}
-        />
-        <label cssClasses={["meta"]} xalign={0} useMarkup label={device((d) => colored(d.ip || "no address", DIM))} />
-      </box>
+      <label hexpand xalign={0} ellipsize={Pango.EllipsizeMode.END} useMarkup label={colored(device.name, device.online ? TEXT : DIM, true)} />
+      <label cssClasses={["ip"]} useMarkup label={colored(device.ip || "no address", device.online ? DIM : FAINT)} />
       <button
         cursor={pointer}
-        cssClasses={["copy"]}
+        cssClasses={["stop", "copy"]}
         name="copy"
         valign={Gtk.Align.CENTER}
-        sensitive={device((d) => d.ip !== "")}
+        sensitive={device.ip !== ""}
         onClicked={() => {
-          copyText(device.peek().ip)
+          copyText(device.ip)
           setCopied(true)
           GLib.timeout_add(GLib.PRIORITY_DEFAULT, COPIED_MS, () => (setCopied(false), GLib.SOURCE_REMOVE))
         }}
       >
-        <label useMarkup label={copied((c) => colored(c ? `${ICON_CHECK} Copied` : `${ICON_COPY} Copy IP`, SUBTEXT))} />
+        <label useMarkup label={copied((c) => colored(c ? `${ICON_CHECK} Copied` : `${ICON_COPY} Copy IP`, device.online ? TEXT : FAINT))} />
       </button>
     </box>
+  )
+}
+
+function ExitNodeSwitch() {
+  const on = exitNode((n) => n !== null)
+  return (
+    <button name="exit-node" visible={running} cursor={pointer} cssClasses={["stop", "exit-node"]} onClicked={() => toggleExitNode()}>
+      <box spacing={10}>
+        <label hexpand xalign={0} useMarkup label={colored("Use Exit Node", TEXT, true)} />
+        <label useMarkup label={on((o) => (o ? colored("On", GREEN) : colored("Off", DIM)))} />
+        <Track on={on} />
+      </box>
+    </button>
   )
 }
 
 export function TailscalePanel() {
   const [filter, setFilter] = createState("")
-  const [countryKey, setCountryKey] = createState(OFF)
+  // The country whose cities are shown, and the one the arrows are on
+  const [countryKey, setCountryKey] = createState("")
+  const [cursorKey, setCursorKey] = createState("")
   const [cityIndex, setCityIndex] = createState(0)
+  // Name of the stop that has focus
+  const [focused, setFocused] = createState("")
   const [countriesFocused, setCountriesFocused] = createState(false)
   const [citiesFocused, setCitiesFocused] = createState(false)
 
   const query = filter((f) => f.trim().toLowerCase())
   const rows = createComputed(() => filterCountries(countries(), query()))
-  // The Off row is only there without a filter
-  const keys = createComputed(() => [...(query() ? [] : [OFF]), ...rows().map((r) => r.name)])
+  const keys = createComputed(() => rows().map((r) => r.name))
+  // The lists are only there while an exit node is on
+  const picking = createComputed(() => running() && exitNode() !== null)
   // The selection falls to the first match when a filter hides it
-  const selected = createComputed(() => (keys().includes(countryKey()) ? countryKey() : (keys()[0] ?? OFF)))
+  const selected = createComputed(() => (keys().includes(countryKey()) ? countryKey() : (keys()[0] ?? "")))
+  const countryCursor = createComputed(() => (keys().includes(cursorKey()) ? cursorKey() : selected()))
   const cities = createComputed(() => rows().find((r) => r.name === selected())?.cities ?? [])
   const cityCursor = createComputed(() => Math.max(0, Math.min(cityIndex(), cities().length - 1)))
   const hidden = createComputed(() => countries().length - rows().length)
@@ -196,22 +216,24 @@ export function TailscalePanel() {
   // The current exit node's city, else the top one
   const selectCountry = (key: string) => {
     setCountryKey(key)
-    const list = rows().find((r) => r.name === key)?.cities ?? []
+    setCursorKey(key)
+    const list = rows.peek().find((r) => r.name === key)?.cities ?? []
     const current = exitNode.peek()
     setCityIndex(Math.max(0, list.findIndex((c) => c.key === current?.key)))
   }
 
   selected.subscribe(() => {
-    if (selected.peek() !== OFF) pingCountry(selected.peek())
-    revealSelected(countryScroller)
+    if (!picking.peek()) return
+    pingCountry(selected.peek())
     revealSelected(cityScroller)
   })
+  countryCursor.subscribe(() => revealSelected(countryScroller))
   cityCursor.subscribe(() => revealSelected(cityScroller))
 
   const moveCountry = (step: number) => {
     const list = keys.peek()
-    const next = list[list.indexOf(selected.peek()) + step]
-    if (next) selectCountry(next)
+    const next = list[list.indexOf(countryCursor.peek()) + step]
+    if (next) setCursorKey(next)
   }
 
   const moveCity = (step: number) => {
@@ -219,57 +241,83 @@ export function TailscalePanel() {
     if (next >= 0 && next < cities.peek().length) setCityIndex(next)
   }
 
-  const useSelected = () => {
-    if (selected.peek() === OFF) return useExitNode(null)
-    cityList.grab_focus()
+  // Both lists on the exit node in use, scrolled to the middle
+  const showExitNode = () => {
+    const node = exitNode.peek()
+    if (!node || !picking.peek()) return
+    selectCountry(node.country)
+    pingCountry(node.country)
+    revealSelected(countryScroller, true)
+    revealSelected(cityScroller, true)
+  }
+  picking.subscribe(() => (picking.peek() ? showExitNode() : setFilter("")))
+
+  // The stop that has focus
+  const focusedStop = (panel: Gtk.Widget) => {
+    let widget = (panel.get_root() as Gtk.Root | null)?.get_focus() ?? null
+    if (!widget?.is_ancestor(panel)) return null
+    while (widget && widget !== panel && !widget.has_css_class("stop")) widget = widget.get_parent()
+    return widget === panel ? null : widget
   }
 
-  // tab / shift+tab: switch, Copy IP, countries, cities, round again
-  const cycleFocus = (panel: Gtk.Widget, step: number) => {
-    const order = [findNamed(panel, "switch"), findNamed(panel, "copy"), countryList, cityList].filter(
-      (w): w is Gtk.Widget => !!w && w.get_mapped() && w.get_sensitive() && (w !== cityList || cities.peek().length > 0),
-    )
-    let focus = (panel.get_root() as Gtk.Root | null)?.get_focus() ?? null
-    while (focus && !order.includes(focus)) focus = focus.get_parent()
-    const index = focus ? order.indexOf(focus) : -1
-    order[(index + step + order.length) % order.length]?.grab_focus()
+  // tab goes round every stop, the arrows end at the first and last
+  const moveFocus = (panel: Gtk.Widget, step: number, wrap = false) => {
+    const stops = findStops(panel).filter((w) => w !== cityList || cities.peek().length > 0)
+    const from = focusedStop(panel)
+    const at = from ? stops.indexOf(from) : -1
+    if (at < 0) return stops.at(step > 0 ? 0 : -1)?.grab_focus()
+    stops[wrap ? (at + step + stops.length) % stops.length : at + step]?.grab_focus()
   }
+
+  const inLists = createComputed(() => countriesFocused() || citiesFocused())
+  // What enter does on the focused stop
+  const action = createComputed(() => {
+    if (focused() === "copy") return "copy"
+    const on = focused() === "exit-node" ? exitNode() !== null : running()
+    return on ? "turn off" : "turn on"
+  })
 
   return (
     <box
       cssClasses={["tailscale-panel"]}
       orientation={Gtk.Orientation.VERTICAL}
-      $={(self) =>
-        // Fresh list, the exit node's country picked and the country list focused each time it opens
+      $={(self) => {
+        let watched = false
+        // Opens on the exit node in use, or on what turns it (or Tailscale) on
         self.connect("map", () => {
           setFilter("")
-          const current = exitNode.peek()
-          selectCountry(current?.country ?? OFF)
-          countryList.grab_focus()
-          // Same view on every open: both selections centred, even when the selection didn't change
-          const centre = () => (revealSelected(countryScroller, true), revealSelected(cityScroller, true))
-          centre()
-          loadExitNodes().then(() => {
-            const node = exitNode.peek()
-            if (node && countryKey.peek() === OFF) selectCountry(node.country)
-            else if (selected.peek() !== OFF) pingCountry(selected.peek())
-            centre()
-          })
+          showExitNode()
+          if (picking.peek()) countryList.grab_focus()
+          else findStops(self).find((w) => w.get_name() === (running.peek() ? "exit-node" : "switch"))?.grab_focus()
+          const place = () => `${countryCursor.peek()} ${cityCursor.peek()}`
+          const opened = place()
+          // Unless the selection has been moved meanwhile
+          loadExitNodes().then(() => place() === opened && showExitNode())
+          const root = self.get_root() as Gtk.Window | null
+          setFocused(focusedStop(self)?.get_name() ?? "")
+          if (watched || !root) return
+          watched = true
+          root.connect("notify::focus-widget", () => setFocused(focusedStop(self)?.get_name() ?? ""))
         })
-      }
+      }}
     >
       <Gtk.EventControllerKey
         propagationPhase={Gtk.PropagationPhase.CAPTURE}
         onKeyPressed={(ctl, keyval, _code, state) => {
           const panel = ctl.get_widget()!
-          if (keyval === Gdk.KEY_Tab) return cycleFocus(panel, 1), true
-          if (keyval === Gdk.KEY_ISO_Left_Tab) return cycleFocus(panel, -1), true
+          if (keyval === Gdk.KEY_Tab) return moveFocus(panel, 1, true), true
+          if (keyval === Gdk.KEY_ISO_Left_Tab) return moveFocus(panel, -1, true), true
+          // The lists handle their own arrows
+          const inList = countriesFocused.peek() || citiesFocused.peek()
+          if (keyval === Gdk.KEY_Down && !inList) return moveFocus(panel, 1), true
+          if (keyval === Gdk.KEY_Up && !inList) return moveFocus(panel, -1), true
           if (keyval === Gdk.KEY_Escape && filter.peek()) return setFilter(""), true
           if (keyval === Gdk.KEY_BackSpace && filter.peek()) return setFilter((f) => f.slice(0, -1)), true
           if (state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.ALT_MASK)) return false
           // Typing anywhere filters; a space only once there's something to filter
           const ch = String.fromCodePoint(Gdk.keyval_to_unicode(keyval) || 0)
           if (!/^[\p{L}\p{N} ,.'-]$/u.test(ch) || (ch === " " && !filter.peek())) return false
+          if (!picking.peek()) return false
           setFilter((f) => f + ch)
           countryList.grab_focus()
           return true
@@ -281,9 +329,13 @@ export function TailscalePanel() {
         <Toggle />
       </box>
 
-      <DeviceCard />
+      <label cssClasses={["section"]} xalign={0} useMarkup label={colored("Devices", YELLOW, true)} />
+      <box orientation={Gtk.Orientation.VERTICAL}>
+        <For each={devices} id={(d) => `${d.name} ${d.ip} ${d.online}`}>{(device) => <DeviceRow device={device} />}</For>
+      </box>
 
-      <label cssClasses={["section"]} xalign={0} useMarkup label={colored("Exit node", YELLOW, true)} />
+      <label cssClasses={["section"]} xalign={0} useMarkup label={colored("Exit Node", YELLOW, true)} />
+      <ExitNodeSwitch />
       <label
         cssClasses={["empty"]}
         visible={running((r) => !r)}
@@ -291,7 +343,7 @@ export function TailscalePanel() {
         useMarkup
         label={colored("Turn Tailscale on to pick an exit node.", DIM)}
       />
-      <box cssClasses={["picker"]} visible={running} homogeneous>
+      <box cssClasses={["picker"]} visible={picking} homogeneous>
         <box cssClasses={["column", "countries"]} orientation={Gtk.Orientation.VERTICAL}>
           <label cssClasses={["column-title"]} xalign={0.5} useMarkup label={colored("Country", YELLOW, true)} />
           <Gtk.ScrolledWindow
@@ -301,38 +353,40 @@ export function TailscalePanel() {
             propagateNaturalHeight
             minContentHeight={LIST_PX}
             maxContentHeight={LIST_PX}
-            $={(self) => (countryScroller = self)}
+            $={(self) => (ownScrolling(self), (countryScroller = self))}
           >
             <box
-              cssClasses={countriesFocused((f) => (f ? ["rows", "focused"] : ["rows"]))}
+              name="countries"
+              cssClasses={countriesFocused((f) => (f ? ["stop", "rows", "focused"] : ["stop", "rows"]))}
               orientation={Gtk.Orientation.VERTICAL}
               focusable
               $={(self) => (countryList = self)}
             >
-              <Gtk.EventControllerFocus onEnter={() => setCountriesFocused(true)} onLeave={() => setCountriesFocused(false)} />
+              <Gtk.EventControllerFocus onEnter={() => (setCountriesFocused(true), revealSelected(countryScroller))} onLeave={() => (setCountriesFocused(false), setCursorKey(selected.peek()))} />
               <Gtk.EventControllerKey
                 onKeyPressed={(_ctl, keyval) => {
                   if (keyval === Gdk.KEY_Down) return moveCountry(1), true
                   if (keyval === Gdk.KEY_Up) return moveCountry(-1), true
-                  if (keyval === Gdk.KEY_Right && selected.peek() !== OFF) return cityList.grab_focus(), true
-                  if (keyval === Gdk.KEY_Return || keyval === Gdk.KEY_KP_Enter) return useSelected(), true
+                  if (keyval === Gdk.KEY_Right ) return cityList.grab_focus(), true
+                  if (keyval === Gdk.KEY_Return || keyval === Gdk.KEY_KP_Enter)
+                    return selectCountry(countryCursor.peek()), cityList.grab_focus(), true
                   return false
                 }}
               />
               <For each={keys}>
                 {(key) => {
                   const isSelected = selected((s) => s === key)
+                  const isCursor = countryCursor((c) => c === key)
                   const count = rows((r) => r.find((c) => c.name === key)?.cities.length ?? 0)
-                  const off = key === OFF
+                  const inUse = exitNode((n) => n?.country === key)
                   return (
                     <button
                       cursor={pointer}
                       focusable={false}
-                      cssClasses={isSelected((s) => (s ? ["row", "selected"] : ["row"]))}
+                      cssClasses={createComputed(() => ["row", ...(isSelected() ? ["selected"] : []), ...(isCursor() ? ["cursor"] : [])])}
                       onClicked={() => {
                         selectCountry(key)
                         countryList.grab_focus()
-                        if (off) useExitNode(null)
                       }}
                     >
                       <box spacing={8}>
@@ -342,18 +396,11 @@ export function TailscalePanel() {
                           maxWidthChars={LABEL_CHARS}
                           ellipsize={Pango.EllipsizeMode.END}
                           useMarkup
-                          label={createComputed(() => {
-                            const color = isSelected() ? MANTLE : off ? SUBTEXT : TEXT
-                            return off ? colored(`${ICON_OFF} Off`, color) : marked(key, query(), color)
-                          })}
+                          label={createComputed(() => marked(key, query(), TEXT, isSelected()))}
                         />
                         <label
                           useMarkup
-                          label={createComputed(() => {
-                            const color = isSelected() ? MANTLE : DIM
-                            if (!off) return colored(`${count()}`, color)
-                            return exitNode() ? colored("direct", color) : colored(ICON_CHECK, isSelected() ? MANTLE : LAVENDER)
-                          })}
+                          label={createComputed(() => colored(`${count()}${inUse() ? ` ${ICON_CHECK}` : ""}`, DIM))}
                         />
                       </box>
                     </button>
@@ -373,32 +420,23 @@ export function TailscalePanel() {
 
         <box cssClasses={["column", "cities"]} orientation={Gtk.Orientation.VERTICAL}>
           <label cssClasses={["column-title"]} xalign={0.5} useMarkup label={colored("City", YELLOW, true)} />
-          <label
-            cssClasses={["empty"]}
-            visible={selected((s) => s === OFF)}
-            xalign={0}
-            wrap
-            maxWidthChars={LABEL_CHARS}
-            useMarkup
-            label={colored("No exit node.\nTraffic goes out directly from this device.", DIM)}
-          />
           <Gtk.ScrolledWindow
             cssClasses={["list"]}
-            visible={selected((s) => s !== OFF)}
             hscrollbarPolicy={Gtk.PolicyType.NEVER}
             overlayScrolling={false}
             propagateNaturalHeight
             minContentHeight={LIST_PX}
             maxContentHeight={LIST_PX}
-            $={(self) => (cityScroller = self)}
+            $={(self) => (ownScrolling(self), (cityScroller = self))}
           >
             <box
-              cssClasses={citiesFocused((f) => (f ? ["rows", "focused"] : ["rows"]))}
+              name="cities"
+              cssClasses={citiesFocused((f) => (f ? ["stop", "rows", "focused"] : ["stop", "rows"]))}
               orientation={Gtk.Orientation.VERTICAL}
               focusable
               $={(self) => (cityList = self)}
             >
-              <Gtk.EventControllerFocus onEnter={() => setCitiesFocused(true)} onLeave={() => setCitiesFocused(false)} />
+              <Gtk.EventControllerFocus onEnter={() => (setCitiesFocused(true), revealSelected(cityScroller))} onLeave={() => setCitiesFocused(false)} />
               <Gtk.EventControllerKey
                 onKeyPressed={(_ctl, keyval) => {
                   if (keyval === Gdk.KEY_Down) return moveCity(1), true
@@ -414,13 +452,13 @@ export function TailscalePanel() {
               />
               <For each={cities}>
                 {(city, index) => {
-                  const isSelected = createComputed(() => cityCursor() === index())
+                  const isCursor = createComputed(() => cityCursor() === index())
                   const inUse = exitNode((n) => n?.key === city.key)
                   return (
                     <button
                       cursor={pointer}
                       focusable={false}
-                      cssClasses={isSelected((s) => (s ? ["row", "selected"] : ["row"]))}
+                      cssClasses={createComputed(() => ["row", ...(inUse() ? ["selected"] : []), ...(isCursor() ? ["cursor"] : [])])}
                       onClicked={() => {
                         setCityIndex(index.peek())
                         cityList.grab_focus()
@@ -434,7 +472,7 @@ export function TailscalePanel() {
                           maxWidthChars={LABEL_CHARS}
                           ellipsize={Pango.EllipsizeMode.END}
                           useMarkup
-                          label={createComputed(() => marked(city.city, query(), isSelected() ? MANTLE : TEXT))}
+                          label={createComputed(() => marked(city.city, query(), TEXT, inUse()))}
                         />
                         <label
                           useMarkup
@@ -442,7 +480,7 @@ export function TailscalePanel() {
                             const ms = pings().get(city.key)
                             const text = ms === undefined ? "…" : ms === null ? "—" : `${ms} ms`
                             const mark = inUse() ? ` ${ICON_CHECK}` : ""
-                            return colored(text + mark, isSelected() ? MANTLE : pingColor(ms))
+                            return colored(text + mark, DIM)
                           })}
                         />
                       </box>
@@ -456,10 +494,19 @@ export function TailscalePanel() {
       </box>
 
       <box cssClasses={["footer"]} spacing={14} visible={filter((f) => f === "")}>
-        <Hint keys={["tab"]} label="next" />
-        <Hint keys={["arrows"]} label="move" />
-        <Hint keys={["⏎"]} label="use" />
-        <label hexpand xalign={1} useMarkup label={colored("type to filter", DIM)} />
+        <box spacing={14} visible={inLists}>
+          <Hint keys={["tab"]} label="next" />
+          <Hint keys={["arrows"]} label="move" />
+          <Hint keys={["⏎"]} label="use" />
+        </box>
+        <box spacing={14} visible={inLists((l) => !l)}>
+          <box>
+            <With value={action}>{(label) => <Hint keys={["⏎"]} label={label} />}</With>
+          </box>
+          <Hint keys={["tab"]} label="next" />
+          <Hint keys={["esc"]} label="close" />
+        </box>
+        <label hexpand xalign={1} visible={picking} useMarkup label={colored("type to filter", DIM)} />
       </box>
       <box cssClasses={["footer", "search"]} spacing={14} visible={filter((f) => f !== "")}>
         <label
@@ -479,17 +526,13 @@ export function TailscalePanel() {
   )
 }
 
-// A descendant by widget name (the switch and Copy IP buttons)
-const findNamed = (from: Gtk.Widget, name: string): Gtk.Widget | null => {
-  let root: Gtk.Widget | null = from
-  while (root && !root.has_css_class("tailscale-panel")) root = root.get_parent()
-  const walk = (w: Gtk.Widget): Gtk.Widget | null => {
-    for (let c = w.get_first_child(); c; c = c.get_next_sibling()) {
-      if (c.get_name() === name) return c
-      const found = walk(c)
-      if (found) return found
-    }
-    return null
+// Everything in the panel tab can land on right now, in the order it's shown
+const findStops = (from: Gtk.Widget): Gtk.Widget[] => {
+  const found: Gtk.Widget[] = []
+  for (let c = from.get_first_child(); c; c = c.get_next_sibling()) {
+    if (!c.get_mapped() || !c.get_sensitive()) continue
+    if (c.has_css_class("stop")) found.push(c)
+    else found.push(...findStops(c))
   }
-  return root ? walk(root) : null
+  return found
 }

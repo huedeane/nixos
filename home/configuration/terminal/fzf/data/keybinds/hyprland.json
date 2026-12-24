@@ -35,6 +35,13 @@
     "tags": ["calendar", "date", "events", "panel"]
   },
   {
+    "keys": "'Super-V'",
+    "group": "hyprland",
+    "mode": "Apps",
+    "description": "Tailscale",
+    "tags": ["tailscale", "vpn", "exit node", "devices", "ip", "panel"]
+  },
+  {
     "keys": "'Super-W'",
     "group": "hyprland",
     "mode": "Window",

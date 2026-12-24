@@ -11,16 +11,14 @@
     padding: 0px;
     min-height: 0px;
     font-size: 13px;
+    // Or the ring trails behind when moving fast
+    transition: none;
   }
 
-  // Lavender ring on whatever tab landed on, like the notification panel's
-  button:focus-visible {
+  // Lavender ring on whatever has focus; not :focus-visible, which GTK leaves off as the panel handles tab itself
+  button:focus {
     outline: 2px solid $lavender;
     outline-offset: 2px;
-  }
-
-  .meta {
-    font-size: 12px;
   }
 
   .header {
@@ -29,68 +27,90 @@
 
     .switch {
       border-radius: 9px;
+    }
 
-      .track {
-        min-width: 30px;
-        min-height: 14px;
-        padding: 2px;
-        border-radius: 9px;
-        background: $surface1;
-      }
+    .switch:hover .track {
+      box-shadow: 0px 0px 0px 2px $yellow;
+    }
+  }
+
+  // Both switches
+  .track {
+    min-width: 30px;
+    min-height: 14px;
+    padding: 2px;
+    border-radius: 9px;
+    background: $surface1;
+
+    .knob {
+      min-width: 14px;
+      min-height: 14px;
+      border-radius: 7px;
+      background: $overlay1;
+    }
+
+    &.on {
+      background: $green;
 
       .knob {
-        min-width: 14px;
-        min-height: 14px;
-        border-radius: 7px;
-        background: $overlay1;
-      }
-
-      &.on .track {
-        background: $green;
-      }
-
-      &.on .knob {
         background: $mantle;
-      }
-
-      &:hover .track {
-        box-shadow: 0px 0px 0px 2px $yellow;
       }
     }
   }
 
   .device {
-    margin-top: 16px;
-    padding: 10px 14px;
-    border-left: 3px solid $overlay0;
-    border-radius: 6px;
-    background: $mantle;
+    padding: 4px 10px;
 
     .dot {
-      min-width: 9px;
-      min-height: 9px;
-      border-radius: 5px;
+      min-width: 7px;
+      min-height: 7px;
+      border-radius: 4px;
       background: $overlay0;
     }
 
-    &.on {
-      border-left-color: $green;
-
-      .dot {
-        background: $green;
-      }
-    }
-
-    .copy {
-      padding: 5px 10px;
-      border: 2px solid $surface2;
-      border-radius: 6px;
+    .ip {
       font-size: 12px;
     }
 
-    .copy:hover {
-      border-color: $yellow;
+    .copy {
+      padding: 3px 8px;
+      border: 2px solid $surface2;
+      border-radius: 5px;
+
+      font-size: 12px;
+
+      &:hover {
+        border-color: $yellow;
+      }
     }
+
+    &.on .dot {
+      background: $green;
+    }
+
+    &:not(.on) .copy:not(:hover) {
+      border-color: $surface1;
+    }
+  }
+
+  .exit-node {
+    min-height: 32px;
+    padding: 0px 10px;
+    border-radius: 6px;
+    background: $mantle;
+
+    &:hover .track {
+      box-shadow: 0px 0px 0px 2px $yellow;
+    }
+
+    // Inside, like the list rows, so it doesn't touch what's above
+    &:focus {
+      outline-offset: -2px;
+    }
+  }
+
+  .picker {
+    margin-top: 10px;
   }
 
   .section {
@@ -128,30 +148,28 @@
     box-shadow: none;
   }
 
-  // Room around the rows so the ring on the selected one isn't clipped
   .rows {
-    padding: 3px;
+    outline: none;
   }
 
-  // 4 px between rows: the ring takes 3, so it never touches a hovered neighbour
   .row {
     padding: 4px 8px;
-    margin: 2px 0px;
-    border-radius: 5px;
+    margin: 1px 0px;
+    border-radius: 4px;
 
     &:hover:not(.selected) {
-      background: $surface0;
+      background: rgba($surface0, 0.5);
     }
 
     &.selected {
-      background: $lavender;
+      background: $surface0;
     }
   }
 
-  // The list with focus rings its selected row
-  .rows.focused .row.selected {
+  // Grey is the open country and the city in use; the ring is where the arrows are
+  .rows.focused .row.cursor {
     outline: 2px solid $lavender;
-    outline-offset: 1px;
+    outline-offset: -2px;
   }
 
   .more {

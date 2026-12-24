@@ -1,5 +1,6 @@
 // Libraries
-import { createComputed } from "ags"
+import { createComputed, onCleanup } from "ags"
+import type { Accessor } from "ags"
 import { Gtk } from "ags/gtk4"
 import app from "ags/gtk4/app"
 
@@ -8,7 +9,7 @@ import { MonitorFocusContext } from "@lib/context"
 import { alignToScreenRight, clearHover, pointer } from "@lib/utils"
 import { dimAround } from "@shared/component/popup-dim/popup-dim"
 import {
-  clickableBorder, closeOnFocusLoss, closeOnMarginClick, slideOnClose, trackFullRedraw,
+  clickableBorder, closeOnFocusLoss, closeOnMarginClick, dismiss, slideOnClose, trackFullRedraw,
 } from "@shared/service/popover"
 import { exitNode, pinging, pings, running } from "./service/tailscale"
 import { pingClass, TailscalePanel } from "./tailscale-panel"
@@ -18,6 +19,17 @@ import DotDivider from "@shared/component/dot-divider/dot-divider"
 import style from "./style/tailscale.scss"
 
 app.apply_css(style)
+
+// One popover per bar; `ags request tailscale` toggles the focused monitor's
+const panels: { popover: Gtk.Popover; focused: Accessor<boolean> }[] = []
+
+export const toggleTailscale = () => {
+  const panel = panels.find((p) => p.focused.peek()) ?? panels[0]
+  if (!panel) return "no tailscale panel"
+  if (panel.popover.visible) dismiss(panel.popover)
+  else panel.popover.popup()
+  return "ok"
+}
 
 // Tailscale's logo: a 3×3 grid of dots, the middle row and the bottom middle lit, the rest faint
 const LOGO_LIT = [false, false, false, true, true, true, false, true, false]
@@ -94,6 +106,9 @@ export default function Tailscale() {
       <popover
         hasArrow={false}
         $={(self) => {
+          const entry = { popover: self, focused: isFocused }
+          panels.push(entry)
+          onCleanup(() => panels.splice(panels.indexOf(entry), 1))
           trackFullRedraw(self)
           dimAround(self)
           closeOnFocusLoss(self)
