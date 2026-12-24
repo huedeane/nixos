@@ -6,7 +6,9 @@ import app from "ags/gtk4/app"
 import { MonitorFocusContext } from "@lib/context"
 import { clearHover, pointer } from "@lib/utils"
 import { dimAround } from "@shared/component/popup-dim/popup-dim"
-import { clickableBorder, closeOnFocusLoss, closeOnMarginClick, trackFullRedraw } from "@shared/service/popover"
+import {
+  clickableBorder, closeOnFocusLoss, closeOnMarginClick, slideOnClose, trackFullRedraw,
+} from "@shared/service/popover"
 import { viewers } from "./service/vnc"
 import { VncPanel } from "./vnc-panel"
 import DotDivider from "@shared/component/dot-divider/dot-divider"
@@ -49,12 +51,11 @@ export default function Vnc() {
           dimAround(self)
           closeOnFocusLoss(self)
           closeOnMarginClick(self)
+          slideOnClose(self)
           self.connect("show", () => {
-            self.add_css_class("slide-in")
             self.get_parent()?.add_css_class("open")
           })
           self.connect("closed", () => {
-            self.remove_css_class("slide-in")
             const button = self.get_parent()
             button?.remove_css_class("open")
             if (button) clearHover(button)

@@ -7,7 +7,9 @@ import app from "ags/gtk4/app"
 // Project
 import { MonitorFocusContext } from "@lib/context"
 import { centerOnScreen, clearHover, pointer } from "@lib/utils"
-import { clickableBorder, closeOnFocusLoss, closeOnMarginClick, trackFullRedraw } from "@shared/service/popover"
+import {
+  clickableBorder, closeOnFocusLoss, closeOnMarginClick, dismiss, slideOnClose, trackFullRedraw,
+} from "@shared/service/popover"
 import { LauncherPanel } from "./launcher-panel"
 import { dimAround } from "@shared/component/popup-dim/popup-dim"
 
@@ -24,7 +26,7 @@ const launchers: { popover: Gtk.Popover; focused: Accessor<boolean> }[] = []
 export const toggleLauncher = () => {
   const launcher = launchers.find((l) => l.focused.get()) ?? launchers[0]
   if (!launcher) return "no launcher"
-  if (launcher.popover.visible) launcher.popover.popdown()
+  if (launcher.popover.visible) dismiss(launcher.popover)
   else launcher.popover.popup()
   return "ok"
 }
@@ -49,13 +51,12 @@ export default function Launcher() {
           dimAround(self)
           closeOnFocusLoss(self)
           closeOnMarginClick(self)
+          slideOnClose(self)
           self.connect("show", () => {
             centerOnScreen(self)
-            self.add_css_class("slide-in")
             self.get_parent()?.add_css_class("open")
           })
           self.connect("closed", () => {
-            self.remove_css_class("slide-in")
             const button = self.get_parent()
             button?.remove_css_class("open")
             if (button) clearHover(button)

@@ -7,7 +7,9 @@ import app from "ags/gtk4/app"
 import { MonitorFocusContext } from "@lib/context"
 import { alignToScreenRight, clearHover, pointer } from "@lib/utils"
 import { dimAround } from "@shared/component/popup-dim/popup-dim"
-import { clickableBorder, closeOnFocusLoss, closeOnMarginClick, trackFullRedraw } from "@shared/service/popover"
+import {
+  clickableBorder, closeOnFocusLoss, closeOnMarginClick, slideOnClose, trackFullRedraw,
+} from "@shared/service/popover"
 import { exitNode, pinging, pings, running } from "./service/tailscale"
 import { pingClass, TailscalePanel } from "./tailscale-panel"
 import DotDivider from "@shared/component/dot-divider/dot-divider"
@@ -96,13 +98,12 @@ export default function Tailscale() {
           dimAround(self)
           closeOnFocusLoss(self)
           closeOnMarginClick(self)
+          slideOnClose(self)
           alignToScreenRight(self)
           self.connect("show", () => {
-            self.add_css_class("slide-in")
             self.get_parent()?.add_css_class("open")
           })
           self.connect("closed", () => {
-            self.remove_css_class("slide-in")
             const button = self.get_parent()
             button?.remove_css_class("open")
             if (button) clearHover(button)

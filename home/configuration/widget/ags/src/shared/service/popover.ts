@@ -32,6 +32,44 @@ export const focusPopup = () => {
   return "popup"
 }
 
+// Popovers that slide up before they close, and how to close them
+const sliders = new Map<Gtk.Popover, () => void>()
+export const dismiss = (popover: Gtk.Popover) => (sliders.get(popover) ?? (() => popover.popdown()))()
+
+// Matches slide-up in style.scss
+const SLIDE_UP_MS = 250
+
+// Plays the opening slide in reverse, then closes; a click outside still closes at once, as Hyprland ends the popup itself
+export const slideOnClose = (popover: Gtk.Popover) => {
+  let timer = 0
+  popover.connect("show", () => popover.add_css_class("slide-in"))
+  popover.connect("closed", () => {
+    if (timer) GLib.source_remove(timer)
+    timer = 0
+    popover.remove_css_class("slide-in")
+    popover.remove_css_class("slide-out")
+  })
+  sliders.set(popover, () => {
+    if (timer || !popover.visible) return
+    popover.remove_css_class("slide-in")
+    popover.add_css_class("slide-out")
+    timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, SLIDE_UP_MS, () => {
+      timer = 0
+      popover.popdown()
+      return GLib.SOURCE_REMOVE
+    })
+  })
+  // Before GTK's own Esc, which closes at once, but after the panel's (clearing a search)
+  const keys = new Gtk.EventControllerKey()
+  keys.connect("key-pressed", (_, keyval) => {
+    if (keyval !== Gdk.KEY_Escape) return false
+    dismiss(popover)
+    return true
+  })
+  popover.add_controller(keys)
+  popover.connect("destroy", () => sliders.delete(popover))
+}
+
 // Bar popovers close as soon as Hyprland moves focus somewhere else. Otherwise one can lose
 // its input grab but stay on screen, ignoring every click and key until it's toggled again
 const autoClose = new Map<Gtk.Popover, number>()
@@ -69,7 +107,7 @@ const closeIfFocusLeft = () => {
     if ((burstStart - shownAt) / 1000 <= OPEN_GRACE_MS) continue
     const bar = popover.get_parent()?.get_root() as Astal.Window | null | undefined
     const monitor = bar?.gdkmonitor?.connector
-    if (workspaceMoved || focusedMonitorName() !== monitor || focusedClientMonitorName() === monitor) popover.popdown()
+    if (workspaceMoved || focusedMonitorName() !== monitor || focusedClientMonitorName() === monitor) dismiss(popover)
   }
 }
 
@@ -80,7 +118,7 @@ export const closeOnMarginClick = (popover: Gtk.Popover) => {
     const [ok, bounds] = popover.get_child()?.compute_bounds(popover) ?? [false, null]
     if (!ok || !bounds || bounds.contains_point(new Graphene.Point({ x, y }))) return
     click.set_state(Gtk.EventSequenceState.CLAIMED)
-    popover.popdown()
+    dismiss(popover)
   })
   popover.add_controller(click)
 }
@@ -91,7 +129,7 @@ export const clickableBorder = (menubutton: Gtk.MenuButton) => {
   click.connect("released", (_, _n, x, y) => {
     if (menubutton.pick(x, y, Gtk.PickFlags.DEFAULT) !== menubutton) return
     const popover = menubutton.get_popover()
-    if (popover?.visible) popover.popdown()
+    if (popover?.visible) dismiss(popover)
     else popover?.popup()
   })
   menubutton.add_controller(click)
@@ -99,6 +137,6 @@ export const clickableBorder = (menubutton: Gtk.MenuButton) => {
 
 export const closePopups = () => {
   const count = autoClose.size
-  for (const popover of [...autoClose.keys()]) popover.popdown()
+  for (const popover of [...autoClose.keys()]) dismiss(popover)
   return `${count}`
 }

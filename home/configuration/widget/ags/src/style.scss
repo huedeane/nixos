@@ -64,6 +64,22 @@ label {
   }
 }
 
+// The same in reverse (slideOnClose in popover.ts)
+@keyframes slide-up {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-24px);
+  }
+}
+
+popover.slide-out > contents {
+  animation: slide-up 250ms ease-in both;
+}
+
 popover.slide-in > contents {
   animation: slide-down 500ms cubic-bezier(0.22, 1, 0.36, 1);
 }

@@ -7,7 +7,9 @@ import app from "ags/gtk4/app"
 // Project
 import { MonitorFocusContext } from "@lib/context"
 import { centerOnScreen, clearHover, colored, pointer } from "@lib/utils"
-import { clickableBorder, closeOnFocusLoss, closeOnMarginClick, trackFullRedraw } from "@shared/service/popover"
+import {
+  clickableBorder, closeOnFocusLoss, closeOnMarginClick, dismiss, slideOnClose, trackFullRedraw,
+} from "@shared/service/popover"
 import { getSource } from "./service/notifications"
 import type { Source } from "./service/notifications"
 import { NotificationPanel } from "./notification-panel"
@@ -28,7 +30,7 @@ const panels: { popover: Gtk.Popover; focused: Accessor<boolean> }[] = []
 export const toggleNotifications = () => {
   const panel = panels.find((p) => p.focused.get()) ?? panels[0]
   if (!panel) return "no notification panel"
-  if (panel.popover.visible) panel.popover.popdown()
+  if (panel.popover.visible) dismiss(panel.popover)
   else panel.popover.popup()
   return "ok"
 }
@@ -84,13 +86,12 @@ export default function Notification({
             dimAround(self)
             closeOnFocusLoss(self)
             closeOnMarginClick(self)
+            slideOnClose(self)
             self.connect("show", () => {
               centerOnScreen(self)
-              self.add_css_class("slide-in")
               self.get_parent()?.add_css_class("open")
             })
             self.connect("closed", () => {
-              self.remove_css_class("slide-in")
               const button = self.get_parent()
               button?.remove_css_class("open")
               if (button) clearHover(button)

@@ -9,6 +9,7 @@ import app from "ags/gtk4/app"
 // Project
 import { colored, pointer } from "@lib/utils"
 import { palette } from "@lib/palette"
+import { dismiss } from "@shared/service/popover"
 import { appCatalog, launchApp, loadRecent, runInTerminal, saveRecent, searchNixpkgs, searchWeb, subtitleOf } from "./service/launcher-panel"
 import type { App } from "./service/launcher-panel"
 import Hint from "@shared/component/hint/hint"
@@ -119,7 +120,10 @@ export function LauncherPanel() {
   const alsoStart = createComputed(() => flat().length)
   const total = createComputed(() => flat().length + (searching() ? 3 : 0))
 
-  const close = () => (root?.get_ancestor(Gtk.Popover.$gtype) as Gtk.Popover | null)?.popdown()
+  const close = () => {
+    const popover = root?.get_ancestor(Gtk.Popover.$gtype) as Gtk.Popover | null
+    if (popover) dismiss(popover)
+  }
 
   const launch = (a: App) => {
     launchApp(a)
