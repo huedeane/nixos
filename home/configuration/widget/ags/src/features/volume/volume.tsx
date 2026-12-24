@@ -4,6 +4,7 @@ import { Gtk } from "ags/gtk4"
 import app from "ags/gtk4/app"
 
 // Project
+import { STEP } from "@lib/step"
 import { MonitorFocusContext } from "@lib/context"
 import { speakerState } from "./service/volume"
 import { pointer } from "@lib/utils"
@@ -34,11 +35,11 @@ export default function Volume({ lockScreen = false }: { lockScreen?: boolean } 
       )}
       onClicked={toggleMute}
     >
-      {/* Scrolling over it steps the volume by 5% (up raises it) */}
+      {/* Scrolling over it steps the volume by 2% (up raises it) */}
       <Gtk.EventControllerScroll
         flags={Gtk.EventControllerScrollFlags.VERTICAL | Gtk.EventControllerScrollFlags.DISCRETE}
         onScroll={(_, __, dy) => {
-          changeVolume(dy < 0 ? 0.05 : -0.05)
+          changeVolume(dy < 0 ? STEP : -STEP)
           return true
         }}
       />

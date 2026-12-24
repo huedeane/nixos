@@ -35,6 +35,13 @@
     "tags": ["calendar", "date", "events", "panel"]
   },
   {
+    "keys": "'Super-Escape'",
+    "group": "hyprland",
+    "mode": "Apps",
+    "description": "Quick Settings",
+    "tags": ["quick settings", "volume", "wifi", "bluetooth", "brightness", "power", "panel"]
+  },
+  {
     "keys": "'Super-V'",
     "group": "hyprland",
     "mode": "Apps",

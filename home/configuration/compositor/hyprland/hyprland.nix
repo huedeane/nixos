@@ -38,6 +38,8 @@ in
     wf-recorder
     ffmpeg
     brightnessctl
+    # Monitor brightness (ags quick settings)
+    ddcutil
     startupBlankCursor
   ];
 

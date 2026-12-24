@@ -1,0 +1,562 @@
+@use "../../../lib/variables" as *;
+
+$line: 1px dashed $overlay0;
+$ring: inset 0px 0px 0px 2px $lavender;
+
+.quick-settings-panel {
+  min-width: 480px;
+  padding: 16px;
+  font-family: $font-family;
+  font-size: 13px;
+  outline: none;
+
+  label {
+    color: $text;
+    font-size: 13px;
+  }
+
+  button {
+    background: transparent;
+    padding: 0px;
+    min-height: 0px;
+    min-width: 0px;
+    border: none;
+    box-shadow: none;
+    outline: none;
+  }
+
+  // The Mono font shrinks its icons to one cell, so they need about twice the text size
+  label.icon {
+    min-width: 18px;
+    font-size: 22px;
+  }
+
+  label.dim {
+    color: $overlay1;
+  }
+
+  label.faint {
+    color: $overlay0;
+  }
+
+  label.good {
+    color: $green;
+  }
+
+  label.bad {
+    color: $peach;
+  }
+
+  .title {
+    color: $yellow;
+    font-weight: bold;
+  }
+
+  .header {
+    padding-bottom: 14px;
+    margin-bottom: 12px;
+    border-bottom: $line;
+  }
+
+  .battery-status {
+    label {
+      color: $overlay1;
+    }
+
+    label.icon {
+      color: $green;
+      font-size: 18px;
+    }
+
+    .separator {
+      border-left: 1px dashed $overlay0;
+    }
+
+    &.low label,
+    &.low label.icon {
+      color: $peach;
+    }
+  }
+
+  // Part of the home page, with a line under it
+  .block {
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+    border-bottom: $line;
+  }
+
+  // Sliders
+  .slider-row {
+    min-height: 28px;
+  }
+
+  .slider-icon {
+    min-width: 28px;
+    min-height: 28px;
+    border-radius: 6px;
+
+    &.stop:hover {
+      background: $surface0;
+    }
+
+    &:focus-visible {
+      box-shadow: $ring;
+    }
+  }
+
+  .slider-name {
+    min-width: 76px;
+  }
+
+  .slider-value {
+    min-width: 46px;
+  }
+
+  scale {
+    padding: 4px;
+    border-radius: 9px;
+    min-height: 0px;
+    outline: none;
+
+    &:focus-visible {
+      box-shadow: $ring;
+    }
+
+    trough {
+      min-height: 8px;
+      border: none;
+      border-radius: 4px;
+      background: $surface0;
+      outline: none;
+    }
+
+    highlight {
+      min-height: 8px;
+      border: none;
+      border-radius: 4px;
+      background: $lavender;
+    }
+
+    slider {
+      min-width: 14px;
+      min-height: 14px;
+      margin: -5px;
+      border: 2px solid $base;
+      border-radius: 9px;
+      background: $lavender;
+      box-shadow: none;
+    }
+  }
+
+  .slider-row.muted {
+    label.icon,
+    .slider-name,
+    .slider-value {
+      color: $peach;
+    }
+
+    .slider-icon {
+      background: rgba($peach, 0.15);
+    }
+
+    // Greyed, but still where it was
+    scale highlight,
+    scale slider {
+      background: $surface2;
+    }
+  }
+
+  .chevron-space {
+    min-width: 24px;
+  }
+
+  .chevron {
+    min-width: 24px;
+    min-height: 24px;
+    border-radius: 6px;
+
+    label {
+      color: $overlay1;
+      font-size: 20px;
+    }
+
+    &:hover,
+    &.open {
+      background: $surface0;
+    }
+
+    &:focus-visible {
+      box-shadow: $ring;
+    }
+  }
+
+  .devices {
+    margin: 8px 0px 4px 5px;
+    padding-left: 12px;
+    border-left: 2px dotted $surface2;
+  }
+
+  // Rows: devices, networks, power modes, power actions
+  .row {
+    min-height: 32px;
+    padding: 0px 10px;
+    border-radius: 6px;
+
+    &:hover {
+      background: rgba($surface0, 0.5);
+    }
+
+    &.filled {
+      background: $surface0;
+
+      .name {
+        font-weight: bold;
+      }
+    }
+
+    &:focus-visible {
+      box-shadow: $ring;
+    }
+  }
+
+  // Tiles
+  .tile {
+    min-height: 52px;
+    padding: 0px 12px;
+    border-radius: 6px;
+    background: $surface0;
+
+    .name {
+      font-weight: bold;
+    }
+
+    .status {
+      color: $overlay1;
+      font-size: 11px;
+    }
+
+    &.split {
+      padding-right: 50px;
+    }
+
+    &:hover {
+      background: $surface1;
+    }
+
+    &.on {
+      background: $lavender;
+
+      label,
+      .status {
+        color: $mantle;
+      }
+    }
+
+    &.on:hover {
+      filter: brightness(1.05);
+    }
+
+    // A gap between the tile and its ring, so it shows on a filled one too
+    &:focus-visible {
+      outline: 2px solid $lavender;
+      outline-offset: 2px;
+    }
+  }
+
+  .details {
+    margin: 9px 0px;
+    min-width: 44px;
+    border-left: 1px solid $surface2;
+    border-radius: 0px;
+
+    label {
+      font-size: 22px;
+    }
+
+    &:hover label {
+      color: $yellow;
+    }
+
+    &.on {
+      border-left-color: $overlay1;
+
+      label {
+        color: $mantle;
+      }
+    }
+
+    &.on:hover label {
+      color: $surface2;
+    }
+  }
+
+  // Shot, Record, … and Back
+  .action {
+    min-height: 28px;
+    border: 2px solid $surface2;
+    border-radius: 6px;
+
+    // The font sits high in its line
+    label {
+      font-size: 12px;
+      transform: translateY(2px);
+    }
+
+    // The margin evens out the space left of the icon and right of the text
+    label.icon {
+      min-width: 0px;
+      margin-left: 2px;
+      font-size: 18px;
+      transform: none;
+    }
+
+    &:hover {
+      border-color: $yellow;
+    }
+
+    &:focus-visible {
+      border-color: $lavender;
+    }
+  }
+
+  // Shot and Record: area, screen or window
+  .question {
+    padding: 0px 4px 12px 4px;
+  }
+
+  .row.choice {
+    min-height: 48px;
+    padding: 0px 12px;
+    background: $mantle;
+
+    &:hover {
+      background: $surface0;
+    }
+
+    .name,
+    .number {
+      font-weight: bold;
+    }
+
+    .dim {
+      font-size: 12px;
+    }
+
+    .number {
+      color: $lavender;
+    }
+  }
+
+  // Wi-Fi and Bluetooth switch
+  .row.switch {
+    min-height: 36px;
+    background: $mantle;
+
+    .name {
+      font-weight: bold;
+    }
+
+    .status,
+    label.icon {
+      color: $overlay1;
+    }
+
+    .track {
+      min-width: 28px;
+      padding: 2px;
+      border-radius: 9px;
+      background: $surface1;
+    }
+
+    .knob {
+      min-width: 13px;
+      min-height: 13px;
+      border-radius: 7px;
+      background: $base;
+    }
+
+    &.on {
+      .status {
+        color: $green;
+      }
+
+      label.icon {
+        color: $text;
+      }
+
+      .track {
+        background: $green;
+      }
+    }
+  }
+
+  .section {
+    padding: 14px 0px 10px 0px;
+
+    .line {
+      border-top: 1px dashed $surface2;
+    }
+  }
+
+  // In the header, without making it taller
+  .refresh {
+    min-width: 28px;
+    min-height: 28px;
+    margin: -6px 0px;
+    border-radius: 6px;
+    color: $overlay1;
+
+    &:hover {
+      background: $surface0;
+      color: $text;
+    }
+
+    &:focus-visible {
+      box-shadow: $ring;
+    }
+  }
+
+  spinner {
+    min-width: 18px;
+    min-height: 14px;
+    color: $lavender;
+  }
+
+  // The cable in use
+  .wired {
+    min-height: 48px;
+    padding: 0px 10px;
+    border-radius: 6px;
+    background: $mantle;
+
+    .wired-details {
+      font-size: 12px;
+    }
+  }
+
+  .action.copy-ip {
+    padding: 0px 8px;
+    min-height: 22px;
+
+    // Its icon is in the text, which sits right without the other buttons' shift
+    label {
+      transform: translateY(1px);
+    }
+
+    &:disabled {
+      opacity: 0.5;
+    }
+  }
+
+  .off-while-wired {
+    padding: 12px 10px 2px 10px;
+  }
+
+  .looking {
+    min-height: 32px;
+    padding: 0px 10px;
+  }
+
+  .fade-in {
+    animation: quick-settings-fade-in 400ms ease-out;
+  }
+
+  .off-note {
+    min-height: 160px;
+  }
+
+  .list overshoot,
+  .list undershoot {
+    background: none;
+    box-shadow: none;
+  }
+
+  .signal {
+    .bar {
+      min-width: 3px;
+      background: $surface2;
+    }
+
+    .bar.lit {
+      background: $text;
+    }
+  }
+
+  .row.connected {
+    .name {
+      color: $text;
+    }
+
+    .signal .bar.lit {
+      background: $green;
+    }
+  }
+
+  .password {
+    min-height: 30px;
+    margin: 6px 0px 2px 0px;
+    padding: 0px 10px;
+    border: none;
+    border-radius: 6px;
+    outline: none;
+    color: $text;
+    caret-color: $lavender;
+    background: $mantle;
+    box-shadow: $ring;
+    font-size: 13px;
+  }
+
+  // The same gap as between rows, only when there are rows above
+  .below-list {
+    margin-top: 8px;
+  }
+
+  .radio {
+    min-width: 10px;
+    min-height: 10px;
+    border: 2px solid $surface2;
+    border-radius: 7px;
+  }
+
+  .row.picked .radio {
+    border-color: $lavender;
+
+    .radio-dot {
+      min-width: 6px;
+      min-height: 6px;
+      border-radius: 3px;
+      background: $lavender;
+    }
+  }
+
+  .row.armed {
+    border-left: 3px solid $lavender;
+    padding-left: 7px;
+  }
+
+  .confirm {
+    padding: 4px 10px;
+  }
+
+  // Back and settings at the bottom of a page
+  .back-buttons {
+    margin-top: 12px;
+    padding: 12px 0px;
+    border-top: $line;
+    border-bottom: $line;
+    margin-bottom: 12px;
+  }
+
+  .footer {
+    font-size: 12px;
+  }
+}
+
+@keyframes quick-settings-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

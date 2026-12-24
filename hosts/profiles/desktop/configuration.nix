@@ -46,6 +46,9 @@
     "video=DP-2:e"
   ];
 
+  # Lets ddcutil set the monitors' brightness (ags quick settings)
+  hardware.i2c.enable = true;
+
   # Networking
   networking = {
     hostName = "${hostname}";

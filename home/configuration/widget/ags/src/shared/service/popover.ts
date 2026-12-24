@@ -135,7 +135,13 @@ export const clickableBorder = (menubutton: Gtk.MenuButton) => {
   menubutton.add_controller(click)
 }
 
+// Hyprland's Esc bind asks for closePopups on every press, a moment after the panel gets the key; a panel that used Esc itself (folding a list) calls this to stay open
+const ESC_BIND_MS = 500
+let escUsedAt = -Infinity
+export const keepOpenOnEsc = () => (escUsedAt = GLib.get_monotonic_time() / 1000)
+
 export const closePopups = () => {
+  if (GLib.get_monotonic_time() / 1000 - escUsedAt < ESC_BIND_MS) return "0"
   const count = autoClose.size
   for (const popover of [...autoClose.keys()]) dismiss(popover)
   return `${count}`

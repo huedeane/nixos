@@ -1,11 +1,7 @@
 @use "../../../lib/variables" as *;
 
+// The dashboard icon fills its cell evenly, so both sides are padded alike (same total width as
+// the quick settings button)
 .application.component {
-  padding: 0px bar(12px) 0px bar(5px);
-}
-
-// The dashboard icon fills its cell evenly, so the overview button pads both sides alike (same
-// total width as the NixOS one)
-.application.component.overview {
   padding: 0px bar(8.5px);
 }

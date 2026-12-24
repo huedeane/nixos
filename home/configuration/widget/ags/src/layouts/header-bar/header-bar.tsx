@@ -12,15 +12,13 @@ import { dimmed } from "./service/header-bar"
 import Application from "@features/application/application"
 import Workspace from "@features/workspace/workspace"
 import DateTime from "@features/datetime/datetime"
-import Volume from "@features/volume/volume"
-import Battery from "@features/battery/battery"
-import Microphone from "@features/microphone/microphone"
 import Media from "@features/media/media"
 import Notification from "@features/notification/notification"
 import Launcher from "@features/launcher/launcher"
 import RecordBadge from "@features/record-border/record-badge"
 import Vnc from "@features/vnc/vnc"
 import Tailscale from "@features/tailscale/tailscale"
+import QuickSettings from "@features/quick-settings/quick-settings"
 
 // Styles
 import style from "./style/header-bar.scss"
@@ -70,7 +68,7 @@ export default function Bar(gdkmonitor: Gdk.Monitor) {
             halign={Gtk.Align.FILL}
           >
             <box $type="start" halign={Gtk.Align.START} spacing={10}>
-              <Application overview />
+              <Application />
               <Workspace gdkmonitor={gdkmonitor} />
               <Media />
             </box>
@@ -82,11 +80,8 @@ export default function Bar(gdkmonitor: Gdk.Monitor) {
             <box $type="end" cssClasses={["end"]} halign={Gtk.Align.END} spacing={10}>
               <RecordBadge />
               <Vnc />
-              <Battery />
               <Tailscale />
-              <Microphone />
-              <Volume />
-              <Application />
+              <QuickSettings />
             </box>
           </centerbox>
         )}
