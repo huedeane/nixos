@@ -327,6 +327,8 @@ hl.bind(mainMod .. " + SHIFT + T", hl.dsp.exec_cmd(terminal .. " -o shell=bash")
 hl.bind(mainMod .. " + Return", hl.dsp.exec_cmd("ags request launcher"))
 -- Notification History
 hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("ags request notifications"))
+-- Calendar
+hl.bind(mainMod .. " + D", hl.dsp.exec_cmd("ags request calendar"))
 -- Window Manager
 hl.bind(mainMod .. " + W", hl.dsp.exec_cmd(rofi_window))
 -- Overview: leader + Windows key, either order, on release (another key in between cancels it)

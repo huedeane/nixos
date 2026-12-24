@@ -6,6 +6,12 @@
   ...
 }:
 
+let
+  # Key names aren't encrypted, so builds work before the calendar's login is in secrets.yaml
+  hasNextcloud = lib.any (lib.hasPrefix "nextcloud:") (
+    lib.splitString "\n" (builtins.readFile ./secrets.yaml)
+  );
+in
 {
   imports = [
     inputs.sops-nix.homeManagerModules.sops
@@ -40,6 +46,12 @@
       # Vault paths stay out of the public repo; vault-sync and the `c w` shortcut read them at runtime
       "obsidian/vault_dir".path = "${config.sops.defaultSymlinkPath}/obsidian_vault_dir";
       "obsidian/claude_vaults".path = "${config.sops.defaultSymlinkPath}/obsidian_claude_vaults";
+    }
+    // lib.optionalAttrs hasNextcloud {
+      # The bar's calendar (AGS datetime feature)
+      "nextcloud/url".path = "${config.sops.defaultSymlinkPath}/nextcloud_url";
+      "nextcloud/username" = { };
+      "nextcloud/password" = { };
     };
 
     templates."qnap_credentials" = {
@@ -47,6 +59,14 @@
       content = ''
         username=${config.sops.placeholder."qnap/username"}
         password=${config.sops.placeholder."qnap/password"}
+      '';
+    };
+
+    # As a curl config, which keeps the password out of the process list
+    templates."nextcloud_login" = lib.mkIf hasNextcloud {
+      path = "${config.sops.defaultSymlinkPath}/nextcloud_login";
+      content = ''
+        user = "${config.sops.placeholder."nextcloud/username"}:${config.sops.placeholder."nextcloud/password"}"
       '';
     };
   };

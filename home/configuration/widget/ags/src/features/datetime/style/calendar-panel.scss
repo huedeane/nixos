@@ -1,0 +1,307 @@
+@use "../../../lib/variables" as *;
+
+$accents: (
+  "red": $red,
+  "peach": $peach,
+  "yellow": $yellow,
+  "green": $green,
+  "teal": $teal,
+  "blue": $blue,
+  "mauve": $mauve,
+  "pink": $pink,
+);
+
+.calendar-panel {
+  padding: 20px;
+  font-family: $font-family;
+  font-size: 13px;
+  outline: none;
+
+  button {
+    padding: 0px;
+    min-height: 0px;
+    background: transparent;
+    font-size: 13px;
+  }
+
+  .header {
+    padding-bottom: 14px;
+    border-bottom: 2px dashed $surface1;
+
+    .nav {
+      padding: 4px 11px;
+      border: 2px solid $surface2;
+      border-radius: 6px;
+
+      &.active {
+        background: $lavender;
+        border-color: $lavender;
+      }
+
+      &:hover {
+        border-color: $yellow;
+      }
+    }
+  }
+
+  .body {
+    padding-top: 16px;
+  }
+
+  .hints {
+    margin-top: 14px;
+    padding: 14px 4px 0px 4px;
+    border-top: 2px dashed $surface1;
+    font-size: 12px;
+  }
+
+  .divider {
+    min-width: 0px;
+    margin: 0px 20px;
+    border-left: 2px dashed $surface1;
+  }
+
+  .title {
+    padding: 0px 4px;
+  }
+
+  .name {
+    font-size: 19px;
+  }
+
+  // Where the keyboard is, like the Tailscale and notification panels
+  .ring {
+    outline: 2px solid $lavender;
+    outline-offset: 2px;
+  }
+
+  .dot {
+    min-width: 7px;
+    min-height: 7px;
+    border-radius: 4px;
+  }
+
+  @each $name, $color in $accents {
+    .dot.#{$name} {
+      background: $color;
+    }
+
+    .badge.#{$name} {
+      color: $color;
+    }
+  }
+
+  .day {
+    min-height: 66px;
+    border: 2px solid transparent;
+    border-radius: 6px;
+    background: $mantle;
+    font-size: 14px;
+
+    // Keeps the number in place whether or not the day has events
+    .dots {
+      min-height: 5px;
+    }
+
+    .dot {
+      min-width: 5px;
+      min-height: 5px;
+      border-radius: 3px;
+    }
+
+    &.outside {
+      background: transparent;
+
+      .dots {
+        opacity: 0.7;
+      }
+    }
+
+    &.selected {
+      border-color: $lavender;
+    }
+
+    &:hover {
+      border-color: $yellow;
+    }
+
+    &.today {
+      background: $lavender;
+
+      .dot {
+        background: $mantle;
+      }
+    }
+  }
+
+  .month {
+    min-width: 670px;
+
+    .weekdays {
+      padding: 12px 0px 10px 0px;
+    }
+  }
+
+  .footer {
+    margin-top: 16px;
+    min-height: 18px;
+    padding: 14px 4px 0px 4px;
+    border-top: 2px dashed $surface1;
+    font-size: 12px;
+  }
+
+  .toggle {
+    padding: 2px 8px;
+    border: 2px solid $surface2;
+    border-radius: 5px;
+    font-size: 12px;
+
+    // The font sits high, so this lines the text up with the dot
+    label {
+      transform: translateY(2px);
+    }
+
+    &.off {
+      border-color: $surface0;
+
+      .dot {
+        background: none;
+        box-shadow: inset 0px 0px 0px 1px $overlay0;
+      }
+    }
+
+    &:hover {
+      border-color: $yellow;
+    }
+  }
+
+  .agenda {
+    min-width: 720px;
+
+    .strip {
+      padding: 14px 0px 10px 0px;
+    }
+
+    .day {
+      padding: 6px 0px;
+    }
+
+    .weekday {
+      font-size: 11px;
+    }
+  }
+
+  .events {
+    min-width: 460px;
+  }
+
+  .events,
+  .agenda {
+    .list overshoot,
+    .list undershoot {
+      background: none;
+      box-shadow: none;
+    }
+
+    // Room for the focus ring next to the scrollbar
+    .rows {
+      padding: 0px 6px 6px 0px;
+    }
+
+    .empty {
+      padding: 32px 0px;
+    }
+
+    .list scrollbar {
+      trough,
+      slider {
+        min-width: 5px;
+        border-radius: 3px;
+      }
+
+      slider {
+        background: $lavender;
+      }
+    }
+
+    .group-label {
+      padding: 10px 0px 4px 0px;
+      font-size: 12px;
+
+      .dash {
+        min-height: 0px;
+        border-top: 1px dashed $surface2;
+      }
+    }
+
+    .row {
+      min-height: 32px;
+
+      .rail {
+        min-width: 14px;
+        margin-right: 10px;
+
+        .line {
+          min-width: 0px;
+          border-left: 2px dotted $surface2;
+        }
+
+        .dot {
+          // Even, like the rail and its line, so all three share a centre
+          min-width: 10px;
+          min-height: 10px;
+          border-radius: 5px;
+        }
+      }
+
+      .card {
+        margin: 2px 0px;
+        padding: 4px 10px;
+        border-radius: 5px;
+        // No gap, or the next row would cover part of the focus ring
+        outline-offset: 0px;
+
+        &.next,
+        &.current,
+        &:hover {
+          background: $surface0;
+        }
+
+        &.nothing {
+          background: none;
+        }
+
+        // The font sits high, so this lines the text up with the dot
+        label:not(.badge) {
+          transform: translateY(2px);
+        }
+      }
+
+      .time {
+        min-width: 66px;
+      }
+
+      &.detailed {
+        min-height: 48px;
+
+        .detail {
+          font-size: 12px;
+        }
+      }
+
+      .badge {
+        margin-left: 10px;
+        // More above than below, as the font sits high
+        padding: 4px 6px 0px 6px;
+        border-radius: 3px;
+        background: $surface0;
+        font-size: 11px;
+      }
+    }
+  }
+
+  // Fits "09:30 - 09:45"; last, to win over the width above
+  .agenda .row .time {
+    min-width: 118px;
+  }
+}

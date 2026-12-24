@@ -8,6 +8,7 @@ import StartupFade, { logout } from "@features/startup-fade/startup-fade"
 import { isLocked, lock } from "@layouts/lock-screen/lock-screen"
 import { toggleLauncher } from "@features/launcher/launcher"
 import { toggleNotifications } from "@features/notification/notification"
+import { toggleCalendar } from "@features/datetime/datetime"
 import { closePopups, focusPopup } from "@shared/service/popover"
 import HeaderBar from "@layouts/header-bar/header-bar"
 import { applyBaseCss } from "@lib/utils"
@@ -25,6 +26,7 @@ app.start({
     if (argv[0] === "record-border") return res(handleRecordBorder(argv.slice(1)))
     if (argv[0] === "launcher") return res(toggleLauncher())
     if (argv[0] === "notifications") return res(toggleNotifications())
+    if (argv[0] === "calendar") return res(toggleCalendar())
     if (argv[0] === "focus-popup") return res(focusPopup())
     if (argv[0] === "close-popups") return res(closePopups())
     if (argv[0] === "logout") return res(logout())

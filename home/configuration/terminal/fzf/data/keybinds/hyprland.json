@@ -28,6 +28,13 @@
     "tags": ["notification", "history", "panel"]
   },
   {
+    "keys": "'Super-D'",
+    "group": "hyprland",
+    "mode": "Apps",
+    "description": "Calendar",
+    "tags": ["calendar", "date", "events", "panel"]
+  },
+  {
     "keys": "'Super-W'",
     "group": "hyprland",
     "mode": "Window",

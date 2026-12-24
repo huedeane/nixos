@@ -3,13 +3,10 @@
 .datetime.component {
   font-family: "ComicShannsMono Nerd Font Mono";
 
-  button {
+  > button {
     background: transparent;
     color: $lavender;
     border: none;
-  }
-
-  > button {
     padding-left: bar(10px);
     padding-right: bar(10px);
   }
@@ -36,5 +33,24 @@
     .divider .dot {
       background: $yellow;
     }
+  }
+
+  &.open {
+    .date {
+      color: $mantle;
+    }
+
+    > button .divider .dot {
+      background: $mantle;
+    }
+  }
+
+  popover > contents {
+    background: $base;
+    border: $border-width solid $lavender;
+    border-radius: $radius;
+    padding: 0px;
+    margin: 40px 24px 24px 24px;
+    box-shadow: 0px 8px 24px rgba($black, 0.45);
   }
 }
