@@ -172,11 +172,6 @@ const byDay = createComputed(() => {
 export const entriesOn = (day: number) => byDay().get(day) ?? []
 export const weekEntriesOn = entriesFor
 
-export const monthCount = createComputed(() => {
-  const inMonth = [...byDay()].filter(([ms]) => monthStart(ms) === month())
-  return new Set(inMonth.flatMap(([, entries]) => entries.map((e) => e.event))).size
-})
-
 const dayLabel = (ms: number) => {
   const d = new Date(ms)
   return `${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getDay()]} ${d.getDate()}`

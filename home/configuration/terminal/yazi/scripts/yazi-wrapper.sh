@@ -14,7 +14,7 @@ if [ "$debug" = 1 ]; then
 fi
 
 cmd="yazi"
-termcmd="${TERMCMD:-kitty --title 'termfilechooser'}"
+termcmd="${TERMCMD:-kitty --title 'termfilechooser' -o confirm_os_window_close=0}"
 
 if [ "$save" = "1" ]; then
     # save a file

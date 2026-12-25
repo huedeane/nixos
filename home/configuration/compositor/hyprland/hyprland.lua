@@ -247,6 +247,8 @@ hl.animation({ leaf = "fadeShadow", enabled = true, speed = 4, bezier = "smoothI
 hl.animation({ leaf = "fadeDim", enabled = true, speed = 4, bezier = "smoothIn" })
 hl.animation({ leaf = "fadeDpms", enabled = true, speed = 4, bezier = "smoothIn" })
 hl.animation({ leaf = "fadeLayers", enabled = true, speed = 3, bezier = "softSnap" })
+-- Rofi's dim follows its layer's opacity, so without a fade in it's there at once and only the box slides
+hl.animation({ leaf = "fadeLayersIn", enabled = false })
 -- Workspaces
 hl.animation({ leaf = "workspaces", enabled = true, speed = 6, bezier = "softSnap", style = "slidevert 100%" })
 hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 5, bezier = "overshot", style = "slidefadevert 30%" })

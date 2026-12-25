@@ -12,7 +12,7 @@ import { colored, pointer } from "@lib/utils"
 import { palette } from "@lib/palette"
 import { closePopups } from "@shared/service/popover"
 import {
-  accentOf, calendars, chip, current, days, entriesOn, error, groups, hidden, jumps, month, monthCount, move, moveFocus,
+  accentOf, calendars, chip, current, days, entriesOn, error, groups, hidden, jumps, month, move, moveFocus,
   next, nextView, now, openInBrowser, select, selected, start, status, step, synced, today, toggleHidden, view,
   week, weekDays, weekEntriesOn, weekGroups, zone,
 } from "./service/calendar-panel"
@@ -95,7 +95,7 @@ function Title() {
         useMarkup
         label={month((m) => `${colored(format(m, "%B"), TEXT, true)} ${colored(`${new Date(m).getFullYear()}`, DIM)}`)}
       />
-      <label valign={Gtk.Align.END} useMarkup label={week((w) => colored(`week ${w}`, DIM))} />
+      <label valign={Gtk.Align.END} useMarkup label={week((w) => colored(`Week ${w}`, DIM))} />
     </box>
   )
 }
@@ -355,10 +355,7 @@ function Events() {
         <label hexpand xalign={0} useMarkup label={colored("Events", YELLOW)} />
         <label
           useMarkup
-          label={createComputed(() => {
-            if (status() === "error" && synced()) return colored(`offline ┊ ${syncedAgo()}`, palette.red)
-            return colored(status() === "ok" ? `${monthCount()} this month` : "", DIM)
-          })}
+          label={createComputed(() => (status() === "error" && synced() ? colored(`offline ┊ ${syncedAgo()}`, palette.red) : ""))}
         />
       </box>
       <Gtk.ScrolledWindow

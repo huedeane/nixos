@@ -193,6 +193,12 @@ $accents: (
 
   .events {
     min-width: 460px;
+
+    // In line with the list below it and the month's name beside it
+    .title {
+      margin-top: 4px;
+      padding-left: 0px;
+    }
   }
 
   .events,

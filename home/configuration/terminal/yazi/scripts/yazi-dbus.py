@@ -23,7 +23,7 @@ def open_yazi(uris):
         if path is None or not os.path.exists(path):
             continue
         subprocess.Popen(
-            ["kitty", "--class", "tui-yazi", "yazi", path],
+            ["kitty", "--class", "tui-yazi", "-o", "confirm_os_window_close=0", "yazi", path],
             start_new_session=True,
             stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
