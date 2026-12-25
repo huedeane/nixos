@@ -424,6 +424,8 @@ findbar {
   /* Not in a page's popups, whose text it cut off */
   browser:not(.dialogFrame) {
     padding: 5px;
+    /* Square, as light pixels showed along the rounded corners while Vimium's search was open */
+    border-radius: 0;
   }
 }
 #sidebar-panel-header {

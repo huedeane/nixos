@@ -11,6 +11,62 @@ iframe.vomnibar-frame {
   top: 0 !important;
   margin: 0px !important;
   background-image: url("../resources/wallpaper.png");
+  background-color: #303446;
   background-size: cover;
   background-position: bottom;
+}
+
+/* The new tab page is black without this once the search closes; same picture, in the same place */
+@-moz-document url-prefix("https://vimium.github.io/new-tab") {
+  body {
+    background: #303446 url("../resources/wallpaper.png") bottom / cover no-repeat fixed !important;
+  }
+
+  /* See-through here, so the footer stays visible while searching; the page has the same picture */
+  iframe.vomnibar-frame {
+    background: none !important;
+  }
+
+  /* The logo, as Vimium's own CSS draws it (vimium-options.json) */
+  body::after {
+    content: var(--tf-newtab-logo);
+    position: fixed;
+    bottom: 18%;
+    left: 50%;
+    transform: translateX(-50%);
+    color: #e5c890;
+    font-family: var(--tf-font-family);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 16px;
+    text-align: center;
+    white-space: pre-wrap;
+  }
+
+  /* Footer hints: the words, with the bold keys under their gaps; both have the dots, which are wider than a letter */
+  body::before,
+  html::before {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 10px 16px 12px;
+    border-top: 1px dashed #737994;
+    color: #838ba7;
+    font-family: var(--tf-font-family);
+    font-size: 14px;
+    line-height: 22px;
+    white-space: pre;
+  }
+
+  body::before {
+    content: "          , then   search ·   bookmarks ·   open copied link ·   new tab\A                  next / previous tab ·              search tabs ·        sidebar ·        close tab ·              reopen tab";
+  }
+
+  html::before {
+    content: "ctrl-space       o        · b           · p                  · e\A ctrl-shift-j / k                     · ctrl-shift-t             · ctrl-t         · ctrl-q           · ctrl-shift-q";
+    border-color: transparent;
+    color: #babbf1;
+    font-weight: bold;
+  }
 }

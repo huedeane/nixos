@@ -45,7 +45,7 @@
       else
         ./customKeys.json;
   };
-  # Sidebery's sidebar on Ctrl+T: Firefox keeps add-on shortcuts in this file, along with other settings it writes itself
+  # Sidebery's sidebar on Ctrl+T and its other keys off: Firefox keeps add-on shortcuts in this file, along with other settings it writes itself
   home.activation.sideberyShortcut = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     settings="$HOME/.config/mozilla/firefox/${username}/extension-settings.json"
     if [ -f "$settings" ] && [ -z "''${DRY_RUN:-}" ]; then
