@@ -5,9 +5,9 @@ import app from "ags/gtk4/app"
 
 // Project
 import { pointer } from "@lib/utils"
-import { onFocusMove } from "@shared/service/hyprland"
+import { focusWindow, onFocusMove } from "@shared/service/hyprland"
 import { overviewOpen } from "@shared/service/overview"
-import { focusWindow, peeks } from "./service/column-peek"
+import { peeks } from "./service/column-peek"
 import type { Peek, Side } from "./service/column-peek"
 
 // Styles

@@ -59,7 +59,7 @@ The song MPD is playing, with a scrolling title, progress line and audio bars.
 
 ### launcher
 
-Installed apps, with the five most recent on top. Type to search; what you typed can also be searched on the web, run in a terminal (Ctrl+Enter), or looked up in nixpkgs.
+Installed apps, with the five most recent on top. Opening one that is already running goes to its window; Shift+Enter starts it again. Type to search; what you typed can also be searched on the web, run in a terminal (Ctrl+Enter), or looked up in nixpkgs.
 
 ### datetime
 

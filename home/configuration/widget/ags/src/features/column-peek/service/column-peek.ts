@@ -1,6 +1,3 @@
-// Libraries
-import { execAsync } from "ags/process"
-
 // Project
 import { settledLayout } from "@shared/service/hyprland"
 
@@ -45,6 +42,3 @@ const findPeeks = (monitors: any[], clients: any[]): Peeks => {
 }
 
 export const peeks = settledLayout<Peeks>(({ monitors, clients }) => findPeeks(monitors, clients), {})
-
-export const focusWindow = (address: string) =>
-  execAsync(["hyprctl", "dispatch", `hl.dsp.focus({ window = "address:${address}" })`]).catch(console.error)

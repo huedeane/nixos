@@ -9,8 +9,9 @@ import app from "ags/gtk4/app"
 // Project
 import { colored, pointer } from "@lib/utils"
 import { palette } from "@lib/palette"
+import { focusWindow } from "@shared/service/hyprland"
 import { dismiss } from "@shared/service/popover"
-import { appCatalog, launchApp, loadRecent, runInTerminal, saveRecent, searchNixpkgs, searchWeb, subtitleOf } from "./service/launcher-panel"
+import { appCatalog, launchApp, loadRecent, runInTerminal, saveRecent, searchNixpkgs, searchWeb, subtitleOf, windowOf } from "./service/launcher-panel"
 import type { App } from "./service/launcher-panel"
 import Hint from "@shared/component/hint/hint"
 
@@ -20,6 +21,8 @@ import style from "./style/launcher-panel.scss"
 app.apply_css(style)
 
 const RECENT_MAX = 5
+// Hyprland hands focus back to the last window when the popover closes, so jump after that
+const REFOCUS_MS = 50
 const TILE_COLORS = 8
 
 const ICON_SEARCH = "\u{f002}"
@@ -125,11 +128,22 @@ export function LauncherPanel() {
     if (popover) dismiss(popover)
   }
 
-  const launch = (a: App) => {
-    launchApp(a)
+  const closeAndFocus = (address: string) => {
+    const popover = root?.get_ancestor(Gtk.Popover.$gtype) as Gtk.Popover | null
+    const focus = () => GLib.timeout_add(GLib.PRIORITY_DEFAULT, REFOCUS_MS, () => (focusWindow(address), GLib.SOURCE_REMOVE))
+    if (!popover?.visible) return void focus()
+    const id = popover.connect("closed", () => (popover.disconnect(id), focus()))
+    dismiss(popover)
+  }
+
+  // Goes to the app's window if it has one; `fresh` always starts it
+  const launch = async (a: App, fresh = false) => {
     const ids = [a.entry, ...recentIds.get().filter((e) => e !== a.entry)].slice(0, RECENT_MAX)
     setRecentIds(ids)
     saveRecent(ids)
+    const address = fresh ? null : await windowOf(a)
+    if (address) return closeAndFocus(address)
+    launchApp(a)
     close()
   }
 
@@ -193,7 +207,7 @@ export function LauncherPanel() {
         } else if (showSelection.get()) {
           const a = current.get()
           const also = selected.get() - alsoStart.get()
-          if (a) launch(a)
+          if (a) launch(a, !!(state & Gdk.ModifierType.SHIFT_MASK))
           else if (also === 0) searchWebAndClose(query.get().trim())
           else if (also === 1) runInTerminalAndClose(query.get().trim())
           else if (also === 2) searchNixpkgsAndClose(query.get().trim())
@@ -425,11 +439,13 @@ export function LauncherPanel() {
         <box spacing={14} visible={searching((s) => !s)}>
           <Hint keys={["arrows"]} label="move" />
           <Hint keys={["⏎"]} label="open" />
+          <Hint keys={["shift", "⏎"]} label="open new" />
           <Hint keys={["tab"]} label="grid" />
           <Hint keys={["esc"]} label="close" />
         </box>
         <box spacing={14} visible={searching}>
           <Hint keys={["⏎"]} label="open" />
+          <Hint keys={["shift", "⏎"]} label="open new" />
           <Hint keys={["ctrl", "⏎"]} label="run in terminal" />
           <Hint keys={["esc"]} label="clear" />
         </box>

@@ -54,6 +54,35 @@ export const launchApp = (a: App) => {
   execAsync([...UWSM_APP, ...(file ? ["gio", "launch", file] : [a.entry])]).catch(console.error)
 }
 
+// Window classes the app may use, in lower case
+const classesOf = (a: App) => {
+  const [command = "", ...args] = a.executable.split(/\s+/).filter(Boolean)
+  // Steam shortcuts all run `steam`, so only the game's own window counts
+  const game = a.executable.match(/steam:\/\/rungameid\/(\d+)/)
+  if (game) return [`steam_app_${game[1]}`]
+  const id = a.entry.replace(/\.desktop$/, "")
+  // Terminal apps here use `kitty --class tui-<id>`
+  const classes = [a.wm_class, id, `tui-${id}`]
+  // With real arguments the command is often just a wrapper (kitty, sh, xdg-open)
+  if (args.every((arg) => arg.startsWith("%"))) classes.push(GLib.path_get_basename(command))
+  return classes.filter(Boolean).map((c) => c.toLowerCase())
+}
+
+// Address of the app's most recently focused window, or null when it has none
+export const windowOf = async (a: App): Promise<string | null> => {
+  try {
+    const classes = classesOf(a)
+    const clients: any[] = JSON.parse(await execAsync(["hyprctl", "clients", "-j"]))
+    const windows = clients.filter(
+      (c) => c.mapped && [c.class, c.initialClass].some((name) => classes.includes(name.toLowerCase())),
+    )
+    return windows.sort((x, y) => x.focusHistoryID - y.focusHistoryID)[0]?.address ?? null
+  } catch (e) {
+    console.error(e)
+    return null
+  }
+}
+
 const hostOf = (term: string) => {
   if (/\s/.test(term) || !/[.:]/.test(term)) return null
   try {

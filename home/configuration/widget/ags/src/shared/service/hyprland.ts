@@ -13,6 +13,10 @@ export const hyprLua = (code: string) => execAsync(["hyprctl", "dispatch", `func
 // Starts a command from Hyprland, so it isn't tied to ags and its restarts
 export const hyprExec = (command: string) => hyprLua(`hl.dispatch(hl.dsp.exec_cmd(${JSON.stringify(command)}))`)
 
+// Focuses a window, switching to its workspace if needed
+export const focusWindow = (address: string) =>
+  execAsync(["hyprctl", "dispatch", `hl.dsp.focus({ window = "address:${address}" })`]).catch(console.error)
+
 // The monitor Hyprland has focused, kept up to date
 export const focusedMonitor = () => createBinding(hypr, "focusedMonitor")
 
