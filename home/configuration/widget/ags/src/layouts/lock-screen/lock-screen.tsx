@@ -11,6 +11,7 @@ import Gtk4SessionLock from "gi://Gtk4SessionLock"
 // Project
 import { applyCss, setScale } from "@shared/component/login-screen/common"
 import { MonitorFocusContext } from "@lib/context"
+import type { KeyInput } from "@shared/component/login-screen/login-card"
 import { focusedMonitorName } from "@shared/service/hyprland"
 import { outputs, viewers } from "@features/vnc/service/vnc"
 import { authenticate, pausePlayers, shutdown, userName, wallpaper } from "./service/lock-screen"
@@ -43,15 +44,19 @@ type WindowProps = {
   lockedAt: number
   // New notifications since locking (one counter for all the lock's windows)
   notifications: Accessor<number>
+  // Each window's key handler by connector, so the others can pass keys to the main one
+  keyInputs: Map<string, KeyInput>
   onUnlock: () => void
 }
 
-function LockWindow({ monitor, main, lockedAt, notifications, onUnlock }: WindowProps) {
+function LockWindow({ monitor, main, lockedAt, notifications, keyInputs, onUnlock }: WindowProps) {
   const [loggingIn, setLoggingIn] = createState(false)
   const [failed, setFailed] = createState(false)
   const user = createState(userName())[0]
   const note = createPoll(lockedFor(lockedAt), 30_000, () => lockedFor(lockedAt))
   const focused = createState(true)[0]
+
+  let window: Gtk.Window
 
   const submit = async (password: string) => {
     setFailed(false)
@@ -72,10 +77,17 @@ function LockWindow({ monitor, main, lockedAt, notifications, onUnlock }: Window
       application={app}
       cssClasses={["login-screen", "lock-screen"]}
       $={(self) => {
+        window = self
         setScale(monitor)
         // GTK fades focus rings out after a few seconds of no typing; keep them (as the greeter does)
         self.connect("notify::focus-visible", () => self.get_focus_visible() || self.set_focus_visible(true))
         self.set_focus_visible(true)
+        // Hyprland sends keys to the screen under the mouse; pass them on to the one with the card
+        const keys = new Gtk.EventControllerKey({ propagationPhase: Gtk.PropagationPhase.CAPTURE })
+        keys.connect("key-pressed", (_, keyval, _keycode, state) =>
+          main.get() !== monitor.connector && (keyInputs.get(main.get())?.(keyval, state) ?? false),
+        )
+        self.add_controller(keys)
       }}
     >
       <overlay>
@@ -119,6 +131,7 @@ function LockWindow({ monitor, main, lockedAt, notifications, onUnlock }: Window
             title="Locked"
             action="Unlock"
             note={note}
+            onKeyInput={(type) => keyInputs.set(monitor.connector ?? "", (...key) => relayKey(window, type, ...key))}
           />
           <box $type="overlay" cssClasses={["actions"]} valign={Gtk.Align.END}>
             <MachineInfo />
@@ -132,6 +145,29 @@ function LockWindow({ monitor, main, lockedAt, notifications, onUnlock }: Window
       </overlay>
     </Gtk.Window>
   )
+}
+
+const ARROWS = new Map([
+  [Gdk.KEY_Up, Gtk.DirectionType.UP],
+  [Gdk.KEY_Down, Gtk.DirectionType.DOWN],
+  [Gdk.KEY_Left, Gtk.DirectionType.LEFT],
+  [Gdk.KEY_Right, Gtk.DirectionType.RIGHT],
+])
+
+// Does what GTK would with a key if the window had the keyboard: Tab and arrows move focus, Enter
+// and Space press the focused button, and anything else goes to the password field
+function relayKey(window: Gtk.Window, type: KeyInput, keyval: number, state: Gdk.ModifierType) {
+  if (keyval === Gdk.KEY_Tab || keyval === Gdk.KEY_ISO_Left_Tab) {
+    const back = keyval === Gdk.KEY_ISO_Left_Tab || (state & Gdk.ModifierType.SHIFT_MASK) !== 0
+    window.set_focus_visible(true)
+    return window.child_focus(back ? Gtk.DirectionType.TAB_BACKWARD : Gtk.DirectionType.TAB_FORWARD)
+  }
+  const focus = window.get_focus()
+  if (!(focus instanceof Gtk.Button)) return type(keyval, state)
+  const arrow = ARROWS.get(keyval)
+  if (arrow !== undefined) return window.child_focus(arrow)
+  if ([Gdk.KEY_Return, Gdk.KEY_KP_Enter, Gdk.KEY_space].includes(keyval)) return focus.activate()
+  return false
 }
 
 // Held while locked, so a second request doesn't start another lock
@@ -171,6 +207,7 @@ export function lock() {
       dispose()
     }
     const notifications = notificationsSince()
+    const keyInputs = new Map<string, KeyInput>()
 
     instance.connect("monitor", (_, monitor: Gdk.Monitor) => {
       // If the card's screen is unplugged it moves to another, so there's always one to unlock with
@@ -180,7 +217,7 @@ export function lock() {
       })
       scope.onCleanup(() => monitor.disconnect(id))
       const window = scope.run(() =>
-        LockWindow({ monitor, main, lockedAt, notifications, onUnlock: () => instance.unlock() }),
+        LockWindow({ monitor, main, lockedAt, notifications, keyInputs, onUnlock: () => instance.unlock() }),
       ) as Gtk.Window
       // Shows the window; the library destroys it again on unlock
       instance.assign_window_to_monitor(window, monitor)
@@ -212,6 +249,7 @@ export function lockTest() {
     main: createState(monitor.connector ?? "")[0],
     lockedAt: GLib.get_real_time() / 1e6,
     notifications: notificationsSince(),
+    keyInputs: new Map(),
     onUnlock: () => app.quit(),
   }) as Gtk.Window
 

@@ -24,6 +24,8 @@ const CARET_INSET = 0.15
 const CARET_RAISE = 2
 const CARET_BLINK_MS = 530
 
+export type KeyInput = (keyval: number, state: Gdk.ModifierType) => boolean
+
 type Props = {
   user: Accessor<string>
   loggingIn: Accessor<boolean>
@@ -37,6 +39,8 @@ type Props = {
   action?: string
   // Dim line under the field when there's no error or caps warning to show
   note?: Accessor<string>
+  // Hands out a function that types a key into the field from another window (lock screen)
+  onKeyInput?: (type: KeyInput) => void
 }
 
 export default function LoginCard({
@@ -49,6 +53,7 @@ export default function LoginCard({
   title = "Login",
   action = "Login",
   note,
+  onKeyInput,
 }: Props) {
   const [shown, setShown] = createState(false)
   const keyboard = Gdk.Display.get_default()?.get_default_seat()?.get_keyboard()
@@ -77,7 +82,7 @@ export default function LoginCard({
       caret.marginTop = Math.max(0, Math.round(at.y + inset - CARET_RAISE))
       caret.heightRequest = Math.round(height - 2 * inset)
       const [selected] = entry.get_selection_bounds()
-      caret.visible = ok && text.has_focus && !selected
+      caret.visible = ok && text.is_focus() && !selected
       caret.opacity = 1
       if (blink) GLib.source_remove(blink)
       blink = GLib.timeout_add(GLib.PRIORITY_DEFAULT, CARET_BLINK_MS, () => {
@@ -91,6 +96,24 @@ export default function LoginCard({
   const submit = () => {
     if (!loggingIn.get()) onSubmit(entry.get_text())
   }
+
+  const setText = (text: string) => (entry.set_text(text), entry.set_position(-1))
+  onKeyInput?.((keyval, state) => {
+    if (loggingIn.get()) return false
+    const ctrl = (state & Gdk.ModifierType.CONTROL_MASK) !== 0
+    if (keyval === Gdk.KEY_Return || keyval === Gdk.KEY_KP_Enter) {
+      submit()
+      return true
+    }
+    if (keyval === Gdk.KEY_BackSpace) {
+      setText(ctrl ? "" : [...entry.get_text()].slice(0, -1).join(""))
+      return true
+    }
+    const code = Gdk.keyval_to_unicode(keyval)
+    if (code < 0x20 || code === 0x7f || ctrl || state & (Gdk.ModifierType.ALT_MASK | Gdk.ModifierType.SUPER_MASK)) return false
+    setText(entry.get_text() + String.fromCodePoint(code))
+    return true
+  })
 
   return (
     // Shakes on a wrong password; a wrapper, as a second animation on the card would replace its rise-in
@@ -131,6 +154,10 @@ export default function LoginCard({
                 for (const signal of ["notify::cursor-position", "notify::selection-bound", "notify::visibility", "map"] as const)
                   self.connect(signal, placeCaret)
                 text.connect("notify::has-focus", placeCaret)
+                // has-focus stays false while the keyboard is on another monitor's window
+                text.connect("state-flags-changed", placeCaret)
+                // The lock screen's card can move to another monitor, showing a field that never had focus
+                self.connect_after("map", () => self.grab_focus())
                 // Wrong password: start over with an empty field, without that counting as an edit
                 // that would hide the error straight away
                 failed.subscribe(() => {
