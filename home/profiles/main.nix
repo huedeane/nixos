@@ -24,6 +24,7 @@
     (configHomeDir + "/terminal/nix-search-tv/nix-search-tv.nix")
     (configHomeDir + "/terminal/fzf/fzf.nix")
     (configHomeDir + "/terminal/nh/nh.nix")
+    (configHomeDir + "/terminal/ncdeck/ncdeck.nix")
     (configHomeDir + "/compositor/hyprland/hyprland.nix")
     (configHomeDir + "/daemon/mpd/mpd.nix")
     (configHomeDir + "/daemon/music-sync/music-sync.nix")

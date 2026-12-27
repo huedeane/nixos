@@ -1,0 +1,3682 @@
+diff --git a/internal/api/comments.go b/internal/api/comments.go
+index 535869a..d61ab27 100644
+--- a/internal/api/comments.go
++++ b/internal/api/comments.go
+@@ -60,6 +60,23 @@ func (c *Client) ListComments(ctx context.Context, cardID, limit, offset int) ([
+ 	return out, nil
+ }
+ 
++// ListActivity returns the newest entries of a card's history. It needs the
++// Activity app, which Nextcloud ships enabled.
++func (c *Client) ListActivity(ctx context.Context, cardID, limit int) ([]Activity, error) {
++	q := url.Values{
++		"format":      []string{"json"},
++		"object_type": []string{"deck_card"},
++		"object_id":   []string{strconv.Itoa(cardID)},
++		"limit":       []string{strconv.Itoa(limit)},
++	}
++	u := c.BaseURL + "/ocs/v2.php/apps/activity/api/v2/activity/filter?" + q.Encode()
++	var env ocsEnvelope[[]Activity]
++	if err := c.doRaw(ctx, "GET", u, nil, &env); err != nil {
++		return nil, err
++	}
++	return env.OCS.Data, nil
++}
++
+ func (c *Client) AddComment(ctx context.Context, cardID int, message string, replyTo int) (*Comment, error) {
+ 	body := map[string]any{"message": message}
+ 	if replyTo > 0 {
+diff --git a/internal/api/types.go b/internal/api/types.go
+index 27ab8d0..5b0ee39 100644
+--- a/internal/api/types.go
++++ b/internal/api/types.go
+@@ -101,6 +101,14 @@ type Attachment struct {
+ 	Extended     map[string]any `json:"extendedData,omitempty"`
+ }
+ 
++type Activity struct {
++	ID      int       `json:"activity_id"`
++	User    string    `json:"user"`
++	Subject string    `json:"subject"`
++	Rich    []any     `json:"subject_rich"` // [template, parameters]
++	Time    time.Time `json:"datetime"`
++}
++
+ type Comment struct {
+ 	ID           int       `json:"id"`
+ 	ObjectID     int       `json:"objectId"`
+diff --git a/internal/tui/activity.go b/internal/tui/activity.go
+new file mode 100644
+index 0000000..765d6bf
+--- /dev/null
++++ b/internal/tui/activity.go
+@@ -0,0 +1,71 @@
++// SPDX-License-Identifier: GPL-3.0-or-later
++
++package tui
++
++import (
++	"fmt"
++	"regexp"
++	"strings"
++
++	"github.com/charmbracelet/x/ansi"
++	"github.com/raspbeguy/ncdeck/internal/api"
++)
++
++// The page already says which card, list and board this is, so those parts of
++// the sentence go. Wording in other languages is left as it is.
++var activityTrim = strings.NewReplacer(
++	"created card {card}", "created this card",
++	" in list {stack} on board {board}", "",
++	" on board {board}", "",
++	" from list {stackBefore}", " from {stackBefore}",
++	" to card {card}", "", " from card {card}", "", " of card {card}", "", " on card {card}", "",
++	" the card {card}", "", " card {card}", "",
++)
++
++var activityParam = regexp.MustCompile(`\{\w+\}`)
++
++func activityText(a api.Activity) string {
++	dim, text := subtleStyle, fg(colText)
++	if len(a.Rich) < 2 {
++		return dim.Render(a.Subject)
++	}
++	tpl, _ := a.Rich[0].(string)
++	params, _ := a.Rich[1].(map[string]any)
++	if tpl == "" {
++		return dim.Render(a.Subject)
++	}
++	tpl = activityTrim.Replace(strings.TrimPrefix(tpl, "You have "))
++	tpl = strings.Replace(tpl, "{user} has ", "{user} ", 1)
++
++	var out strings.Builder
++	for {
++		loc := activityParam.FindStringIndex(tpl)
++		if loc == nil {
++			out.WriteString(dim.Render(tpl))
++			return out.String()
++		}
++		out.WriteString(dim.Render(tpl[:loc[0]]))
++		name := tpl[loc[0]:loc[1]]
++		if p, ok := params[strings.Trim(name, "{}")].(map[string]any); ok {
++			name = fmt.Sprint(p["name"])
++		}
++		out.WriteString(text.Render(name))
++		tpl = tpl[loc[1]:]
++	}
++}
++
++func activityRows(as []api.Activity, w int) []string {
++	var rows []string
++	prev, times := "", 1
++	for _, a := range as {
++		row := fg(colFaint).Render(day(a.Time.Local())) + "  " + activityText(a)
++		if row == prev {
++			times++
++			rows[len(rows)-1] = ansi.Truncate(row+fg(colFaint).Render(fmt.Sprintf(" ×%d", times)), w, "…")
++			continue
++		}
++		prev, times = row, 1
++		rows = append(rows, ansi.Truncate(row, w, "…"))
++	}
++	return rows
++}
+diff --git a/internal/tui/app.go b/internal/tui/app.go
+index 13546a0..b627f8a 100644
+--- a/internal/tui/app.go
++++ b/internal/tui/app.go
+@@ -4,6 +4,7 @@ package tui
+ 
+ import (
+ 	"context"
++	"strings"
+ 
+ 	"github.com/charmbracelet/bubbles/spinner"
+ 	tea "github.com/charmbracelet/bubbletea"
+@@ -19,8 +20,7 @@ const (
+ 	screenCard
+ )
+ 
+-// chromeRows is what View()'s header + footer subtract from height before
+-// handing the remainder to each screen.
++// chromeRows is taken off the height handed to setCard and resize.
+ const chromeRows = 2
+ 
+ type Model struct {
+@@ -84,6 +84,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+ 		}
+ 		if m.card != nil {
+ 			m.card.resize(m.width, m.height-chromeRows)
++			m.card.sizeEditor(m.width, m.height)
+ 		}
+ 		return m, nil
+ 	case spinner.TickMsg:
+@@ -111,6 +112,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+ 	case boardOpenedMsg:
+ 		m.active = screenKanban
+ 		m.kanban = newKanbanModel(msg.boardID)
++		m.kanban.boardTitle = msg.title
+ 		m.kanban.boardColor = msg.color
+ 		m.kanban.width = m.width
+ 		m.loading = true
+@@ -119,6 +121,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+ 		return m, tea.Batch(m.loadStacks(msg.boardID), m.loadBoardInfo(msg.boardID))
+ 	case boardInfoMsg:
+ 		if m.onBoard(msg.boardID) {
++			if msg.title != "" {
++				m.kanban.boardTitle = msg.title
++			}
+ 			m.kanban.boardColor = msg.color
+ 			m.kanban.boardLabels = msg.labels
+ 		}
+@@ -157,6 +162,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+ 			return m, tea.Batch(
+ 				m.loadCard(m.card.boardID, m.card.stackID, m.card.cardID),
+ 				m.loadComments(m.card.cardID),
++				m.loadActivity(m.card.cardID),
+ 				m.loadAttachments(m.card.boardID, m.card.stackID, m.card.cardID),
+ 			)
+ 		}
+@@ -166,16 +172,34 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+ 		// the background; cardLoadedMsg replaces m.card.card when it arrives.
+ 		enter := m.enterCard(msg.boardID, msg.card)
+ 		refresh := m.loadCard(msg.boardID, msg.card.StackID, msg.card.ID)
++		if msg.full {
++			m.card.expand()
++		}
+ 		return m, tea.Batch(enter, refresh)
+ 	case cardLoadedMsg:
+ 		// Background card refresh; refreshMsg fires comments/attachments
+ 		// alongside this, so cardLoadedMsg only patches the card object.
+ 		if m.card != nil && m.card.cardID == msg.card.ID {
++			m.loading = false
++			// A load that started before an unsaved or newer tick is stale.
++			if m.card.busy() || msg.card.LastModified < m.card.card.LastModified {
++				return m, nil
++			}
++			// Keep an editor nobody typed in yet up to date.
++			if m.card.mode == cardModeEditDescription && msg.card.Description != m.card.card.Description && m.card.editor.Value() == m.card.editorStart {
++				m.card.editor.SetValue(msg.card.Description)
++				m.card.editorStart = m.card.editor.Value()
++			}
+ 			m.card.card = msg.card
+ 			m.card.stackID = msg.card.StackID
+ 			m.card.refreshBody()
+ 		}
+ 		return m, nil
++	case cardSavedMsg:
++		if m.card != nil && m.card.cardID == msg.cardID {
++			return m, m.card.onSaved(msg, m)
++		}
++		return m, nil
+ 	case reorderedMsg:
+ 		if m.onBoard(msg.boardID) {
+ 			m.kanban.reorderInFlight = false
+@@ -248,6 +272,14 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+ 			m.card.setComments(msg.comments)
+ 		}
+ 		return m, nil
++	case activityLoadedMsg:
++		if m.card != nil && m.card.cardID == msg.cardID {
++			m.card.activity = msg.activity
++		}
++		return m, nil
++	case uploadedMsg:
++		m.status = ""
++		return m.Update(refreshMsg{})
+ 	case attachmentsLoadedMsg:
+ 		if m.card != nil && m.card.cardID == msg.cardID {
+ 			m.card.setAttachments(msg.attachments)
+@@ -258,6 +290,8 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+ 		case "ctrl+c":
+ 			return m, tea.Quit
+ 		}
++		m.status = ""
++		m.errStr = ""
+ 	}
+ 
+ 	switch m.active {
+@@ -280,33 +314,50 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+ }
+ 
+ func (m *Model) View() string {
+-	header := titleStyle.Render("ncdeck")
+-	if m.loading {
+-		header += "  " + m.spinner.View()
++	if m.width < 30 || m.height < 10 {
++		return ""
+ 	}
+-	if m.status != "" {
+-		header += "  " + subtleStyle.Render(m.status)
+-	}
+-
+-	var body string
+ 	switch m.active {
+ 	case screenBoards:
+-		body = m.boards.View(m.width, m.height-chromeRows)
++		return m.boards.View(m, m.width, m.height)
+ 	case screenKanban:
+ 		if m.kanban != nil {
+-			body = m.kanban.View(m.width, m.height-chromeRows)
++			return m.kanban.View(m, m.width, m.height)
+ 		}
+ 	case screenCard:
+ 		if m.card != nil {
+-			body = m.card.View(m.width, m.height-chromeRows)
++			return m.card.View(m, m.width, m.height)
+ 		}
+ 	}
++	return ""
++}
+ 
+-	footer := ""
+-	if m.errStr != "" {
+-		footer = lipgloss.NewStyle().Foreground(colDanger).Render("error: " + m.errStr)
++// crumbs is the top title: ncdeck › board.
++func (m *Model) crumbs() string {
++	parts := []string{"ncdeck"}
++	if m.kanban != nil && m.kanban.boardTitle != "" {
++		parts = append(parts, m.kanban.boardTitle)
+ 	}
+-	return lipgloss.JoinVertical(lipgloss.Left, header, body, footer)
++	return strings.Join(parts, " › ")
++}
++
++// loadingNote is the spinner at the right end of the title rule.
++func (m *Model) loadingNote() string {
++	if !m.loading {
++		return ""
++	}
++	return fg(colSelected).Render(strings.TrimSpace(m.spinner.View()))
++}
++
++// hintRow shows an error or status instead of the key hints while one is set.
++func (m *Model) hintRow(w int, pairs ...[2]string) string {
++	if m.errStr != "" {
++		return fg(colDanger).Render("error: " + strings.ReplaceAll(m.errStr, "\n", " "))
++	}
++	if m.status != "" {
++		return fg(colGold).Render(m.status)
++	}
++	return keyHints(w, pairs...)
+ }
+ 
+ // filterVisibleBoards hides archived AND soft-deleted (deletedAt != 0)
+@@ -363,13 +414,23 @@ func (m *Model) loadComments(cardID int) tea.Cmd {
+ 	}
+ }
+ 
++func (m *Model) loadActivity(cardID int) tea.Cmd {
++	return func() tea.Msg {
++		as, err := m.client.ListActivity(m.ctx, cardID, 30)
++		if err != nil {
++			return activityLoadedMsg{cardID, nil} // non-fatal: no Activity app, or nothing yet
++		}
++		return activityLoadedMsg{cardID, as}
++	}
++}
++
+ func (m *Model) loadBoardInfo(boardID int) tea.Cmd {
+ 	return func() tea.Msg {
+ 		b, err := m.client.GetBoard(m.ctx, boardID)
+ 		if err != nil {
+ 			return boardInfoMsg{boardID: boardID} // non-fatal, keep defaults
+ 		}
+-		return boardInfoMsg{boardID: boardID, color: b.Color, labels: b.Labels}
++		return boardInfoMsg{boardID: boardID, title: b.Title, color: b.Color, labels: b.Labels}
+ 	}
+ }
+ 
+@@ -392,12 +453,7 @@ func (m *Model) setStatus(text string) {
+ 	m.status = text
+ }
+ 
+-func (m *Model) accent() lipgloss.Color {
+-	if m.kanban != nil {
+-		return m.kanban.accentColor()
+-	}
+-	return colSelected
+-}
++func (m *Model) accent() lipgloss.Color { return colSelected }
+ 
+ func (m *Model) onBoard(boardID int) bool {
+ 	return m.kanban != nil && m.kanban.boardID == boardID
+@@ -422,6 +478,7 @@ func (m *Model) enterCard(boardID int, card *api.Card) tea.Cmd {
+ 	m.card.setCard(card, m.width, m.height-chromeRows)
+ 	return tea.Batch(
+ 		m.loadComments(card.ID),
++		m.loadActivity(card.ID),
+ 		m.loadAttachments(boardID, card.StackID, card.ID),
+ 	)
+ }
+diff --git a/internal/tui/app_test.go b/internal/tui/app_test.go
+index 6f1d98e..08f3463 100644
+--- a/internal/tui/app_test.go
++++ b/internal/tui/app_test.go
+@@ -7,7 +7,6 @@ import (
+ 	"errors"
+ 	"testing"
+ 
+-	"github.com/charmbracelet/lipgloss"
+ 	"github.com/raspbeguy/ncdeck/internal/api"
+ )
+ 
+@@ -166,8 +165,8 @@ func TestModel_Accent_UsesBoardColorWhenAvailable(t *testing.T) {
+ 	m := newRoutingModel()
+ 	m.kanban = newKanbanModel(1)
+ 	m.kanban.boardColor = "deadbe"
+-	if got := m.accent(); got != lipgloss.Color("#deadbe") {
+-		t.Errorf("accent: got %q, want %q", got, "#deadbe")
++	if got := m.accent(); got != colSelected {
++		t.Errorf("accent: got %q, want %q", got, colSelected)
+ 	}
+ }
+ 
+diff --git a/internal/tui/boards_view.go b/internal/tui/boards_view.go
+index c44701f..7b6a4d9 100644
+--- a/internal/tui/boards_view.go
++++ b/internal/tui/boards_view.go
+@@ -9,6 +9,7 @@ import (
+ 	"github.com/charmbracelet/bubbles/textinput"
+ 	tea "github.com/charmbracelet/bubbletea"
+ 	"github.com/charmbracelet/lipgloss"
++	"github.com/charmbracelet/x/ansi"
+ 	"github.com/raspbeguy/ncdeck/internal/api"
+ )
+ 
+@@ -91,7 +92,7 @@ func (b boardsModel) Update(msg tea.Msg, root *Model) (boardsModel, tea.Cmd) {
+ 		case "enter", "l", "right":
+ 			if len(b.boards) > 0 {
+ 				board := b.boards[b.cursor]
+-				return b, func() tea.Msg { return boardOpenedMsg{boardID: board.ID, color: board.Color} }
++				return b, func() tea.Msg { return boardOpenedMsg{boardID: board.ID, title: board.Title, color: board.Color} }
+ 			}
+ 		case "n":
+ 			b.titleInput = newBoardTitleInput("new board title", "")
+@@ -247,38 +248,23 @@ func (b boardsModel) cmdDelete(root *Model, id int) tea.Cmd {
+ 	}
+ }
+ 
+-func (b boardsModel) View(width, height int) string {
+-	if b.mode == boardsModeNewTitle || b.mode == boardsModeEditTitle {
+-		title := "New board"
+-		hint := "⏎ create   esc cancel"
++func (b boardsModel) View(root *Model, width, height int) string {
++	base := b.viewList(root, width, height)
++	switch {
++	case b.mode == boardsModeNewTitle || b.mode == boardsModeEditTitle:
++		title, hint := "New board", "⏎ create   esc cancel"
+ 		if b.mode == boardsModeEditTitle {
+-			title = "Rename board"
+-			hint = "⏎ save   esc cancel"
++			title, hint = "Rename board", "⏎ save   esc cancel"
+ 		}
+-		body := lipgloss.JoinVertical(lipgloss.Left,
+-			lipgloss.NewStyle().Foreground(colSelected).Bold(true).Render(title),
+-			"",
+-			inputBoxStyle.Render(b.titleInput.View()),
+-			"",
+-			helpStyle.Render(hint),
+-		)
+-		return lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center,
+-			modalStyle.BorderForeground(colSelected).Padding(1, 3).Render(body))
+-	}
+-	if b.mode == boardsModeEditColor {
+-		body := lipgloss.JoinVertical(lipgloss.Left,
+-			lipgloss.NewStyle().Foreground(colSelected).Bold(true).Render(fmt.Sprintf("Recolour board %q", b.boards[b.cursor].Title)),
+-			"",
+-			b.picker.view(),
+-		)
+-		return lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center,
+-			modalStyle.BorderForeground(colSelected).Padding(1, 3).Render(body))
+-	}
+-	if b.mode == boardsModeConfirmDel {
+-		return lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, b.confirm.view())
+-	}
+-	if b.showHelp {
+-		return lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, renderHelp("Boards", []helpEntry{
++		body := lipgloss.JoinVertical(lipgloss.Left, inputBoxStyle.Render(b.titleInput.View()), "", hintLine(hint))
++		return overlay(base, dialogBox(title, body, colSelected), width, height)
++	case b.mode == boardsModeEditColor:
++		title := fmt.Sprintf("Recolour %q", b.boards[b.cursor].Title)
++		return overlay(base, dialogBox(title, b.picker.view(), colSelected), width, height)
++	case b.mode == boardsModeConfirmDel:
++		return overlay(base, b.confirm.view(), width, height)
++	case b.showHelp:
++		return overlay(base, renderHelp("Boards", []helpEntry{
+ 			{"j / k or ↑/↓", "navigate"},
+ 			{"g / G", "first / last"},
+ 			{"⏎ or l", "open board"},
+@@ -289,36 +275,48 @@ func (b boardsModel) View(width, height int) string {
+ 			{"r", "refresh"},
+ 			{"q / esc", "quit"},
+ 			{"?", "toggle this help"},
+-		}, colSelected))
++		}, colSelected), width, height)
+ 	}
+-	if len(b.boards) == 0 {
+-		return subtleStyle.Render("\n  No boards (press n to create one, r to refresh, q to quit).\n")
++	return base
++}
++
++func (b boardsModel) viewList(root *Model, width, height int) string {
++	boxW, boxH := width-2, max(height-screenChromeRows, 4)
++	rowW := boxW - 2
++
++	rows := []string{""}
++	if len(b.boards) == 0 && !root.loading {
++		rows = append(rows, subtleStyle.Render("  No boards yet, press n to create one"))
+ 	}
+-	rows := []string{
+-		titleStyle.Background(colSubtle).Render(" Boards "),
+-		"",
+-	}
+-	for i, board := range b.boards {
++	// Keep the cursor in view when there are more boards than rows.
++	first := max(b.cursor-(boxH-4), 0)
++	for i := first; i < len(b.boards); i++ {
++		board := b.boards[i]
+ 		hex := board.Color
+ 		if hex == "" {
+ 			hex = "888888"
+ 		}
+-		boardCol := lipgloss.Color("#" + hex)
+-		marker := "  "
++		st, marker := lipgloss.NewStyle(), " "
++		title, owner := st.Foreground(colText), st.Foreground(colFaint)
+ 		if i == b.cursor {
+-			marker = lipgloss.NewStyle().Foreground(boardCol).Render("▌ ")
++			st = st.Background(colFill)
++			marker = fg(colSelected).Render("▌")
++			title, owner = st.Foreground(colText).Bold(true), st.Foreground(colSubtle)
+ 		}
+-		swatch := lipgloss.NewStyle().Background(boardCol).Render("   ")
+-		title := board.Title
+-		if i == b.cursor {
+-			title = lipgloss.NewStyle().Foreground(boardCol).Bold(true).Render(title)
+-		}
+-		meta := subtleStyle.Render(fmt.Sprintf("  #%d  %s", board.ID, board.OwnerRaw.UID))
++		name := board.Title
+ 		if board.Archived {
+-			meta += subtleStyle.Render("  [archived]")
++			name += " (archived)"
+ 		}
+-		rows = append(rows, marker+swatch+" "+title+meta)
++		meta := st.Foreground(colSubtle).Render(fmt.Sprintf("#%d", board.ID)) + st.Render("   ") + owner.Render(board.OwnerRaw.UID) + st.Render("  ")
++		left := marker + st.Render(" ") + st.Foreground(lipgloss.Color("#"+hex)).Render("██") + st.Render(" ") +
++			title.Render(ansi.Truncate(name, max(rowW-lipgloss.Width(meta)-6, 0), "…"))
++		gap := max(rowW-lipgloss.Width(left)-lipgloss.Width(meta), 0)
++		rows = append(rows, left+st.Render(strings.Repeat(" ", gap))+meta)
+ 	}
+-	rows = append(rows, "", helpStyle.Render("↑/↓ ⏎ open   n new   e rename   c colour   x delete   ? help   q quit"))
+-	return lipgloss.NewStyle().Padding(1, 2).Render(lipgloss.JoinVertical(lipgloss.Left, rows...))
++
++	body := titledBox("Boards", fmt.Sprint(len(b.boards)), rows, boxW, boxH, colLine)
++	hint := root.hintRow(width-2, [][2]string{
++		{"↑ ↓", "move"}, {"⏎", "open"}, {"n", "new"}, {"e", "rename"}, {"c", "colour"}, {"x", "delete"}, {"?", "help"}, {"q", "quit"},
++	}...)
++	return screenView("ncdeck", root.loadingNote(), body, hint, width, height)
+ }
+diff --git a/internal/tui/card_page.go b/internal/tui/card_page.go
+new file mode 100644
+index 0000000..0d06f19
+--- /dev/null
++++ b/internal/tui/card_page.go
+@@ -0,0 +1,722 @@
++// SPDX-License-Identifier: GPL-3.0-or-later
++
++package tui
++
++import (
++	"fmt"
++	"os"
++	"path/filepath"
++	"strings"
++	"time"
++
++	"github.com/charmbracelet/bubbles/textinput"
++	tea "github.com/charmbracelet/bubbletea"
++	"github.com/charmbracelet/lipgloss"
++	"github.com/charmbracelet/x/ansi"
++	"github.com/raspbeguy/ncdeck/internal/api"
++)
++
++// cardFocus is the section the movement keys act on; tab cycles through them.
++type cardFocus int
++
++const (
++	focusDescription cardFocus = iota
++	focusComments
++	focusDetails
++	focusAttachments
++	focusMove
++	focusCount
++)
++
++const (
++	cardMinSideWidth  = 90 // narrower pages drop the right-hand column
++	cardMinTwoColumns = 64 // narrower text areas keep the checklist in one column
++	cardLabelCol      = 11
++
++	// The popup is half the terminal each way, but never smaller than this.
++	popupMinWidth  = 60
++	popupMinHeight = 18
++)
++
++// cardLayout is the page split into cells, derived from the terminal size.
++type cardLayout struct {
++	bodyH, leftW, sideW int
++	textW               int // text width inside the left box
++	topH, bottomH       int // description area and comments area rows
++}
++
++func newCardLayout(w, h int) cardLayout {
++	l := cardLayout{bodyH: max(h-screenChromeRows, 3), leftW: max(w-2, 8)}
++	if w >= cardMinSideWidth {
++		l.sideW = min(max(l.leftW*27/100, 28), 44)
++		l.leftW -= l.sideW + 2
++	}
++	l.textW = max(l.leftW-4, 1)
++	inner := l.bodyH - 2
++	if inner >= 15 {
++		l.bottomH = min(max(inner/3, 7), 16)
++	}
++	l.topH = max(inner-l.bottomH, 1)
++	return l
++}
++
++// newPopupLayout is the overview popup: one text column, no side boxes.
++func newPopupLayout(w, h int) cardLayout {
++	l := cardLayout{leftW: min(max(w/2, popupMinWidth), w), bodyH: min(max(h/2, popupMinHeight), h)}
++	l.textW = max(l.leftW-4, 1)
++	l.topH = max(l.bodyH-frameChromeRows, 1)
++	return l
++}
++
++// expand turns the popup into the full page.
++func (m *cardModel) expand() {
++	m.full = true
++	m.setSize(m.termW, m.termH)
++	m.refreshBody()
++	m.showCursor()
++}
++
++func (m *cardModel) viewPopup(root *Model) string {
++	l := m.layout
++	hint := hintLine("⏎ add   esc done")
++	if m.mode != cardModeAddItem {
++		pick := "check"
++		if m.checkCursor == len(m.checkRows)-1 {
++			pick = "add item"
++		}
++		hint = root.hintRow(l.leftW-4, [][2]string{
++			{"e", "expand"}, {"space", pick}, {"p", "priority"}, {"d", "due"}, {"m", "move"}, {"?", "help"}, {"esc", "close"},
++		}...)
++	}
++	list := ""
++	if root.kanban != nil && len(root.kanban.stacks) > 0 {
++		list = root.kanban.stacks[m.currentStack(root)].Title
++	}
++	return frame(m.card.Title, list, m.vp.View(), hint, l.leftW, l.bodyH)
++}
++
++func day(t time.Time) string {
++	if t.Year() != time.Now().Year() {
++		return t.Format("Jan 02 2006")
++	}
++	return t.Format("Jan 02")
++}
++
++// refreshBody rebuilds the description area, which scrolls on its own.
++func (m *cardModel) refreshBody() {
++	if m.card == nil {
++		return
++	}
++	w := m.vp.Width
++	var out []string
++	add := func(block string) { out = append(out, strings.Split(block, "\n")...) }
++
++	if m.layout.sideW == 0 {
++		for _, r := range m.detailRows(nil) {
++			if r.value != "" {
++				add(subtleStyle.Width(cardLabelCol).Render(r.name) + ansi.Truncate(r.value, max(w-cardLabelCol, 1), "…"))
++			}
++		}
++		if !m.full {
++			for _, n := range []struct {
++				name string
++				n    int
++			}{{"Comments", len(m.comments)}, {"Files", len(m.attach)}} {
++				if n.n > 0 {
++					add(subtleStyle.Width(cardLabelCol).Render(n.name) + fg(colText).Render(fmt.Sprint(n.n)))
++				}
++			}
++		}
++		if len(out) > 0 {
++			add(fg(colLine).Render(strings.Repeat("┄", w)))
++		}
++	} else if m.layout.topH >= 20 {
++		add("")
++	}
++
++	items := parseChecklist(m.card.Description)
++	note := ""
++	if len(items) > 0 {
++		note = fmt.Sprintf("%d/%d", checklistDone(items), len(items))
++	}
++	add(fg(colGold).Bold(true).Render("Description") + "  " + subtleStyle.Render(note))
++	add("")
++	if desc := withoutChecklist(m.card.Description); desc != "" {
++		add(strings.Trim(renderMarkdown(desc, w), "\n"))
++		add("")
++	}
++
++	m.checkCursor = max(min(m.checkCursor, len(items)), 0)
++	m.checkRows = m.checkRows[:0]
++	m.perColumn = len(items)
++	colW := w
++	if half := (w - 2) / 2; w >= cardMinTwoColumns && len(items) > 6 {
++		longest := 0
++		for _, it := range items {
++			longest = max(longest, lipgloss.Width(it.text))
++		}
++		if longest+4 <= half {
++			colW, m.perColumn = half, (len(items)+1)/2
++		}
++	}
++	if colW == w {
++		for i, it := range items {
++			m.checkRows = append(m.checkRows, len(out))
++			add(m.renderCheck(it, i, w))
++		}
++	} else {
++		for i := 0; i < m.perColumn; i++ {
++			row := m.renderCheck(items[i], i, colW)
++			if j := i + m.perColumn; j < len(items) {
++				row += "  " + m.renderCheck(items[j], j, colW)
++			}
++			add(row)
++		}
++		for i := range items {
++			m.checkRows = append(m.checkRows, len(out)-m.perColumn+i%m.perColumn)
++		}
++	}
++	if len(items) > 0 {
++		add("")
++	}
++
++	// The add row is the last stop of the checklist cursor.
++	m.checkRows = append(m.checkRows, len(out))
++	switch {
++	case m.mode == cardModeAddItem:
++		add(fg(colSelected).Render("▌") + subtleStyle.Render("□ ") + m.itemI.View())
++	case m.focus == focusDescription && m.checkCursor == len(items):
++		add(fg(colSelected).Render("▌") + lipgloss.NewStyle().Background(colFill).Foreground(colText).Width(min(w-1, 20)).Render("+ add item"))
++	default:
++		add(" " + fg(colFaint).Render("+ add item"))
++	}
++
++	m.vp.SetContent(strings.Join(out, "\n"))
++}
++
++func (m *cardModel) renderCheck(it checklistItem, i, w int) string {
++	box, mark, text := "□ ", fg(colSubtle), fg(colText)
++	if it.done {
++		box, mark, text = "✓ ", fg(colGreen), fg(colFaint)
++	}
++	marker := " "
++	if m.focus == focusDescription && m.mode == cardModeView && i == m.checkCursor {
++		marker = fg(colSelected).Render("▌")
++		mark, text = mark.Background(colFill), text.Background(colFill)
++		if !it.done {
++			text = text.Bold(true)
++		}
++	}
++	body := text.Width(max(w-3, 1)).Render(it.text)
++	// Wrapped lines hang under the text, with the fill running all the way down.
++	left := mark.Render(box)
++	for n := lipgloss.Height(body); n > 1; n-- {
++		left += "\n" + mark.Render("  ")
++	}
++	return lipgloss.JoinHorizontal(lipgloss.Top, marker, left, body)
++}
++
++// showCursor scrolls the description area so the checklist cursor is visible.
++func (m *cardModel) showCursor() {
++	if m.checkCursor >= len(m.checkRows) {
++		return
++	}
++	row := m.checkRows[m.checkCursor]
++	switch {
++	case m.checkCursor == 0 && row < m.vp.Height:
++		m.vp.SetYOffset(0)
++	case row < m.vp.YOffset:
++		m.vp.SetYOffset(row)
++	case row >= m.vp.YOffset+m.vp.Height:
++		m.vp.SetYOffset(row - m.vp.Height + 1)
++	}
++}
++
++func (m *cardModel) setFocus(f cardFocus, root *Model) {
++	m.focus = f
++	if f == focusMove {
++		m.moveTarget = m.currentStack(root)
++	}
++	m.refreshBody()
++}
++
++func (m *cardModel) cycleFocus(delta int, root *Model) {
++	f := m.focus
++	for {
++		f = (f + cardFocus(delta) + focusCount) % focusCount
++		if f == focusComments && m.layout.bottomH == 0 || f > focusComments && m.layout.sideW == 0 {
++			continue
++		}
++		break
++	}
++	m.setFocus(f, root)
++}
++
++func (m *cardModel) currentStack(root *Model) int {
++	if root.kanban != nil {
++		for i, s := range root.kanban.stacks {
++			if s.ID == m.card.StackID {
++				return i
++			}
++		}
++	}
++	return 0
++}
++
++// navigate handles the movement and select keys for the focused section.
++func (m *cardModel) navigate(key string, root *Model) (handled bool, cmd tea.Cmd) {
++	dx, dy, pick := 0, 0, false
++	switch key {
++	case "h", "left":
++		dx = -1
++	case "l", "right":
++		dx = 1
++	case "k", "up":
++		dy = -1
++	case "j", "down":
++		dy = 1
++	case " ", "enter":
++		pick = true
++	default:
++		return false, nil
++	}
++	switch m.focus {
++	case focusDescription:
++		items := len(m.checkRows) - 1
++		if pick {
++			if m.checkCursor >= items {
++				m.openItemInput()
++				return true, nil
++			}
++			return true, m.toggleCheck(root)
++		}
++		// A card with only text scrolls instead.
++		if items == 0 && m.vp.TotalLineCount() > m.vp.Height {
++			m.vp.SetYOffset(m.vp.YOffset + dy)
++			return true, nil
++		}
++		next := m.checkCursor + dy
++		if dx != 0 && m.perColumn < items && m.checkCursor < items {
++			if col := m.checkCursor / m.perColumn; col+dx == 0 || col+dx == 1 {
++				next = min(m.checkCursor+dx*m.perColumn, items-1)
++			}
++		}
++		m.checkCursor = max(min(next, items), 0)
++		m.refreshBody()
++		m.showCursor()
++	case focusComments:
++		if pick {
++			m.openCommentInput()
++			return true, nil
++		}
++		m.commentScroll = max(m.commentScroll+dy, 0)
++	case focusDetails:
++		rows := m.detailRows(root)
++		if pick {
++			if k := rows[m.detailCursor].key; k != "" {
++				_, cmd = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(k)}, root)
++			}
++			return true, cmd
++		}
++		// Only rows with an action can be selected.
++		for i := m.detailCursor + dy; dy != 0 && i >= 0 && i < len(rows); i += dy {
++			if rows[i].key != "" {
++				m.detailCursor = i
++				break
++			}
++		}
++	case focusAttachments:
++		if pick {
++			m.openFileInput()
++			return true, nil
++		}
++		m.attachScroll = max(min(m.attachScroll+dy, len(m.attach)-1), 0)
++	case focusMove:
++		if root.kanban == nil || len(root.kanban.stacks) == 0 {
++			return true, nil
++		}
++		if pick {
++			return true, m.moveTo(root, root.kanban.stacks[m.moveTarget].ID)
++		}
++		m.moveTarget = max(min(m.moveTarget+dy, len(root.kanban.stacks)-1), 0)
++	}
++	return true, nil
++}
++
++func newInput(placeholder string, w int) textinput.Model {
++	ti := textinput.New()
++	ti.Prompt = ""
++	ti.Placeholder = placeholder
++	ti.TextStyle = fg(colText)
++	ti.PlaceholderStyle = fg(colFaint)
++	ti.Width = max(w, 5)
++	ti.Focus()
++	return ti
++}
++
++func (m *cardModel) openItemInput() {
++	m.focus, m.mode = focusDescription, cardModeAddItem
++	m.itemI = newInput("new item, ⏎ to add", m.vp.Width-5)
++	m.checkCursor = len(parseChecklist(m.card.Description))
++	m.refreshBody()
++	m.showCursor()
++}
++
++func (m *cardModel) openCommentInput() {
++	m.mode = cardModeAddComment
++	m.commentI = newInput("write a comment…", m.commentsWidth()-3)
++	if m.layout.bottomH > 0 {
++		m.focus, m.commentScroll = focusComments, 0
++	}
++	m.refreshBody()
++}
++
++func (m *cardModel) openFileInput() {
++	m.mode = cardModeAttach
++	m.fileI = newInput("~/path/to/file", 50)
++}
++
++// addItem appends a box after the last one, or at the end of the text.
++func addChecklistItem(desc, text string) string {
++	lines := strings.Split(desc, "\n")
++	items := parseChecklist(desc)
++	if len(items) == 0 {
++		desc = strings.TrimRight(desc, " \r\n")
++		if desc != "" {
++			desc += "\n\n"
++		}
++		return desc + "- [ ] " + text
++	}
++	at := items[len(items)-1].line
++	last := lines[at]
++	line := last[:strings.Index(last, "[")] + "[ ] " + text
++	out := append([]string{}, lines[:at+1]...)
++	out = append(out, line)
++	return strings.Join(append(out, lines[at+1:]...), "\n")
++}
++
++func (m *cardModel) upload(root *Model, path string) tea.Cmd {
++	if rest, ok := strings.CutPrefix(path, "~/"); ok {
++		if home, err := os.UserHomeDir(); err == nil {
++			path = filepath.Join(home, rest)
++		}
++	}
++	root.setStatus("uploading " + filepath.Base(path) + "…")
++	boardID, stackID, cardID := m.boardID, m.card.StackID, m.card.ID
++	return func() tea.Msg {
++		if _, err := root.client.UploadAttachment(root.ctx, boardID, stackID, cardID, path); err != nil {
++			return errMsg{err}
++		}
++		return uploadedMsg{}
++	}
++}
++
++type detailRow struct {
++	name, value string
++	key         string // the card key that changes it, "" when read-only
++}
++
++// detailRows lists the card's fields. A nil root leaves out the list name and
++// the dates, for the compact rows on narrow pages.
++func (m *cardModel) detailRows(root *Model) []detailRow {
++	text, none := fg(colText), ""
++	if root != nil {
++		none = fg(colFaint).Render("none")
++	}
++	or := func(s string) string {
++		if s == "" {
++			return none
++		}
++		return s
++	}
++	prio, rest := splitPriority(m.card.Labels)
++	due := ""
++	if t, ok := parseDue(m.card.DueDate); ok {
++		layout := day(t)
++		if t.Hour() != 0 || t.Minute() != 0 {
++			layout += t.Format(" 15:04")
++		}
++		st := text
++		if t.Before(time.Now()) && m.card.Done == nil {
++			st = dueOverdueStyle
++		}
++		due = st.Render(layout) + fg(colFaint).Render(" · "+relativeDay(dayDiff(time.Now(), t)))
++	}
++	var who []string
++	for _, a := range m.card.AssignedUsers {
++		who = append(who, a.UID)
++	}
++
++	var rows []detailRow
++	if root != nil && root.kanban != nil && len(root.kanban.stacks) > 0 {
++		rows = append(rows, detailRow{"Column", text.Render(root.kanban.stacks[m.currentStack(root)].Title), "m"})
++	}
++	rows = append(rows,
++		detailRow{"Priority", or(labelTags(prio)), "p"},
++		detailRow{"Due", or(due), "d"},
++		detailRow{"Assigned", or(text.Render(strings.Join(who, ", "))), ""},
++		detailRow{"Labels", or(labelTags(rest)), "L"},
++	)
++	if len(who) == 0 {
++		rows[len(rows)-2].value = none
++	}
++	if t, ok := parseDue(m.card.Done); ok {
++		rows = append(rows, detailRow{"Done", fg(colGreen).Render(day(t)), "D"})
++	}
++	if m.card.Archived {
++		rows = append(rows, detailRow{"Archived", dueOverdueStyle.Render("yes"), "A"})
++	}
++	if root != nil {
++		for _, d := range []struct {
++			name string
++			at   int64
++		}{{"Created", m.card.CreatedAt}, {"Modified", m.card.LastModified}} {
++			if d.at > 0 {
++				rows = append(rows, detailRow{d.name, subtleStyle.Render(day(time.Unix(d.at, 0))), ""})
++			}
++		}
++	}
++	return rows
++}
++
++func (m *cardModel) viewPage(root *Model, width, height int) string {
++	border := func(f ...cardFocus) lipgloss.Color {
++		for _, x := range f {
++			if m.focus == x {
++				return colSelected
++			}
++		}
++		return colLine
++	}
++	var rows []string
++	for _, l := range strings.Split(m.vp.View(), "\n") {
++		rows = append(rows, " "+l)
++	}
++	for len(rows) < m.layout.topH {
++		rows = append(rows, "")
++	}
++	rows = append(rows[:m.layout.topH], m.viewBottom()...)
++	body := titledBox(m.card.Title, "", rows, m.layout.leftW, m.layout.bodyH, border(focusDescription, focusComments))
++	if m.layout.sideW > 0 {
++		body = lipgloss.JoinHorizontal(lipgloss.Top, body, "  ", m.viewSide(root, border))
++	}
++
++	var hint string
++	if m.mode == cardModeAddItem {
++		hint = hintLine("⏎ add   esc done")
++	} else if m.mode == cardModeAddComment {
++		hint = hintLine("⏎ post   esc cancel")
++	} else {
++		pick := [2]string{"space", "check"}
++		switch {
++		case m.focus == focusComments:
++			pick[1] = "write"
++		case m.focus == focusDetails:
++			pick[1] = "change"
++		case m.focus == focusAttachments:
++			pick[1] = "attach"
++		case m.focus == focusMove:
++			pick[1] = "move here"
++		case m.checkCursor == len(m.checkRows)-1:
++			pick[1] = "add"
++		}
++		hint = root.hintRow(width-2, [][2]string{
++			{"tab", "section"}, {"j k", "move"}, pick, {"a", "add item"}, {"e", "edit"}, {"c", "comment"},
++			{"p", "priority"}, {"d", "due"}, {"m", "move"}, {"?", "help"}, {"esc", "back to board"},
++		}...)
++	}
++	return screenView(root.crumbs(), root.loadingNote(), body, hint, width, height)
++}
++
++// commentsWidth is the text width of the comments half.
++func (m *cardModel) commentsWidth() int {
++	if m.layout.textW < cardMinTwoColumns {
++		return m.layout.textW
++	}
++	return (m.layout.textW - 3) / 2
++}
++
++func (m *cardModel) viewBottom() []string {
++	h := m.layout.bottomH
++	if h == 0 {
++		return nil
++	}
++	w := m.commentsWidth()
++	heading := func(name, note string) string {
++		return fg(colGold).Bold(true).Render(name) + " " + subtleStyle.Render(note)
++	}
++
++	var left []string
++	for i, c := range m.comments {
++		who := c.ActorDisplay
++		if who == "" {
++			who = c.ActorID
++		}
++		if i > 0 {
++			left = append(left, "")
++		}
++		left = append(left, fg(colSelected).Render(who)+fg(colFaint).Render(" · "+day(c.CreationDT.Local())))
++		left = append(left, strings.Split(fg(colText).Width(w).Render(c.Message), "\n")...)
++	}
++	room := h - 5 // rule, heading, blank, and the write row with a blank above it
++	m.commentScroll = max(min(m.commentScroll, len(left)-room), 0)
++	left = left[m.commentScroll:min(len(left), m.commentScroll+room)]
++	if len(left) > 0 {
++		left = append(left, "")
++	}
++	write := fg(colFaint).Render("▏ write a comment…")
++	if m.mode == cardModeAddComment {
++		write = fg(colSelected).Render("▌ ") + m.commentI.View()
++	} else if m.focus == focusComments {
++		write = fg(colSelected).Render("▌ ") + subtleStyle.Render("write a comment…")
++	}
++	left = append([]string{heading("Comments", fmt.Sprint(len(m.comments))), ""}, append(left, write)...)
++
++	out := []string{" " + fg(colLine).Render(strings.Repeat("─", m.layout.textW))}
++	if w == m.layout.textW {
++		for _, l := range left {
++			out = append(out, " "+l)
++		}
++		return out
++	}
++	right := append([]string{heading("Activity", ""), ""}, activityRows(m.activity, m.layout.textW-w-3)...)
++	for i := 0; i < h-1; i++ {
++		l, r := "", ""
++		if i < len(left) {
++			l = left[i]
++		}
++		if i < len(right) {
++			r = right[i]
++		}
++		out = append(out, " "+clampLine(l, w)+fg(colLine).Render(" │ ")+r)
++	}
++	return out
++}
++
++func (m *cardModel) viewSide(root *Model, border func(...cardFocus) lipgloss.Color) string {
++	w := m.layout.sideW
++	inner := w - 2
++	pickRow := func(s string, on bool) string {
++		if on {
++			return fg(colSelected).Render("▌") + s
++		}
++		return " " + s
++	}
++
++	fields := m.detailRows(root)
++	m.detailCursor = min(m.detailCursor, len(fields)-1)
++	var lists []api.Stack
++	if root.kanban != nil {
++		lists = root.kanban.stacks
++	}
++	files := min(len(m.attach), 3)
++
++	// Blank rows go first when the terminal is short.
++	gap, pad := 1, 1
++	height := func() int {
++		return len(fields) + (len(fields)-1)*gap + 2*files + 1 + len(lists) + 3*2 + 2 + 6*pad
++	}
++	if height() > m.layout.bodyH {
++		gap = 0
++	}
++	if height() > m.layout.bodyH {
++		pad = 0
++	}
++	box := func(title, note string, rows []string, c lipgloss.Color) string {
++		if pad == 1 {
++			rows = append(append([]string{""}, rows...), "")
++		}
++		return titledBox(title, note, rows, w, len(rows)+2, c)
++	}
++
++	var details []string
++	for i, f := range fields {
++		if i > 0 && gap == 1 {
++			details = append(details, "")
++		}
++		name := subtleStyle
++		if m.focus == focusDetails && i == m.detailCursor {
++			name = fg(colSelected).Bold(true)
++		}
++		details = append(details, pickRow(name.Width(cardLabelCol).Render(f.name)+f.value, m.focus == focusDetails && i == m.detailCursor))
++	}
++
++	var attach []string
++	m.attachScroll = max(min(m.attachScroll, len(m.attach)-files), 0)
++	for _, a := range m.attach[m.attachScroll : m.attachScroll+files] {
++		info := day(time.Unix(a.CreatedAt, 0))
++		if size, ok := a.Extended["filesize"].(float64); ok {
++			info = fileSize(int64(size)) + " · " + info
++		}
++		attach = append(attach, " "+fg(colSelected).Render("▤ ")+fg(colText).Render(ansi.Truncate(a.Data, inner-4, "…")), "   "+fg(colFaint).Render(info))
++	}
++	if pad == 1 && files > 0 {
++		attach = append(attach, "")
++	}
++	add := fg(colFaint)
++	if m.focus == focusAttachments {
++		add = fg(colText).Bold(true)
++	}
++	attach = append(attach, pickRow(add.Render("+ attach file"), m.focus == focusAttachments))
++
++	boxes := []string{
++		box("Details", "", details, border(focusDetails)),
++		"",
++		box("Attachments", fmt.Sprint(len(m.attach)), attach, border(focusAttachments)),
++		"",
++	}
++
++	target := -1
++	if m.focus == focusMove {
++		target = m.moveTarget
++	}
++	move := moveRows(lists, m.currentStack(root), target, inner-4)
++	// Scroll the lists when even the tight layout has no room for all.
++	room := max(m.layout.bodyH-lipgloss.Height(strings.Join(boxes, "\n"))-2-2*pad+1, 1)
++	move = window(move, m.moveTarget, room)
++	boxes = append(boxes, box("Move to", "", move, border(focusMove)))
++
++	rows := strings.Split(strings.Join(boxes, "\n"), "\n")
++	return strings.Join(rows[:min(len(rows), m.layout.bodyH)], "\n")
++}
++
++// moveRows lists the board's lists: a filled dot for the card's own list and a
++// marker on the one being picked (-1 for none).
++func moveRows(lists []api.Stack, current, target, w int) []string {
++	var rows []string
++	for i, s := range lists {
++		marker, dot, name := " ", subtleStyle.Render("○ "), subtleStyle
++		if i == current {
++			dot, name = fg(colSelected).Render("● "), fg(colText)
++		}
++		if i == target {
++			marker, name = fg(colSelected).Render("▌"), fg(colText).Bold(true)
++		}
++		rows = append(rows, marker+dot+name.Render(ansi.Truncate(s.Title, max(w, 1), "…")))
++	}
++	return rows
++}
++
++// window cuts rows to n, keeping the focused one in view.
++func window(rows []string, focus, n int) []string {
++	if len(rows) <= n {
++		return rows
++	}
++	first := max(min(focus-n/2, len(rows)-n), 0)
++	return rows[first : first+n]
++}
++
++func moveDialog(lists []api.Stack, current, target, termH int) string {
++	rows := window(moveRows(lists, current, target, 40), target, max(termH-8, 1))
++	return dialogBox("Move to", strings.Join(rows, "\n")+"\n\n"+hintLine("j / k pick   ⏎ move   esc cancel"), colSelected)
++}
++
++func fileSize(n int64) string {
++	switch {
++	case n >= 1<<20:
++		return fmt.Sprintf("%.1f MB", float64(n)/(1<<20))
++	case n >= 1<<10:
++		return fmt.Sprintf("%d KB", n>>10)
++	}
++	return fmt.Sprintf("%d B", n)
++}
+diff --git a/internal/tui/card_page_test.go b/internal/tui/card_page_test.go
+new file mode 100644
+index 0000000..634151a
+--- /dev/null
++++ b/internal/tui/card_page_test.go
+@@ -0,0 +1,214 @@
++// SPDX-License-Identifier: GPL-3.0-or-later
++
++package tui
++
++import (
++	"encoding/json"
++	"fmt"
++	"io"
++	"net/http"
++	"os"
++	"path/filepath"
++	"strings"
++	"testing"
++
++	tea "github.com/charmbracelet/bubbletea"
++	"github.com/charmbracelet/x/ansi"
++	"github.com/raspbeguy/ncdeck/internal/api"
++)
++
++func pageFixture(t *testing.T, desc string, h http.HandlerFunc) *Model {
++	root, k := newKanbanWithStubServer(t, h)
++	k.stacks = []api.Stack{{ID: 1, Title: "Guide"}, {ID: 2, Title: "Staging"}, {ID: 3, Title: "Catalog"}}
++	root.width, root.height = 140, 45
++	root.enterCard(7, &api.Card{ID: 9, StackID: 1, Title: "Supply Guide", Description: desc})
++	root.card.expand()
++	return root
++}
++
++func press(root *Model, keys ...string) (cmd tea.Cmd) {
++	for _, k := range keys {
++		msg := cardKey(k)
++		switch k {
++		case "tab":
++			msg = tea.KeyMsg{Type: tea.KeyTab}
++		case "enter":
++			msg = tea.KeyMsg{Type: tea.KeyEnter}
++		case "esc":
++			msg = tea.KeyMsg{Type: tea.KeyEsc}
++		}
++		_, cmd = root.Update(msg)
++	}
++	return cmd
++}
++
++func TestAddChecklistItem(t *testing.T) {
++	for _, c := range [][2]string{
++		{"", "- [ ] new"},
++		{"text\n", "text\n\n- [ ] new"},
++		{"- [x] a\nafter", "- [x] a\n- [ ] new\nafter"},
++		{"  * [ ] a", "  * [ ] a\n  * [ ] new"},
++	} {
++		if got := addChecklistItem(c[0], "new"); got != c[1] {
++			t.Errorf("%q: got %q", c[0], got)
++		}
++	}
++}
++
++func TestCardPage_TwoColumnNavigation(t *testing.T) {
++	desc := ""
++	for i := range 9 {
++		desc += fmt.Sprintf("- [ ] item%d\n", i)
++	}
++	root := pageFixture(t, desc, func(w http.ResponseWriter, r *http.Request) {})
++	m := root.card
++	if m.perColumn != 5 {
++		t.Fatalf("perColumn %d", m.perColumn)
++	}
++	press(root, "j", "l")
++	if m.checkCursor != 6 {
++		t.Errorf("l: got %d, want 6", m.checkCursor)
++	}
++	press(root, "l")
++	if m.checkCursor != 6 {
++		t.Errorf("l at the right edge should stay, got %d", m.checkCursor)
++	}
++	press(root, "h")
++	if m.checkCursor != 1 {
++		t.Errorf("h: got %d, want 1", m.checkCursor)
++	}
++	press(root, "j", "j", "j", "l")
++	if m.checkCursor != 8 {
++		t.Errorf("l past a short column should land on the last item, got %d", m.checkCursor)
++	}
++	press(root, "j", " ")
++	if m.mode != cardModeAddItem {
++		t.Errorf("space on the add row should open the input")
++	}
++}
++
++func TestCardPage_AddItemsInARow(t *testing.T) {
++	var last string
++	root := pageFixture(t, "- [ ] a", func(w http.ResponseWriter, r *http.Request) {
++		if r.Method == "PUT" {
++			var in api.UpdateCardInput
++			_ = json.NewDecoder(r.Body).Decode(&in)
++			last = in.Description
++			_ = json.NewEncoder(w).Encode(api.Card{ID: 9})
++		}
++	})
++	save := press(root, "a", "milk", "enter")
++	if press(root, "eggs", "enter") != nil {
++		t.Fatalf("second add must wait for the first save")
++	}
++	_, resend := root.Update(save())
++	_, _ = root.Update(resend())
++	if last != "- [ ] a\n- [ ] milk\n- [ ] eggs" {
++		t.Errorf("saved %q", last)
++	}
++	press(root, "esc")
++	if root.card.mode != cardModeView || root.card.busy() {
++		t.Errorf("esc should end adding")
++	}
++}
++
++func TestCardPage_SectionsMoveAndDetails(t *testing.T) {
++	var path string
++	root := pageFixture(t, "", func(w http.ResponseWriter, r *http.Request) { path = r.URL.Path })
++	m := root.card
++	cmd := press(root, "m", "j", "enter")
++	if cmd == nil || m.card.StackID != 2 {
++		t.Fatalf("move: stack %d", m.card.StackID)
++	}
++	if cmd(); !strings.Contains(path, "/stacks/2/cards/9/reorder") {
++		t.Errorf("path %s", path)
++	}
++	press(root, "tab", "tab", "tab") // description, comments, details
++	if m.focus != focusDetails {
++		t.Fatalf("focus %d", m.focus)
++	}
++	press(root, "j", "j", "enter") // Column, Priority, Due
++	if m.mode != cardModeEditDue {
++		t.Errorf("enter on Due should open the date dialog, mode %d", m.mode)
++	}
++}
++
++func TestCardPage_Upload(t *testing.T) {
++	got := ""
++	root := pageFixture(t, "", func(w http.ResponseWriter, r *http.Request) {
++		f, h, err := r.FormFile("file")
++		if err == nil {
++			b, _ := io.ReadAll(f)
++			got = h.Filename + ":" + string(b)
++		}
++		_, _ = w.Write([]byte("{}"))
++	})
++	file := filepath.Join(t.TempDir(), "list.txt")
++	if err := os.WriteFile(file, []byte("hi"), 0o600); err != nil {
++		t.Fatal(err)
++	}
++	root.card.openFileInput()
++	msg := press(root, file, "enter")()
++	if _, ok := msg.(uploadedMsg); !ok || got != "list.txt:hi" {
++		t.Errorf("msg %T, server got %q", msg, got)
++	}
++}
++
++func TestActivityText(t *testing.T) {
++	p := func(name string) any { return map[string]any{"name": name} }
++	params := map[string]any{"card": p("C"), "label": p("P1"), "stack": p("B"), "stackBefore": p("A"), "board": p("X"), "user": p("Ann")}
++	for tpl, want := range map[string]string{
++		"You have created card {card} in list {stack} on board {board}":                    "created this card",
++		"You have added the tag {label} to card {card} in list {stack} on board {board}":   "added the tag P1",
++		"You have moved the card {card} from list {stackBefore} to {stack}":                "moved from A to B",
++		"{user} has marked the card {card} as done in list {stack} on board {board}":       "Ann marked as done",
++		"You have updated the description of card {card} in list {stack} on board {board}": "updated the description",
++	} {
++		if got := ansi.Strip(activityText(api.Activity{Rich: []any{tpl, params}})); got != want {
++			t.Errorf("got %q, want %q", got, want)
++		}
++	}
++}
++
++func TestPopup_IsHalfTheTerminalAndWorksInPlace(t *testing.T) {
++	root, k := newKanbanWithStubServer(t, func(w http.ResponseWriter, r *http.Request) {})
++	k.stacks = []api.Stack{{ID: 1, Title: "Guide"}, {ID: 2, Title: "Staging"}}
++	root.width, root.height = 160, 50
++	root.enterCard(7, &api.Card{ID: 9, StackID: 1, Title: "T", Description: "- [ ] a"})
++	m := root.card
++	if m.full || m.layout.leftW != 80 || m.layout.bodyH != 25 {
++		t.Fatalf("popup layout %+v full=%v", m.layout, m.full)
++	}
++	press(root, "m")
++	if m.mode != cardModeMove {
++		t.Errorf("m in the popup should open the list picker")
++	}
++	press(root, "esc", "tab", "tab", "tab")
++	if m.focus != focusDescription {
++		t.Errorf("the popup has one section, focus %d", m.focus)
++	}
++	if press(root, " ") == nil || m.card.Description != "- [x] a" {
++		t.Errorf("space should tick in the popup")
++	}
++}
++
++func TestBoard_MoveDialog(t *testing.T) {
++	path := ""
++	root, k := newKanbanWithStubServer(t, func(w http.ResponseWriter, r *http.Request) { path = r.URL.Path })
++	k.stacks = append(k.stacks, api.Stack{ID: 2, Title: "Staging"}, api.Stack{ID: 3, Title: "Catalog"})
++	root.width, root.height, root.active = 120, 40, screenKanban
++	press(root, "m", "x", "l", "j", "j", "j")
++	if !k.moveMode || k.confirmOpen || k.stackIdx != 0 || k.moveTarget != 2 {
++		t.Fatalf("dialog should own the keys: move=%v confirm=%v stack=%d target=%d", k.moveMode, k.confirmOpen, k.stackIdx, k.moveTarget)
++	}
++	if v := ansi.Strip(root.View()); !strings.Contains(v, "▌○ Catalog") || !strings.Contains(v, "● A") {
++		t.Errorf("dialog not drawn:\n%s", v)
++	}
++	press(root, "enter")()
++	if !strings.Contains(path, "/stacks/3/cards/10/reorder") || k.moveMode {
++		t.Errorf("path %q", path)
++	}
++	if press(root, "m", "enter") != nil || k.moveMode {
++		t.Errorf("picking the same list should just close")
++	}
++}
+diff --git a/internal/tui/card_view.go b/internal/tui/card_view.go
+index 0a6d2bb..0426762 100644
+--- a/internal/tui/card_view.go
++++ b/internal/tui/card_view.go
+@@ -4,6 +4,7 @@ package tui
+ 
+ import (
+ 	"fmt"
++	"sort"
+ 	"strings"
+ 	"time"
+ 
+@@ -24,16 +25,9 @@ const (
+ 	cardModeAddComment
+ 	cardModeEditDue
+ 	cardModeEditLabels
+-)
+-
+-// modalStyle's rounded border (1 each side) + Padding(1, 2) total. Verified
+-// with lipgloss: a 1x1 cell renders as 7x5 wrapped.
+-const (
+-	cardModalPadH = 6
+-	cardModalPadV = 4
+-	// Inset inside the viewport so the glamour-rendered markdown has 1 col
+-	// of breathing room each side.
+-	cardBodyInset = 2
++	cardModeMove
++	cardModeAddItem
++	cardModeAttach
+ )
+ 
+ type cardModel struct {
+@@ -47,6 +41,8 @@ type cardModel struct {
+ 	vp       viewport.Model
+ 	vpInit   bool
+ 	editor   textarea.Model
++	// editorStart is the editor text before the user changed anything.
++	editorStart string
+ 	titleI   textinput.Model
+ 	titleErr string
+ 	commentI textinput.Model
+@@ -55,6 +51,44 @@ type cardModel struct {
+ 	mode     cardMode
+ 	showHelp bool
+ 	accent   lipgloss.Color
++
++	layout   cardLayout
++	full     bool // the full page rather than the overview popup
++	termW    int  // the size last given to setSize
++	termH    int
++	activity []api.Activity
++	itemI    textinput.Model
++	fileI    textinput.Model
++
++	focus         cardFocus
++	checkCursor   int   // focused checklist item; one past the end is "add item"
++	checkRows     []int // body row of each item and of the add row
++	perColumn     int   // items per checklist column
++	commentScroll int
++	detailCursor  int
++	attachScroll  int
++	moveTarget    int
++
++	// saving gates optimistic edits to one request at a time; dirty means the
++	// description changed again meanwhile. after runs once all is saved.
++	saving bool
++	dirty  bool
++	after  tea.Cmd
++}
++
++func (m *cardModel) busy() bool { return m.saving || m.dirty }
++
++// setSize takes the terminal size less chromeRows.
++func (m *cardModel) setSize(w, h int) {
++	m.termW, m.termH = w, h
++	m.layout = newPopupLayout(w, h+chromeRows)
++	if m.full {
++		m.layout = newCardLayout(w, h+chromeRows)
++	}
++	m.vp.Width, m.vp.Height = m.layout.textW, m.layout.topH
++	if m.layout.sideW == 0 && m.focus > focusComments || m.layout.bottomH == 0 && m.focus == focusComments {
++		m.focus = focusDescription
++	}
+ }
+ 
+ func (m *cardModel) setCard(c *api.Card, w, h int) {
+@@ -65,32 +99,20 @@ func (m *cardModel) setCard(c *api.Card, w, h int) {
+ 	m.cardID = c.ID
+ 	m.card = c
+ 	if !m.vpInit {
+-		m.vp = viewport.New(w-cardModalPadH, h-cardModalPadV)
++		m.vp = viewport.New(0, 0)
+ 		m.vpInit = true
+-	} else {
+-		m.vp.Width = w - cardModalPadH
+-		m.vp.Height = h - cardModalPadV
+ 	}
++	m.setSize(w, h)
+ 	m.refreshBody()
+ }
+ 
+ func (m *cardModel) resize(w, h int) {
+-	m.vp.Width = w - cardModalPadH
+-	m.vp.Height = h - cardModalPadV
+-	if m.editor.Width() > 0 {
+-		m.editor.SetWidth(m.vp.Width)
+-		// -4 reserves rows for the inputBox border, help line, and one modal content row.
+-		h := m.vp.Height - 4
+-		if h < 1 {
+-			h = 1
+-		}
+-		m.editor.SetHeight(h)
+-	}
++	m.setSize(w, h)
+ 	if m.commentI.Width > 0 {
+-		m.commentI.Width = m.vp.Width
++		m.commentI.Width = max(m.commentsWidth()-3, 5)
+ 	}
+ 	if m.titleI.Width > 0 {
+-		m.titleI.Width = m.vp.Width
++		m.titleI.Width = min(m.vp.Width, 60)
+ 	}
+ 	if m.card != nil {
+ 		m.refreshBody()
+@@ -107,70 +129,163 @@ func (m *cardModel) setAttachments(as []api.Attachment) {
+ 	m.refreshBody()
+ }
+ 
+-func (m *cardModel) refreshBody() {
+-	if m.card == nil {
+-		return
+-	}
+-	var b strings.Builder
++func dayDiff(from, to time.Time) int {
++	day := func(t time.Time) time.Time { return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC) }
++	return int(day(to).Sub(day(from)).Hours() / 24)
++}
+ 
+-	fmt.Fprintln(&b, lipgloss.NewStyle().Bold(true).Underline(true).Render(m.card.Title))
+-	if m.card.Archived {
+-		fmt.Fprintln(&b, chipStyle.Background(colDanger).Foreground(lipgloss.Color("230")).Render("ARCHIVED"))
++func relativeDay(days int) string {
++	switch {
++	case days == 0:
++		return "today"
++	case days == 1:
++		return "tomorrow"
++	case days == -1:
++		return "yesterday"
++	case days > 0:
++		return fmt.Sprintf("in %d days", days)
+ 	}
+-	if m.card.DueDate != nil && *m.card.DueDate != "" {
+-		raw := *m.card.DueDate
+-		if t, err := time.Parse(time.RFC3339, raw); err == nil {
+-			line := "Due: " + t.Format("2006-01-02 15:04")
+-			if t.Before(time.Now()) {
+-				line = dueOverdueStyle.Render(line + "  (overdue)")
++	return fmt.Sprintf("%d days ago", -days)
++}
++
++func (m *cardModel) openEditor(w, h int) {
++	ta := textarea.New()
++	ta.Prompt = ""
++	ta.ShowLineNumbers = false
++	ta.CharLimit = 0
++	ta.MaxHeight = 0
++	ta.FocusedStyle.CursorLine = lipgloss.NewStyle()
++	ta.FocusedStyle.Text = fg(colText)
++	ta.SetValue(m.card.Description)
++	ta.Focus()
++	m.editor, m.editorStart = ta, ta.Value()
++	m.mode = cardModeEditDescription
++	m.sizeEditor(w, h)
++}
++
++// sizeEditor makes the editor fill the screen below its heading.
++func (m *cardModel) sizeEditor(w, h int) {
++	if m.mode == cardModeEditDescription {
++		m.editor.SetWidth(max(w-2, 1))
++		m.editor.SetHeight(max(h-screenChromeRows-2, 1))
++	}
++}
++
++func (m *cardModel) toggleCheck(root *Model) tea.Cmd {
++	it := parseChecklist(m.card.Description)[m.checkCursor]
++	return m.setDescription(root, toggleChecklistLine(m.card.Description, it.line))
++}
++
++// setDescription applies an edit right away and saves it in the background.
++func (m *cardModel) setDescription(root *Model, desc string) tea.Cmd {
++	m.card.Description = desc
++	m.refreshBody()
++	if m.saving {
++		m.dirty = true
++		return nil
++	}
++	return m.sendDescription(root)
++}
++
++func (m *cardModel) sendDescription(root *Model) tea.Cmd {
++	m.saving, m.dirty = true, false
++	boardID, stackID, cardID, in := m.boardID, m.card.StackID, m.card.ID, m.baseInput()
++	return func() tea.Msg {
++		c, err := root.client.UpdateCard(root.ctx, boardID, stackID, cardID, in)
++		return cardSavedMsg{cardID: cardID, card: c, err: err}
++	}
++}
++
++func (m *cardModel) onSaved(msg cardSavedMsg, root *Model) tea.Cmd {
++	m.saving = false
++	if msg.err != nil {
++		// Show what the server really has instead of the failed edit.
++		m.dirty, m.after = false, nil
++		m.card.LastModified = 0
++		root.errStr = msg.err.Error()
++		return root.loadCard(m.boardID, m.card.StackID, m.card.ID)
++	}
++	if msg.card != nil {
++		m.card.LastModified = max(m.card.LastModified, msg.card.LastModified)
++	}
++	if m.dirty {
++		return m.sendDescription(root)
++	}
++	after := m.after
++	m.after = nil
++	if after == nil {
++		return root.loadActivity(m.card.ID)
++	}
++	return after
++}
++
++// leave waits for unsaved ticks first; a second press leaves right away.
++func (m *cardModel) leave(root *Model, cmd tea.Cmd) tea.Cmd {
++	if m.busy() && m.after == nil {
++		m.after = cmd
++		root.setStatus("saving…")
++		return nil
++	}
++	return cmd
++}
++
++// cyclePriority steps none -> P1 -> P2 -> P3 -> none using the board's labels.
++func (m *cardModel) cyclePriority(root *Model) tea.Cmd {
++	if m.busy() || root.kanban == nil {
++		return nil
++	}
++	pool, _ := splitPriority(root.kanban.boardLabels)
++	if len(pool) == 0 {
++		root.setStatus("this board has no P1, P2 or P3 labels")
++		return nil
++	}
++	sort.Slice(pool, func(i, j int) bool { return pool[i].Title < pool[j].Title })
++	old, rest := splitPriority(m.card.Labels)
++	next := 0
++	if len(old) > 0 {
++		next = len(pool)
++		for i, l := range pool {
++			if l.ID == old[0].ID {
++				next = i + 1
+ 			}
+-			fmt.Fprintln(&b, line)
+-		} else {
+-			fmt.Fprintln(&b, "Due: "+raw)
+ 		}
+ 	}
+-	if len(m.card.Labels) > 0 {
+-		chips := make([]string, 0, len(m.card.Labels))
+-		for _, l := range m.card.Labels {
+-			chips = append(chips, chipStyle.Background(lipgloss.Color("#"+l.Color)).Foreground(lipgloss.Color("16")).Render(l.Title))
+-		}
+-		fmt.Fprintln(&b, "Labels: "+lipgloss.JoinHorizontal(lipgloss.Top, chips...))
++	labels, newID := rest, 0
++	if next < len(pool) {
++		labels, newID = append([]api.Label{pool[next]}, rest...), pool[next].ID
+ 	}
+-	if len(m.card.AssignedUsers) > 0 {
+-		names := make([]string, 0, len(m.card.AssignedUsers))
+-		for _, a := range m.card.AssignedUsers {
+-			names = append(names, "@"+a.UID)
++	m.card.Labels = labels
++	m.saving = true
++	m.refreshBody()
++	boardID, stackID, cardID := m.boardID, m.card.StackID, m.card.ID
++	return func() tea.Msg {
++		for _, l := range old {
++			if err := root.client.RemoveLabelFromCard(root.ctx, boardID, stackID, cardID, l.ID); err != nil {
++				return cardSavedMsg{cardID: cardID, err: err}
++			}
+ 		}
+-		fmt.Fprintln(&b, "Assignees: "+strings.Join(names, ", "))
++		if newID != 0 {
++			if err := root.client.AssignLabelToCard(root.ctx, boardID, stackID, cardID, newID); err != nil {
++				return cardSavedMsg{cardID: cardID, err: err}
++			}
++		}
++		return cardSavedMsg{cardID: cardID}
+ 	}
+-	b.WriteString("\n")
++}
+ 
+-	desc := strings.TrimSpace(m.card.Description)
+-	if desc == "" {
+-		desc = "_(no description)_"
++func (m *cardModel) moveTo(root *Model, stackID int) tea.Cmd {
++	if stackID == m.card.StackID {
++		return nil
+ 	}
+-	b.WriteString(renderMarkdown(desc, m.vp.Width-cardBodyInset))
+-
+-	if len(m.attach) > 0 {
+-		b.WriteString("\n" + lipgloss.NewStyle().Bold(true).Render("Attachments") + "\n")
+-		for _, a := range m.attach {
+-			fmt.Fprintf(&b, "  📎 #%d  %s\n", a.ID, a.Data)
++	boardID, cardID := m.boardID, m.card.ID
++	m.card.StackID, m.stackID = stackID, stackID
++	m.refreshBody()
++	return func() tea.Msg {
++		if err := root.client.ReorderCard(root.ctx, boardID, cardID, api.ReorderInput{Order: 0, StackID: stackID}); err != nil {
++			return errMsg{err}
+ 		}
++		return refreshMsg{}
+ 	}
+-
+-	b.WriteString("\n" + lipgloss.NewStyle().Bold(true).Render(fmt.Sprintf("Comments (%d)", len(m.comments))) + "\n")
+-	for _, c := range m.comments {
+-		who := c.ActorDisplay
+-		if who == "" {
+-			who = c.ActorID
+-		}
+-		fmt.Fprintf(&b, "  %s, %s\n  %s\n\n",
+-			lipgloss.NewStyle().Bold(true).Render(who),
+-			subtleStyle.Render(c.CreationDT.Format("2006-01-02 15:04")),
+-			c.Message)
+-	}
+-
+-	m.vp.SetContent(b.String())
+ }
+ 
+ func (m *cardModel) Update(msg tea.Msg, root *Model) (tea.Model, tea.Cmd) {
+@@ -203,6 +318,21 @@ func (m *cardModel) Update(msg tea.Msg, root *Model) (tea.Model, tea.Cmd) {
+ 		m.labels.input, cmd = m.labels.input.Update(msg)
+ 		m.labels.refilter()
+ 		return root, cmd
++	case cardModeMove:
++		if km, ok := msg.(tea.KeyMsg); ok {
++			switch km.String() {
++			case "esc", "q":
++				m.mode = cardModeView
++			case "j", "down":
++				m.moveTarget = min(m.moveTarget+1, len(root.kanban.stacks)-1)
++			case "k", "up":
++				m.moveTarget = max(m.moveTarget-1, 0)
++			case "enter":
++				m.mode = cardModeView
++				return root, m.moveTo(root, root.kanban.stacks[m.moveTarget].ID)
++			}
++		}
++		return root, nil
+ 	case cardModeEditDue:
+ 		if km, ok := msg.(tea.KeyMsg); ok {
+ 			s := km.String()
+@@ -276,6 +406,47 @@ func (m *cardModel) Update(msg tea.Msg, root *Model) (tea.Model, tea.Cmd) {
+ 		}
+ 		m.editor, cmd = m.editor.Update(msg)
+ 		return root, cmd
++	case cardModeAddItem:
++		var cmd tea.Cmd
++		if km, ok := msg.(tea.KeyMsg); ok {
++			switch km.String() {
++			case "esc":
++				m.mode = cardModeView
++				m.refreshBody()
++				return root, nil
++			case "enter":
++				text := strings.TrimSpace(m.itemI.Value())
++				if text == "" {
++					m.mode = cardModeView
++					m.refreshBody()
++					return root, nil
++				}
++				// Stay open so several items can be typed in a row.
++				cmd = m.setDescription(root, addChecklistItem(m.card.Description, text))
++				m.openItemInput()
++				return root, cmd
++			}
++		}
++		m.itemI, cmd = m.itemI.Update(msg)
++		m.refreshBody()
++		return root, cmd
++	case cardModeAttach:
++		var cmd tea.Cmd
++		if km, ok := msg.(tea.KeyMsg); ok {
++			switch km.String() {
++			case "esc":
++				m.mode = cardModeView
++				return root, nil
++			case "enter":
++				m.mode = cardModeView
++				if path := strings.TrimSpace(m.fileI.Value()); path != "" {
++					return root, m.upload(root, path)
++				}
++				return root, nil
++			}
++		}
++		m.fileI, cmd = m.fileI.Update(msg)
++		return root, cmd
+ 	case cardModeAddComment:
+ 		var cmd tea.Cmd
+ 		if km, ok := msg.(tea.KeyMsg); ok {
+@@ -311,47 +482,58 @@ func (m *cardModel) Update(msg tea.Msg, root *Model) (tea.Model, tea.Cmd) {
+ 			}
+ 			return root, nil
+ 		}
++		if handled, cmd := m.navigate(km.String(), root); handled {
++			return root, cmd
++		}
+ 		switch km.String() {
+ 		case "?":
+ 			m.showHelp = true
+ 			return root, nil
+ 		case "esc":
+-			return root, func() tea.Msg { return backMsg{} }
++			return root, m.leave(root, func() tea.Msg { return backMsg{} })
+ 		case "q":
+-			return root, tea.Quit
++			return root, m.leave(root, tea.Quit)
++		case "tab":
++			m.cycleFocus(+1, root)
++			return root, nil
++		case "shift+tab":
++			m.cycleFocus(-1, root)
++			return root, nil
++		case "a":
++			m.openItemInput()
++			return root, nil
++		case "p":
++			return root, m.cyclePriority(root)
++		case "m":
++			if root.kanban != nil && len(root.kanban.stacks) > 0 && !m.busy() {
++				m.setFocus(focusMove, root)
++				if m.layout.sideW == 0 {
++					m.focus, m.mode = focusDescription, cardModeMove
++				}
++			}
++			return root, nil
+ 		case "r":
+ 			return root, func() tea.Msg { return refreshMsg{} }
+ 		case "c":
+-			ti := textinput.New()
+-			ti.Placeholder = "Type a comment, ⏎ to post, esc cancel"
+-			ti.Focus()
+-			ti.Width = m.vp.Width
+-			m.commentI = ti
+-			m.mode = cardModeAddComment
++			m.openCommentInput()
+ 			return root, nil
+ 		case "t":
+ 			ti := textinput.New()
+ 			ti.SetValue(m.card.Title)
+ 			ti.CursorEnd()
+ 			ti.Focus()
+-			ti.Width = m.vp.Width
++			ti.Width = min(m.vp.Width, 60)
+ 			m.titleI = ti
+ 			m.mode = cardModeEditTitle
+ 			return root, nil
+-		case "b":
+-			ta := textarea.New()
+-			ta.SetValue(m.card.Description)
+-			ta.SetWidth(m.vp.Width)
+-			h := m.vp.Height - 4
+-			if h < 1 {
+-				h = 1
++		case "e", "b":
++			if km.String() == "e" && !m.full {
++				m.expand()
++				return root, nil
+ 			}
+-			ta.SetHeight(h)
+-			ta.Focus()
+-			m.editor = ta
+-			m.mode = cardModeEditDescription
++			m.openEditor(root.width, root.height)
+ 			return root, nil
+-		case "a":
++		case "A":
+ 			return root, m.toggleArchive(root)
+ 		case "D":
+ 			return root, m.toggleDone(root)
+@@ -359,7 +541,7 @@ func (m *cardModel) Update(msg tea.Msg, root *Model) (tea.Model, tea.Cmd) {
+ 			m.due = newDueDialog(m.card.DueDate, root.accent())
+ 			m.mode = cardModeEditDue
+ 			return root, nil
+-		case "l":
++		case "L":
+ 			var pool []api.Label
+ 			if root.kanban != nil {
+ 				pool = root.kanban.boardLabels
+@@ -374,64 +556,68 @@ func (m *cardModel) Update(msg tea.Msg, root *Model) (tea.Model, tea.Cmd) {
+ 	return root, cmd
+ }
+ 
+-func (m *cardModel) View(width, height int) string {
++func (m *cardModel) View(root *Model, width, height int) string {
+ 	if m.card == nil {
+ 		return ""
+ 	}
+-	if m.showHelp {
+-		return lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, renderHelp("Card", []helpEntry{
+-			{"t", "edit title"},
+-			{"b", "edit description (body)"},
+-			{"c", "add comment"},
+-			{"l", "manage labels"},
+-			{"d", "set due date"},
+-			{"a", "archive / unarchive"},
+-			{"D", "mark done / undone"},
+-			{"r", "refresh"},
+-			{"esc", "back to kanban"},
+-			{"q", "quit"},
+-			{"?", "toggle this help"},
+-		}, m.accent))
++	if m.mode == cardModeEditDescription {
++		body := fg(colGold).Bold(true).Render(m.card.Title) + "  " + subtleStyle.Render("start a line with - [ ] for a checkbox") + "\n\n" + m.editor.View()
++		return screenView(root.crumbs(), root.loadingNote(), body, root.hintRow(width-2, [][2]string{{"ctrl+s", "save"}, {"esc", "cancel"}}...), width, height)
+ 	}
+-	if m.mode == cardModeEditDue {
+-		return lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, m.due.view())
+-	}
+-	if m.mode == cardModeEditLabels {
+-		return lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, m.labels.view())
+-	}
+-	var footer string
+-	switch m.mode {
+-	case cardModeEditTitle:
+-		parts := make([]string, 0, 3)
+-		if m.titleErr != "" {
+-			parts = append(parts, lipgloss.NewStyle().Foreground(colDanger).Render(m.titleErr))
++	var base string
++	if m.full {
++		base = m.viewPage(root, width, height)
++	} else {
++		base = strings.TrimSuffix(strings.Repeat(strings.Repeat(" ", width)+"\n", height), "\n")
++		if root.kanban != nil {
++			base = root.kanban.View(root, width, height)
+ 		}
+-		parts = append(parts,
+-			inputBoxStyle.Render(m.titleI.View()),
+-			helpStyle.Render("⏎ save  esc cancel"),
+-		)
+-		footer = lipgloss.JoinVertical(lipgloss.Left, parts...)
+-	case cardModeEditDescription:
+-		footer = inputBoxStyle.Render(m.editor.View()) + "\n" + helpStyle.Render("ctrl+s save  esc cancel")
+-	case cardModeAddComment:
+-		footer = inputBoxStyle.Render(m.commentI.View()) + "\n" + helpStyle.Render("⏎ post  esc cancel")
+-	default:
+-		footer = helpStyle.Render("t title   b body   c comment   l labels   d due   ? help   esc back")
++		base = overlay(base, m.viewPopup(root), width, height)
+ 	}
+ 
+-	// Without this clamp the modal pushes the app header (and its status flash) offscreen.
+-	footerH := lipgloss.Height(footer)
+-	boxH := height - footerH
+-	if boxH < cardModalPadV+1 {
+-		boxH = cardModalPadV + 1
++	var dialog string
++	switch {
++	case m.showHelp:
++		dialog = renderHelp("Card", []helpEntry{
++			{"tab", "next section"},
++			{"h j k l", "move in the section"},
++			{"space", "tick, or use the selected row"},
++			{"a", "add checklist item"},
++			{"e", "expand, then edit the description"},
++			{"b", "edit description right away"},
++			{"t", "edit title"},
++			{"c", "add comment"},
++			{"p", "next priority"},
++			{"L", "manage labels"},
++			{"d", "set due date"},
++			{"m", "move to another list"},
++			{"A", "archive / unarchive"},
++			{"D", "mark done / undone"},
++			{"r", "refresh"},
++			{"esc", "back to the board"},
++			{"q", "quit"},
++			{"?", "toggle this help"},
++		}, m.accent)
++	case m.mode == cardModeEditDue:
++		dialog = m.due.view()
++	case m.mode == cardModeEditLabels:
++		dialog = m.labels.view()
++	case m.mode == cardModeMove:
++		dialog = moveDialog(root.kanban.stacks, m.currentStack(root), m.moveTarget, height)
++	case m.mode == cardModeEditTitle:
++		body := inputBoxStyle.Render(m.titleI.View()) + "\n"
++		if m.titleErr != "" {
++			body += fg(colDanger).Render(m.titleErr)
++		}
++		dialog = dialogBox("Title", body+"\n"+hintLine("⏎ save   esc cancel"), colSelected)
++	case m.mode == cardModeAddComment && m.layout.bottomH == 0:
++		dialog = dialogBox("New comment", inputBoxStyle.Render(m.commentI.View())+"\n\n"+hintLine("⏎ post   esc cancel"), colSelected)
++	case m.mode == cardModeAttach:
++		dialog = dialogBox("Attach file", inputBoxStyle.Render(m.fileI.View())+"\n\n"+hintLine("⏎ upload   esc cancel"), colSelected)
++	default:
++		return base
+ 	}
+-	vp := m.vp
+-	vp.Height = boxH - cardModalPadV
+-	if vp.Height < 1 {
+-		vp.Height = 1
+-	}
+-	box := modalStyle.Render(vp.View())
+-	return lipgloss.JoinVertical(lipgloss.Left, box, footer)
++	return overlay(base, dialog, width, height)
+ }
+ 
+ func (m *cardModel) baseInput() api.UpdateCardInput {
+diff --git a/internal/tui/card_view_test.go b/internal/tui/card_view_test.go
+index 39039dc..eda3639 100644
+--- a/internal/tui/card_view_test.go
++++ b/internal/tui/card_view_test.go
+@@ -73,12 +73,15 @@ func TestCardView_BKeyOpensDescriptionEditorWithCurrentDescription(t *testing.T)
+ 	}
+ }
+ 
+-// Pinned: 'e' was the old description shortcut. It must no longer trigger anything.
+-func TestCardView_EKeyIsNoLongerBound(t *testing.T) {
++func TestCardView_EKeyExpandsThenEdits(t *testing.T) {
+ 	m, root := cardModelFixture()
+ 	_, _ = m.Update(cardKey("e"), root)
+-	if m.mode != cardModeView {
+-		t.Errorf("'e' must not change mode anymore; got %d", m.mode)
++	if !m.full || m.mode != cardModeView {
++		t.Fatalf("first 'e' should only expand the popup")
++	}
++	_, _ = m.Update(cardKey("e"), root)
++	if m.mode != cardModeEditDescription {
++		t.Errorf("'e' should open the description editor; got %d", m.mode)
+ 	}
+ }
+ 
+diff --git a/internal/tui/checklist.go b/internal/tui/checklist.go
+new file mode 100644
+index 0000000..fa70033
+--- /dev/null
++++ b/internal/tui/checklist.go
+@@ -0,0 +1,87 @@
++// SPDX-License-Identifier: GPL-3.0-or-later
++
++package tui
++
++import (
++	"fmt"
++	"regexp"
++	"strings"
++
++	"github.com/charmbracelet/lipgloss"
++)
++
++// Longer checklists are cut so one card can't fill the whole column.
++const checklistMaxItems = 8
++
++var checklistRe = regexp.MustCompile(`^\s*[-*+]\s+\[([ xX])\]\s+(.+?)\s*$`)
++
++type checklistItem struct {
++	line int // index into the description's lines
++	text string
++	done bool
++}
++
++func parseChecklist(desc string) []checklistItem {
++	var items []checklistItem
++	for i, line := range strings.Split(desc, "\n") {
++		if m := checklistRe.FindStringSubmatch(line); m != nil {
++			items = append(items, checklistItem{line: i, text: m[2], done: m[1] != " "})
++		}
++	}
++	return items
++}
++
++// toggleChecklistLine flips one box and leaves the rest of the text untouched.
++func toggleChecklistLine(desc string, line int) string {
++	lines := strings.Split(desc, "\n")
++	if line < 0 || line >= len(lines) {
++		return desc
++	}
++	m := checklistRe.FindStringSubmatchIndex(lines[line])
++	if m == nil {
++		return desc
++	}
++	mark := "x"
++	if lines[line][m[2]:m[3]] != " " {
++		mark = " "
++	}
++	lines[line] = lines[line][:m[2]] + mark + lines[line][m[3]:]
++	return strings.Join(lines, "\n")
++}
++
++// withoutChecklist is the description text shown above the checklist.
++func withoutChecklist(desc string) string {
++	var out []string
++	for _, line := range strings.Split(desc, "\n") {
++		if !checklistRe.MatchString(line) {
++			out = append(out, line)
++		}
++	}
++	return strings.TrimSpace(strings.Join(out, "\n"))
++}
++
++func checklistDone(items []checklistItem) int {
++	n := 0
++	for _, it := range items {
++		if it.done {
++			n++
++		}
++	}
++	return n
++}
++
++func renderChecklist(items []checklistItem, w int) string {
++	rows := []string{subtleStyle.Render(fmt.Sprintf("%d/%d done", checklistDone(items), len(items)))}
++	shown := items[:min(len(items), checklistMaxItems)]
++	for _, it := range shown {
++		box, text := subtleStyle.Render("□ "), fg(colText)
++		if it.done {
++			box, text = fg(colGreen).Render("✓ "), fg(colFaint)
++		}
++		rows = append(rows, lipgloss.JoinHorizontal(lipgloss.Top, box, text.Width(max(w-2, 1)).Render(it.text)))
++	}
++	if n := len(items) - len(shown); n > 0 {
++		rows = append(rows, fg(colFaint).Render(fmt.Sprintf("+%d more", n)))
++	}
++	return lipgloss.JoinVertical(lipgloss.Left, rows...)
++}
+diff --git a/internal/tui/checklist_test.go b/internal/tui/checklist_test.go
+new file mode 100644
+index 0000000..1eff736
+--- /dev/null
++++ b/internal/tui/checklist_test.go
+@@ -0,0 +1,254 @@
++// SPDX-License-Identifier: GPL-3.0-or-later
++
++package tui
++
++import (
++	"encoding/json"
++	"errors"
++	"net/http"
++	"strings"
++	"testing"
++
++	tea "github.com/charmbracelet/bubbletea"
++	"github.com/charmbracelet/lipgloss"
++	"github.com/raspbeguy/ncdeck/internal/api"
++)
++
++const buyList = "Note: x\n\n- [ ] Milk\r\n  * [X] Sausage\n- plain\n- [ ]\n"
++
++func TestParseChecklist(t *testing.T) {
++	got := parseChecklist(buyList)
++	if len(got) != 2 || got[0] != (checklistItem{2, "Milk", false}) || got[1] != (checklistItem{3, "Sausage", true}) {
++		t.Fatalf("got %+v", got)
++	}
++}
++
++func TestToggleChecklistLine(t *testing.T) {
++	on := toggleChecklistLine(buyList, 2)
++	if on != strings.Replace(buyList, "[ ] Milk", "[x] Milk", 1) {
++		t.Errorf("tick: %q", on)
++	}
++	if toggleChecklistLine(on, 2) != buyList {
++		t.Errorf("untick should restore the text")
++	}
++	if toggleChecklistLine(buyList, 0) != buyList || toggleChecklistLine(buyList, 99) != buyList {
++		t.Errorf("other lines must not change")
++	}
++}
++
++func TestRenderCard_Checklist(t *testing.T) {
++	out := renderCard(api.Card{Title: "Buy List", Description: "- [ ] Milk\n- [x] Dedicate a lot of time to personal things"}, 26, false, colSelected)
++	for _, want := range []string{"Buy List", "1/2 done", "□ Milk", "✓ Dedicate"} {
++		if !strings.Contains(out, want) {
++			t.Errorf("missing %q in\n%s", want, out)
++		}
++	}
++	long := renderCard(api.Card{Title: "Long", Description: strings.Repeat("- [ ] a\n", 27)}, 26, false, colSelected)
++	if strings.Count(long, "□") != checklistMaxItems || !strings.Contains(long, "+19 more") {
++		t.Errorf("not capped:\n%s", long)
++	}
++}
++
++// Quick ticks must go out one at a time and the last write must hold them all.
++func TestToggleCheck_SerialisesSavesAndDelaysLeaving(t *testing.T) {
++	var sent []string
++	root, _ := newKanbanWithStubServer(t, func(w http.ResponseWriter, r *http.Request) {
++		var in api.UpdateCardInput
++		_ = json.NewDecoder(r.Body).Decode(&in)
++		sent = append(sent, in.Description)
++		_ = json.NewEncoder(w).Encode(api.Card{ID: 7, Description: in.Description, LastModified: 5})
++	})
++	root.active = screenCard
++	m := &cardModel{boardID: 1}
++	m.setCard(&api.Card{ID: 7, StackID: 1, Title: "t", Description: "- [ ] a\n- [ ] b"}, 80, 22)
++	root.card = m
++
++	_, first := root.Update(tea.KeyMsg{Type: tea.KeySpace, Runes: []rune(" ")})
++	_, _ = root.Update(cardKey("j"))
++	_, second := root.Update(tea.KeyMsg{Type: tea.KeySpace, Runes: []rune(" ")})
++	if first == nil || second != nil {
++		t.Fatalf("second tick must wait for the first save")
++	}
++	if _, cmd := root.Update(tea.KeyMsg{Type: tea.KeyEsc}); cmd != nil {
++		t.Fatalf("esc must wait for the save")
++	}
++	// A load from before the ticks must not undo them.
++	_, _ = root.Update(cardLoadedMsg{card: &api.Card{ID: 7, StackID: 1, Description: "- [ ] a\n- [ ] b"}})
++	_, resend := root.Update(first())
++	_, leave := root.Update(resend())
++	if leave == nil {
++		t.Fatalf("esc should go through once saved")
++	}
++	if _, ok := leave().(backMsg); !ok {
++		t.Errorf("expected backMsg")
++	}
++	if len(sent) != 2 || sent[1] != "- [x] a\n- [x] b" {
++		t.Errorf("sent %q", sent)
++	}
++}
++
++func TestToggleCheck_FailureReloadsCard(t *testing.T) {
++	root, _ := newKanbanWithStubServer(t, func(w http.ResponseWriter, r *http.Request) {})
++	m := &cardModel{boardID: 1}
++	m.setCard(&api.Card{ID: 7, StackID: 1, Description: "- [ ] a", LastModified: 9}, 80, 22)
++	root.card, root.active = m, screenCard
++	_, _ = root.Update(tea.KeyMsg{Type: tea.KeySpace, Runes: []rune(" ")})
++	_, cmd := root.Update(cardSavedMsg{cardID: 7, err: errors.New("boom")})
++	if cmd == nil || root.errStr != "boom" {
++		t.Fatalf("expected a reload and the error, got %q", root.errStr)
++	}
++	_, _ = root.Update(cardLoadedMsg{card: &api.Card{ID: 7, StackID: 1, Description: "- [ ] a", LastModified: 9}})
++	if m.card.Description != "- [ ] a" {
++		t.Errorf("failed tick should be undone, got %q", m.card.Description)
++	}
++}
++
++func TestCyclePriority(t *testing.T) {
++	var calls []string
++	root, k := newKanbanWithStubServer(t, func(w http.ResponseWriter, r *http.Request) {
++		var in map[string]int
++		_ = json.NewDecoder(r.Body).Decode(&in)
++		calls = append(calls, r.URL.Path[strings.LastIndex(r.URL.Path, "/")+1:]+string(rune('0'+in["labelId"])))
++	})
++	k.boardLabels = []api.Label{{ID: 2, Title: "P2"}, {ID: 1, Title: "P1"}, {ID: 5, Title: "home"}}
++	m := &cardModel{boardID: 1}
++	m.setCard(&api.Card{ID: 7, StackID: 1, Labels: []api.Label{{ID: 1, Title: "P1"}, {ID: 5, Title: "home"}}}, 80, 22)
++	root.card, root.active = m, screenCard
++	for range 3 {
++		_, cmd := root.Update(cardKey("p"))
++		_, _ = root.Update(cmd())
++	}
++	if got := strings.Join(calls, " "); got != "removeLabel1 assignLabel2 removeLabel2 assignLabel1" {
++		t.Errorf("calls: %s", got)
++	}
++	if len(m.card.Labels) != 2 || m.card.Labels[0].Title != "P1" {
++		t.Errorf("labels: %+v", m.card.Labels)
++	}
++}
++
++func TestShiftCard_FollowsCardAndKeepsOrder(t *testing.T) {
++	var path string
++	root, k := newKanbanWithStubServer(t, func(w http.ResponseWriter, r *http.Request) { path = r.URL.Path })
++	k.stacks = []api.Stack{
++		{ID: 1, Cards: []api.Card{{ID: 10}, {ID: 11}, {ID: 12}}},
++		{ID: 2, Cards: []api.Card{{ID: 20}}},
++	}
++	k.cardIdx = 1
++	_, cmd := k.Update(cardKey("L"), root)
++	if k.stackIdx != 1 || k.focusedCard().ID != 11 || k.focusedCard().StackID != 2 {
++		t.Fatalf("cursor should follow the card: %+v", k.focusedCard())
++	}
++	if c := k.stacks[0].Cards; len(c) != 2 || c[0].ID != 10 || c[1].ID != 12 {
++		t.Errorf("source list: %+v", c)
++	}
++	if _, again := k.Update(cardKey("H"), root); again != nil {
++		t.Errorf("second move must wait for the first")
++	}
++	if _, ok := cmd().(reorderedMsg); !ok || !strings.Contains(path, "/stacks/2/cards/11/reorder") {
++		t.Errorf("request: %s", path)
++	}
++}
++
++func TestTextFilter(t *testing.T) {
++	root, k := newKanbanWithStubServer(t, func(w http.ResponseWriter, r *http.Request) {})
++	k.stacks[0].Cards = []api.Card{{ID: 1, Title: "Milk"}, {ID: 2, Title: "Taxes", Labels: []api.Label{{Title: "P1"}}}}
++	_, _ = k.Update(cardKey("/"), root)
++	_, _ = k.Update(cardKey("p1"), root)
++	if k.visibleCardCount() != 1 || k.focusedCard().ID != 2 {
++		t.Errorf("filter by label name failed")
++	}
++	_, _ = k.Update(tea.KeyMsg{Type: tea.KeyEsc}, root)
++	if k.visibleCardCount() != 2 {
++		t.Errorf("esc should clear the filter")
++	}
++}
++
++// Every screen must fill the terminal exactly, or the alt screen scrolls.
++func TestViews_FillTerminalExactly(t *testing.T) {
++	desc := "Some text\n" + strings.Repeat("- [ ] an item that is long enough to wrap in a column\n", 30)
++	due := "2027-01-15T00:00:00Z"
++	for _, size := range [][2]int{{30, 10}, {60, 20}, {117, 47}, {250, 60}} {
++		root, k := newKanbanWithStubServer(t, func(w http.ResponseWriter, r *http.Request) {})
++		for i := 2; i < 9; i++ {
++			k.stacks = append(k.stacks, api.Stack{ID: i, Title: strings.Repeat("list ", i), Cards: []api.Card{{ID: i, StackID: i, Title: strings.Repeat("word ", i*4), Description: desc, DueDate: &due}, {ID: 50 + i}}})
++		}
++		k.stackIdx = 4
++		root.boards.boards = []api.Board{{ID: 1, Title: strings.Repeat("long ", 30), Color: "ff0000"}, {ID: 2, Title: "b"}}
++		_, _ = root.Update(tea.WindowSizeMsg{Width: size[0], Height: size[1]})
++		check := func(name string) {
++			t.Helper()
++			lines := strings.Split(root.View(), "\n")
++			if len(lines) != size[1] {
++				t.Errorf("%s %v: %d rows", name, size, len(lines))
++			}
++			for i, l := range lines {
++				if lipgloss.Width(l) != size[0] {
++					t.Errorf("%s %v: row %d is %d wide", name, size, i, lipgloss.Width(l))
++					break
++				}
++			}
++		}
++		root.active = screenBoards
++		check("boards")
++		root.active = screenKanban
++		check("board")
++		k.showHelp = true
++		check("help")
++		k.showHelp = false
++		root.enterCard(7, k.focusedCard())
++		check("popup")
++		root.card.expand()
++		check("page")
++		_, _ = root.Update(cardKey("e"))
++		check("edit")
++		_, _ = root.Update(tea.KeyMsg{Type: tea.KeyEsc})
++		for range 40 {
++			_, _ = root.Update(cardKey("j"))
++		}
++		if !strings.Contains(root.View(), "▌") && size[1] > 10 {
++			t.Errorf("%v: checklist cursor scrolled out of view", size)
++		}
++	}
++}
++
++func TestBoardEdit_OpensEditorAndTakesFreshTextOnlyIfUntouched(t *testing.T) {
++	root, k := newKanbanWithStubServer(t, func(w http.ResponseWriter, r *http.Request) {})
++	root.width, root.height, root.active = 100, 30, screenKanban
++	k.stacks[0].Cards[0].Description = "old"
++	_, cmd := k.Update(cardKey("e"), root)
++	_, _ = root.Update(cmd())
++	if root.card == nil || !root.card.full {
++		t.Fatalf("e on the board should open the full page")
++	}
++	_, _ = root.Update(cardKey("e"))
++	if root.card.mode != cardModeEditDescription || root.card.editor.Width() != 98 {
++		t.Fatalf("e should open the full-width editor")
++	}
++	_, _ = root.Update(cardLoadedMsg{card: &api.Card{ID: 10, StackID: 1, Description: "new"}})
++	if got := root.card.editor.Value(); got != "new" {
++		t.Errorf("untouched editor should refresh, got %q", got)
++	}
++	_, _ = root.Update(cardKey("!"))
++	_, _ = root.Update(cardLoadedMsg{card: &api.Card{ID: 10, StackID: 1, Description: "newer"}})
++	if got := root.card.editor.Value(); got != "new!" {
++		t.Errorf("typed text must survive a refresh, got %q", got)
++	}
++}
++
++func TestCrumbs(t *testing.T) {
++	root, k := newKanbanWithStubServer(t, func(w http.ResponseWriter, r *http.Request) {})
++	root.width, root.height, root.active = 100, 30, screenKanban
++	k.boardTitle = "Personal"
++	top := func() string { return strings.Split(root.View(), "\n")[0] }
++	if !strings.Contains(top(), " ncdeck › Personal ─") {
++		t.Errorf("board: %s", top())
++	}
++	root.enterCard(7, &k.stacks[0].Cards[0])
++	if !strings.Contains(top(), " ncdeck › Personal ─") {
++		t.Errorf("card: %s", top())
++	}
++	_, _ = root.Update(cardKey("e"))
++	if !strings.Contains(top(), " ncdeck › Personal ─") {
++		t.Errorf("edit: %s", top())
++	}
++}
+diff --git a/internal/tui/color_picker.go b/internal/tui/color_picker.go
+index 4b3b0d2..9baf50c 100644
+--- a/internal/tui/color_picker.go
++++ b/internal/tui/color_picker.go
+@@ -175,7 +175,7 @@ func (p colorPicker) view() string {
+ 		subtleStyle.Render(inputLabel),
+ 		inputRow,
+ 		"",
+-		helpStyle.Render(hint),
++		hintLine(hint),
+ 	)
+ }
+ 
+diff --git a/internal/tui/confirm_dialog.go b/internal/tui/confirm_dialog.go
+index a9927be..f75b645 100644
+--- a/internal/tui/confirm_dialog.go
++++ b/internal/tui/confirm_dialog.go
+@@ -39,11 +39,9 @@ func (d confirmDialog) Update(km tea.KeyMsg) confirmAction {
+ 
+ func (d confirmDialog) view() string {
+ 	body := lipgloss.JoinVertical(lipgloss.Left,
+-		lipgloss.NewStyle().Foreground(colDanger).Bold(true).Render("Confirm"),
+-		"",
+ 		d.prompt,
+ 		"",
+-		helpStyle.Render("y confirm   n / esc / ⏎ cancel"),
++		hintLine("y confirm   n / esc / ⏎ cancel"),
+ 	)
+-	return modalStyle.BorderForeground(colDanger).Padding(1, 3).Render(body)
++	return dialogBox("Confirm", body, colDanger)
+ }
+diff --git a/internal/tui/due_dialog.go b/internal/tui/due_dialog.go
+index 80130ee..ff1794d 100644
+--- a/internal/tui/due_dialog.go
++++ b/internal/tui/due_dialog.go
+@@ -259,16 +259,14 @@ func (d dueDialog) view() string {
+ 	timeLab := lipgloss.JoinHorizontal(lipgloss.Top, label(3), "   ", label(4))
+ 
+ 	body := lipgloss.JoinVertical(lipgloss.Center,
+-		lipgloss.NewStyle().Foreground(d.accent).Bold(true).Render("Due date"),
+-		"",
+ 		date,
+ 		dateLab,
+ 		"",
+ 		timeRow,
+ 		timeLab,
+ 		"",
+-		helpStyle.Render("←/→ field   ↑/↓ value   0-9 type   ⌫ erase   ⏎ save   c clear   esc cancel"),
++		hintLine("←/→ field   ↑/↓ value   0-9 type   ⌫ erase   ⏎ save   c clear   esc cancel"),
+ 	)
+ 
+-	return modalStyle.BorderForeground(d.accent).Padding(1, 3).Render(body)
++	return dialogBox("Due date", body, d.accent)
+ }
+diff --git a/internal/tui/frame.go b/internal/tui/frame.go
+new file mode 100644
+index 0000000..4dc6af5
+--- /dev/null
++++ b/internal/tui/frame.go
+@@ -0,0 +1,191 @@
++// SPDX-License-Identifier: GPL-3.0-or-later
++
++package tui
++
++import (
++	"regexp"
++	"strings"
++
++	"github.com/charmbracelet/lipgloss"
++	"github.com/charmbracelet/x/ansi"
++	"github.com/raspbeguy/ncdeck/internal/api"
++)
++
++// frameChromeRows is what frame() adds: both borders, a blank row under the
++// title, the lower rule and the hint row.
++const frameChromeRows = 5
++
++// screenChromeRows is what screenView() adds: the title rule, a blank row above
++// and below the body, the lower rule and the hint row.
++const screenChromeRows = 5
++
++func fg(c lipgloss.Color) lipgloss.Style { return lipgloss.NewStyle().Foreground(c) }
++
++func clampLine(s string, w int) string {
++	s = ansi.Truncate(s, max(w, 0), "")
++	return s + strings.Repeat(" ", max(w-lipgloss.Width(s), 0))
++}
++
++// titledBox draws exactly w x h cells with the title and a right-hand note
++// sitting in the top border. Content is clipped or padded to fit.
++func titledBox(title, right string, lines []string, w, h int, border lipgloss.Color) string {
++	w, h = max(w, 8), max(h, 2)
++	line := fg(border)
++	rightW := 0
++	if right != "" {
++		right = ansi.Truncate(right, max(w/2-4, 0), "…")
++		rightW = lipgloss.Width(right) + 2
++	}
++	title = ansi.Truncate(title, max(w-rightW-6, 0), "…")
++	rule := max(w-lipgloss.Width(title)-rightW-5, 0)
++
++	top := line.Render("╭─") + " " + fg(colGold).Bold(true).Render(title) + " " + line.Render(strings.Repeat("─", rule))
++	if right != "" {
++		top += " " + fg(colSubtle).Render(right) + " "
++	}
++	out := []string{top + line.Render("╮")}
++	for i := 0; i < h-2; i++ {
++		row := ""
++		if i < len(lines) {
++			row = lines[i]
++		}
++		out = append(out, line.Render("│")+clampLine(row, w-2)+line.Render("│"))
++	}
++	out = append(out, line.Render("╰"+strings.Repeat("─", w-2)+"╯"))
++	return strings.Join(out, "\n")
++}
++
++// screenView fills the terminal: a centred title in a top rule, the body, and a
++// ruled-off key-hint row. It has no side or bottom border.
++func screenView(title, note, body, hint string, w, h int) string {
++	title = ansi.Truncate(title, max(w-12, 0), "…")
++	if note != "" {
++		note = " " + note + " "
++	}
++	rule := max(w-lipgloss.Width(title)-2, 0)
++	left := rule / 2
++	right := max(rule-left-lipgloss.Width(note), 0)
++	line := fg(colSelected)
++	rows := []string{line.Render(strings.Repeat("─", left)) + " " + fg(colGold).Bold(true).Render(title) + " " + line.Render(strings.Repeat("─", right)) + note, ""}
++	bodyLines := strings.Split(body, "\n")
++	for i := 0; i < max(h-screenChromeRows, 0); i++ {
++		row := ""
++		if i < len(bodyLines) {
++			row = " " + bodyLines[i]
++		}
++		rows = append(rows, row)
++	}
++	rows = append(rows, "", " "+fg(colLine).Render(strings.Repeat("─", max(w-2, 0))), " "+hint)
++	for i := range rows {
++		rows[i] = clampLine(rows[i], w)
++	}
++	return strings.Join(rows, "\n")
++}
++
++// frame is a titledBox with a body, a rule and a key-hint row at the bottom.
++func frame(title, right, body, hint string, w, h int) string {
++	rows := []string{""}
++	bodyLines := strings.Split(body, "\n")
++	for i := 0; i < max(h-frameChromeRows, 0); i++ {
++		row := ""
++		if i < len(bodyLines) {
++			row = " " + bodyLines[i]
++		}
++		rows = append(rows, row)
++	}
++	rows = append(rows, " "+fg(colLine).Render(strings.Repeat("─", max(w-4, 0))), " "+hint)
++	return titledBox(title, right, rows, w, h, colSelected)
++}
++
++// dialogBox sizes a titledBox to its content.
++func dialogBox(title, body string, border lipgloss.Color) string {
++	body = lipgloss.NewStyle().Padding(1, 2).Render(body)
++	w := max(lipgloss.Width(body)+2, lipgloss.Width(title)+6)
++	return titledBox(title, "", strings.Split(body, "\n"), w, lipgloss.Height(body)+2, border)
++}
++
++// overlay centres top over base, keeping the base visible around it.
++func overlay(base, top string, w, h int) string {
++	baseLines := strings.Split(base, "\n")
++	topLines := strings.Split(top, "\n")
++	tw := lipgloss.Width(top)
++	x, y := max((w-tw)/2, 0), max((h-len(topLines))/2, 0)
++	for i, l := range topLines {
++		if y+i >= len(baseLines) {
++			break
++		}
++		b := clampLine(baseLines[y+i], w)
++		baseLines[y+i] = ansi.Truncate(clampLine(ansi.Truncate(b, x, ""), x)+"\x1b[0m"+clampLine(l, tw)+"\x1b[0m"+ansi.TruncateLeft(b, x+tw, ""), w, "")
++	}
++	return strings.Join(baseLines, "\n")
++}
++
++// keyHints joins key/label pairs, dropping middle ones until they fit in w.
++func keyHints(w int, pairs ...[2]string) string {
++	for {
++		parts := make([]string, len(pairs))
++		for i, p := range pairs {
++			parts[i] = fg(colSelected).Bold(true).Render(p[0]) + " " + subtleStyle.Render(p[1])
++		}
++		out := strings.Join(parts, fg(colFaint).Render(" · "))
++		if w <= 0 || lipgloss.Width(out) <= w || len(pairs) <= 2 {
++			return out
++		}
++		pairs = append(append([][2]string{}, pairs[:len(pairs)-3]...), pairs[len(pairs)-2:]...)
++	}
++}
++
++var hintKeyRe = regexp.MustCompile(`^(\S+(?: / \S+)*)\s+(.*)$`)
++
++// hintLine styles "key label   key label" text like keyHints.
++func hintLine(s string) string {
++	var pairs [][2]string
++	for _, part := range strings.Split(s, "   ") {
++		if m := hintKeyRe.FindStringSubmatch(strings.TrimSpace(part)); m != nil {
++			pairs = append(pairs, [2]string{m[1], m[2]})
++		}
++	}
++	return keyHints(0, pairs...)
++}
++
++var priorityRe = regexp.MustCompile(`^P[1-9]$`)
++
++func isPriority(l api.Label) bool { return priorityRe.MatchString(l.Title) }
++
++// labelTag draws priorities as a block in the theme palette, other labels as
++// plain coloured text.
++func labelTag(l api.Label) string {
++	if !isPriority(l) {
++		return fg(lipgloss.Color("#" + l.Color)).Render(l.Title)
++	}
++	c := colSubtle
++	switch l.Title {
++	case "P1":
++		c = colPeach
++	case "P2":
++		c = colGold
++	case "P3":
++		c = colTeal
++	}
++	return chipStyle.Background(c).Foreground(colInk).Render(l.Title)
++}
++
++func splitPriority(ls []api.Label) (prio, rest []api.Label) {
++	for _, l := range ls {
++		if isPriority(l) {
++			prio = append(prio, l)
++		} else {
++			rest = append(rest, l)
++		}
++	}
++	return prio, rest
++}
++
++func labelTags(ls []api.Label) string {
++	prio, rest := splitPriority(ls)
++	var tags []string
++	for _, l := range append(prio, rest...) {
++		tags = append(tags, labelTag(l))
++	}
++	return strings.Join(tags, " ")
++}
+diff --git a/internal/tui/help_dialog.go b/internal/tui/help_dialog.go
+index 4ce204c..d2f6bb3 100644
+--- a/internal/tui/help_dialog.go
++++ b/internal/tui/help_dialog.go
+@@ -20,13 +20,10 @@ func renderHelp(title string, entries []helpEntry, accent lipgloss.Color) string
+ 	keyStyle := lipgloss.NewStyle().Foreground(accent).Bold(true).Width(keyW + 2)
+ 	actionStyle := lipgloss.NewStyle().Foreground(colText)
+ 
+-	lines := []string{
+-		lipgloss.NewStyle().Foreground(accent).Bold(true).Render(title),
+-		"",
+-	}
++	var lines []string
+ 	for _, e := range entries {
+ 		lines = append(lines, keyStyle.Render(e.keys)+actionStyle.Render(e.action))
+ 	}
+-	lines = append(lines, "", helpStyle.Render("? or esc to close"))
+-	return modalStyle.BorderForeground(accent).Padding(1, 3).Render(lipgloss.JoinVertical(lipgloss.Left, lines...))
++	lines = append(lines, "", hintLine("? / esc close"))
++	return dialogBox(title, lipgloss.JoinVertical(lipgloss.Left, lines...), accent)
+ }
+diff --git a/internal/tui/kanban_view.go b/internal/tui/kanban_view.go
+index 43ce8a5..871723c 100644
+--- a/internal/tui/kanban_view.go
++++ b/internal/tui/kanban_view.go
+@@ -11,23 +11,20 @@ import (
+ 	"github.com/charmbracelet/bubbles/textinput"
+ 	tea "github.com/charmbracelet/bubbletea"
+ 	"github.com/charmbracelet/lipgloss"
++	"github.com/charmbracelet/x/ansi"
+ 	"github.com/raspbeguy/ncdeck/internal/api"
+ )
+ 
+ const (
+-	kanbanChromeRows      = 4 // header + help + spacing
+-	kanbanColGutter       = 2
+-	// kanbanColPadH is Padding(0, 1) on columnWrapStyle expressed as a total.
+-	// Cards inside the wrapper render at colWidth - kanbanColPadH.
+-	kanbanColPadH         = 2
+-	kanbanMinBodyRows     = 5
+-	kanbanScrollHintRows  = 2 // reserved for "↑/↓ N more"
+-	kanbanMinAvailRows    = 3
+-	kanbanDefaultColWidth = 28
++	kanbanColGutter    = 2
++	kanbanMinColWidth  = 26
++	kanbanMaxColWidth  = 40
++	kanbanMinAvailRows = 3
+ )
+ 
+ type kanbanModel struct {
+ 	boardID     int
++	boardTitle  string
+ 	boardColor  string
+ 	boardLabels []api.Label
+ 	stacks      []api.Stack
+@@ -36,7 +33,7 @@ type kanbanModel struct {
+ 	moveMode   bool
+ 	moveTarget int
+ 
+-	formKind string // "card" / "stack" / "" for none
++	formKind string // "card" / "stack" / "filter" / "" for none
+ 	form     textinput.Model
+ 
+ 	scroll int // horizontal column offset
+@@ -60,6 +57,9 @@ type kanbanModel struct {
+ 	// filter, show everything.
+ 	labelFilter map[int]bool
+ 
++	// textFilter is the / filter; it matches card titles and label names.
++	textFilter string
++
+ 	// labelMgr is the modal label-management dialog. labelMgrOpen mirrors
+ 	// the "is the manager on screen" state so View can route through it.
+ 	labelMgr     labelManager
+@@ -72,8 +72,6 @@ type kanbanModel struct {
+ 	confirm     confirmDialog
+ 	confirmOpen bool
+ 	confirmKind kanbanConfirmKind
+-
+-	colWidth int
+ }
+ 
+ type kanbanConfirmKind int
+@@ -85,7 +83,7 @@ const (
+ )
+ 
+ func newKanbanModel(boardID int) *kanbanModel {
+-	return &kanbanModel{boardID: boardID, colWidth: kanbanDefaultColWidth}
++	return &kanbanModel{boardID: boardID}
+ }
+ 
+ func (k *kanbanModel) setStacks(stacks []api.Stack) {
+@@ -110,7 +108,7 @@ func (k *kanbanModel) focusedCard() *api.Card {
+ 		return nil
+ 	}
+ 	s := k.stacks[k.stackIdx]
+-	if len(k.labelFilter) == 0 {
++	if !k.filtering() {
+ 		if k.cardIdx >= len(s.Cards) {
+ 			return nil
+ 		}
+@@ -119,7 +117,7 @@ func (k *kanbanModel) focusedCard() *api.Card {
+ 	// Cursor is the index into the filtered subset.
+ 	seen := 0
+ 	for i := range s.Cards {
+-		if !matchesLabelFilter(s.Cards[i], k.labelFilter) {
++		if !k.matches(s.Cards[i]) {
+ 			continue
+ 		}
+ 		if seen == k.cardIdx {
+@@ -135,12 +133,12 @@ func (k *kanbanModel) visibleCardCount() int {
+ 	if s == nil {
+ 		return 0
+ 	}
+-	if len(k.labelFilter) == 0 {
++	if !k.filtering() {
+ 		return len(s.Cards)
+ 	}
+ 	n := 0
+ 	for _, c := range s.Cards {
+-		if matchesLabelFilter(c, k.labelFilter) {
++		if k.matches(c) {
+ 			n++
+ 		}
+ 	}
+@@ -163,6 +161,25 @@ func (k *kanbanModel) Update(msg tea.Msg, root *Model) (tea.Model, tea.Cmd) {
+ 		}
+ 		return root, nil
+ 	}
++	if k.moveMode {
++		if km, ok := msg.(tea.KeyMsg); ok {
++			switch km.String() {
++			case "esc", "q", "m":
++				k.moveMode = false
++			case "j", "down":
++				k.moveTarget = min(k.moveTarget+1, len(k.stacks)-1)
++			case "k", "up":
++				k.moveTarget = max(k.moveTarget-1, 0)
++			case "enter", " ":
++				if k.moveTarget == k.stackIdx {
++					k.moveMode = false
++					return root, nil
++				}
++				return root, k.doMove(root)
++			}
++		}
++		return root, nil
++	}
+ 	if k.labelMgrOpen {
+ 		if km, ok := msg.(tea.KeyMsg); ok {
+ 			return root, k.handleLabelMgrKey(root, km)
+@@ -176,10 +193,17 @@ func (k *kanbanModel) Update(msg tea.Msg, root *Model) (tea.Model, tea.Cmd) {
+ 		if km, ok := msg.(tea.KeyMsg); ok {
+ 			switch km.String() {
+ 			case "esc":
++				if k.formKind == "filter" {
++					k.setTextFilter("")
++				}
+ 				k.formKind = ""
+ 				root.setStatus("")
+ 				return root, nil
+ 			case "enter":
++				if k.formKind == "filter" {
++					k.formKind = ""
++					return root, nil
++				}
+ 				title := strings.TrimSpace(k.form.Value())
+ 				kind := k.formKind
+ 				k.formKind = ""
+@@ -195,6 +219,9 @@ func (k *kanbanModel) Update(msg tea.Msg, root *Model) (tea.Model, tea.Cmd) {
+ 			}
+ 		}
+ 		k.form, cmd = k.form.Update(msg)
++		if k.formKind == "filter" {
++			k.setTextFilter(k.form.Value())
++		}
+ 		return root, cmd
+ 	}
+ 	switch msg := msg.(type) {
+@@ -219,30 +246,22 @@ func (k *kanbanModel) Update(msg tea.Msg, root *Model) (tea.Model, tea.Cmd) {
+ 		case "q":
+ 			return root, tea.Quit
+ 		case "esc":
+-			if k.moveMode {
+-				k.moveMode = false
+-				root.setStatus("")
++			if k.filtering() {
++				k.setTextFilter("")
++				k.labelFilter = nil
+ 				return root, nil
+ 			}
+ 			return root, func() tea.Msg { return backMsg{} }
+ 		case "b":
+ 			return root, func() tea.Msg { return backMsg{} }
+ 		case "h", "left":
+-			if k.moveMode {
+-				if k.moveTarget > 0 {
+-					k.moveTarget--
+-				}
+-			} else if k.stackIdx > 0 {
++			if k.stackIdx > 0 {
+ 				k.stackIdx--
+ 				k.cardIdx = 0
+ 				k.topIdx = 0
+ 			}
+ 		case "l", "right":
+-			if k.moveMode {
+-				if k.moveTarget < len(k.stacks)-1 {
+-					k.moveTarget++
+-				}
+-			} else if k.stackIdx < len(k.stacks)-1 {
++			if k.stackIdx < len(k.stacks)-1 {
+ 				k.stackIdx++
+ 				k.cardIdx = 0
+ 				k.topIdx = 0
+@@ -259,39 +278,45 @@ func (k *kanbanModel) Update(msg tea.Msg, root *Model) (tea.Model, tea.Cmd) {
+ 				}
+ 			}
+ 		case "J", "shift+down":
+-			if len(k.labelFilter) > 0 {
+-				root.setStatus("J/K reorder is disabled while a label filter is active")
++			if k.filtering() {
++				root.setStatus("J/K reorder is off while a filter is active")
+ 				return root, nil
+ 			}
+ 			return root, k.reorderWithin(root, +1)
+ 		case "K", "shift+up":
+-			if len(k.labelFilter) > 0 {
+-				root.setStatus("J/K reorder is disabled while a label filter is active")
++			if k.filtering() {
++				root.setStatus("J/K reorder is off while a filter is active")
+ 				return root, nil
+ 			}
+ 			return root, k.reorderWithin(root, -1)
+-		case "L":
++		case "H", "shift+left":
++			return root, k.shiftCard(root, -1)
++		case "L", "shift+right":
++			return root, k.shiftCard(root, +1)
++		case "/":
++			k.openForm("filter", "title or label")
++			k.form.Prompt = ""
++			k.form.SetValue(k.textFilter)
++			k.form.CursorEnd()
++			return root, nil
++		case "t":
+ 			k.labelMgr = newLabelManager(k.boardLabels, copyFilter(k.labelFilter), k.accentColor())
+ 			k.labelMgrOpen = true
+ 			return root, nil
+-		case "enter":
+-			if k.moveMode {
+-				return root, k.doMove(root)
+-			}
++		case "enter", "e":
+ 			c := k.focusedCard()
+ 			if c == nil {
+ 				return root, nil
+ 			}
+ 			boardID := k.boardID
+-			card := *c
+-			return root, func() tea.Msg { return openCardMsg{boardID: boardID, card: &card} }
++			card, full := *c, msg.String() == "e"
++			return root, func() tea.Msg { return openCardMsg{boardID: boardID, full: full, card: &card} }
+ 		case "r":
+ 			return root, func() tea.Msg { return refreshMsg{} }
+ 		case "m":
+ 			if k.focusedCard() != nil {
+ 				k.moveMode = true
+ 				k.moveTarget = k.stackIdx
+-				root.setStatus("move: ←/→ pick target stack, ⏎ confirm, esc cancel")
+ 			}
+ 		case "a":
+ 			if c := k.focusedCard(); c != nil {
+@@ -374,6 +399,61 @@ func (k *kanbanModel) reorderWithin(root *Model, delta int) tea.Cmd {
+ 	}
+ }
+ 
++// shiftCard moves the focused card to the top of the neighbouring list and
++// follows it. Optimistic and gated like reorderWithin.
++func (k *kanbanModel) shiftCard(root *Model, delta int) tea.Cmd {
++	c := k.focusedCard()
++	target := k.stackIdx + delta
++	if k.moveMode || k.reorderInFlight || c == nil || target < 0 || target >= len(k.stacks) {
++		return nil
++	}
++	card := *c
++	src, dst := &k.stacks[k.stackIdx], &k.stacks[target]
++	kept := make([]api.Card, 0, len(src.Cards))
++	for _, o := range src.Cards {
++		if o.ID != card.ID {
++			kept = append(kept, o)
++		}
++	}
++	src.Cards = kept
++	card.StackID = dst.ID
++	dst.Cards = append([]api.Card{card}, dst.Cards...)
++	k.stackIdx, k.cardIdx, k.topIdx = target, 0, 0
++	k.reorderInFlight = true
++
++	boardID, in := k.boardID, api.ReorderInput{Order: 0, StackID: dst.ID}
++	return func() tea.Msg {
++		if err := root.client.ReorderCard(root.ctx, boardID, card.ID, in); err != nil {
++			return reorderFailedMsg{boardID: boardID, err: err}
++		}
++		return reorderedMsg{boardID: boardID}
++	}
++}
++
++func (k *kanbanModel) filtering() bool { return len(k.labelFilter) > 0 || k.textFilter != "" }
++
++func (k *kanbanModel) setTextFilter(s string) {
++	if s != k.textFilter {
++		k.textFilter, k.cardIdx, k.topIdx = s, 0, 0
++	}
++}
++
++func (k *kanbanModel) matches(c api.Card) bool {
++	if !matchesLabelFilter(c, k.labelFilter) {
++		return false
++	}
++	q := strings.ToLower(strings.TrimSpace(k.textFilter))
++	if q == "" || strings.Contains(strings.ToLower(c.Title), q) {
++		return true
++	}
++	for _, l := range c.Labels {
++		if strings.Contains(strings.ToLower(l.Title), q) {
++			return true
++		}
++	}
++	return false
++}
++
+ func (k *kanbanModel) doMove(root *Model) tea.Cmd {
+ 	c := k.focusedCard()
+ 	src := k.curStack()
+@@ -481,75 +561,95 @@ func (k *kanbanModel) executeConfirm(root *Model) tea.Cmd {
+ 	return nil
+ }
+ 
+-func (k *kanbanModel) View(width, height int) string {
+-	if k.confirmOpen {
+-		return lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, k.confirm.view())
+-	}
+-	if k.labelMgrOpen {
+-		return lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, k.labelMgr.view())
+-	}
+-	if k.showHelp {
+-		return lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, renderHelp("Kanban", []helpEntry{
+-			{"h / l or ←/→", "previous / next column"},
+-			{"j / k or ↓/↑", "navigate cards in column"},
++func (k *kanbanModel) View(root *Model, width, height int) string {
++	base := k.viewBoard(root, width, height)
++	switch {
++	case k.confirmOpen:
++		return overlay(base, k.confirm.view(), width, height)
++	case k.moveMode:
++		return overlay(base, moveDialog(k.stacks, k.stackIdx, k.moveTarget, height), width, height)
++	case k.labelMgrOpen:
++		return overlay(base, k.labelMgr.view(), width, height)
++	case k.formKind == "card" || k.formKind == "stack":
++		title := "New card"
++		if k.formKind == "stack" {
++			title = "New list"
++		}
++		body := inputBoxStyle.Render(k.form.View()) + "\n\n" + hintLine("⏎ create   esc cancel")
++		return overlay(base, dialogBox(title, body, colSelected), width, height)
++	case k.showHelp:
++		return overlay(base, renderHelp("Board", []helpEntry{
++			{"h / l or ←/→", "previous / next list"},
++			{"j / k or ↓/↑", "navigate cards in list"},
+ 			{"J / K", "reorder card down / up"},
++			{"H / L", "move card to previous / next list"},
++			{"m", "move card to any list"},
+ 			{"⏎", "open card"},
+-			{"n / N", "new card / new stack"},
+-			{"m", "move card to another stack"},
++			{"e", "open card full screen"},
++			{"n / N", "new card / new list"},
+ 			{"a / x", "archive / delete card"},
+-			{"X", "delete stack"},
+-			{"L", "manage / filter labels"},
++			{"X", "delete list and its cards"},
++			{"/", "filter by title or label"},
++			{"t", "manage / filter labels"},
+ 			{"r", "refresh"},
+ 			{"b / esc", "back to boards"},
+ 			{"q", "quit"},
+ 			{"?", "toggle this help"},
+-		}, k.accentColor()))
++		}, colSelected), width, height)
+ 	}
++	return base
++}
++
++func (k *kanbanModel) viewBoard(root *Model, width, height int) string {
++	var body string
+ 	if len(k.stacks) == 0 {
+-		return subtleStyle.Render("\n  No stacks. Press 'N' to create one, b to go back.\n")
+-	}
+-
+-	bodyHeight := height - kanbanChromeRows
+-	if bodyHeight < kanbanMinBodyRows {
+-		bodyHeight = kanbanMinBodyRows
+-	}
+-
+-	colW := k.colWidth
+-	maxCols := width / (colW + kanbanColGutter)
+-	if maxCols < 1 {
+-		maxCols = 1
+-	}
+-	if k.stackIdx < k.scroll {
+-		k.scroll = k.stackIdx
+-	}
+-	if k.stackIdx >= k.scroll+maxCols {
+-		k.scroll = k.stackIdx - maxCols + 1
+-	}
+-
+-	visible := k.stacks[k.scroll:]
+-	if len(visible) > maxCols {
+-		visible = visible[:maxCols]
+-	}
+-
+-	cols := make([]string, 0, len(visible))
+-	for vi, s := range visible {
+-		globalIdx := k.scroll + vi
+-		focused := globalIdx == k.stackIdx
+-		highlight := focused
+-		if k.moveMode && globalIdx == k.moveTarget {
+-			highlight = true
++		if !root.loading {
++			body = subtleStyle.Render(" No lists yet, press N to create one")
+ 		}
+-		cols = append(cols, k.renderStack(s, focused, highlight, colW, bodyHeight))
++	} else {
++		inner := width - 2
++		maxCols := min(max((inner+kanbanColGutter)/(kanbanMinColWidth+kanbanColGutter), 1), len(k.stacks))
++		space := inner - (maxCols-1)*kanbanColGutter
++		colW, extra := space/maxCols, space%maxCols
++		if colW >= kanbanMaxColWidth {
++			colW, extra = kanbanMaxColWidth, 0
++		}
++		focus := k.stackIdx
++		k.scroll = min(k.scroll, len(k.stacks)-maxCols)
++		if focus < k.scroll {
++			k.scroll = focus
++		}
++		if focus >= k.scroll+maxCols {
++			k.scroll = focus - maxCols + 1
++		}
++
++		var cols []string
++		for i := k.scroll; i < k.scroll+maxCols; i++ {
++			if i > k.scroll {
++				cols = append(cols, strings.Repeat(" ", kanbanColGutter))
++			}
++			w := colW
++			if i-k.scroll < extra {
++				w++
++			}
++			cols = append(cols, k.renderStack(k.stacks[i], i == k.stackIdx, i == focus, w, height-screenChromeRows))
++		}
++		body = lipgloss.JoinHorizontal(lipgloss.Top, cols...)
+ 	}
+ 
+-	help := helpStyle.Render("h/l/j/k navigate   ⏎ open   ? help   b back")
+-	if k.moveMode {
+-		help = helpStyle.Render("MOVE: ←/→ pick target, ⏎ confirm, esc cancel")
++	hint := root.hintRow(width-2, [][2]string{
++		{"h j k l", "move"}, {"⏎", "open"}, {"e", "expand"}, {"n", "new card"}, {"H L", "move card"}, {"/", "filter"}, {"?", "help"}, {"b", "boards"},
++	}...)
++	if k.formKind == "filter" {
++		hint = fg(colSelected).Bold(true).Render("/") + " " + k.form.View() + "  " + hintLine("⏎ keep   esc clear")
++	} else if k.filtering() && root.errStr == "" && root.status == "" {
++		what := "labels"
++		if k.textFilter != "" {
++			what = "/" + k.textFilter
++		}
++		hint = fg(colGold).Render("filter "+what) + "  " + hintLine("/ change   esc clear   ⏎ open")
+ 	}
+-	if k.formKind != "" {
+-		help = inputBoxStyle.Render(k.form.View()) + "\n" + helpStyle.Render("⏎ submit  esc cancel")
+-	}
+-	return lipgloss.JoinHorizontal(lipgloss.Top, cols...) + "\n" + help
++	return screenView(root.crumbs(), root.loadingNote(), body, hint, width, height)
+ }
+ 
+ // Closing the manager commits its (mutated copy of the) filter into the kanban.
+@@ -652,12 +752,7 @@ func matchesLabelFilter(c api.Card, filter map[int]bool) bool {
+ 	return false
+ }
+ 
+-func (k *kanbanModel) accentColor() lipgloss.Color {
+-	if k.boardColor != "" {
+-		return lipgloss.Color("#" + k.boardColor)
+-	}
+-	return colSelected
+-}
++func (k *kanbanModel) accentColor() lipgloss.Color { return colSelected }
+ 
+ // Only advances topIdx forward; the 'k' handler pulls it back when the
+ // cursor moves above the window.
+@@ -714,111 +809,118 @@ func pickTopWindow(heights []int, avail int) int {
+ func (k *kanbanModel) renderStack(s api.Stack, focused, highlight bool, w, h int) string {
+ 	accent := k.accentColor()
+ 	visible := s.Cards
+-	if len(k.labelFilter) > 0 {
++	if k.filtering() {
+ 		visible = visible[:0:0]
+ 		for _, c := range s.Cards {
+-			if matchesLabelFilter(c, k.labelFilter) {
++			if k.matches(c) {
+ 				visible = append(visible, c)
+ 			}
+ 		}
+ 	}
+ 
+-	headerText := fmt.Sprintf("%s (%d)", s.Title, len(visible))
++	count := fmt.Sprint(len(visible))
+ 	if len(visible) != len(s.Cards) {
+-		headerText = fmt.Sprintf("%s (%d/%d)", s.Title, len(visible), len(s.Cards))
++		count = fmt.Sprintf("%d/%d", len(visible), len(s.Cards))
+ 	}
+-	hdr := stackHeaderStyle.Width(w).Render(headerText)
++	border := colLine
+ 	if highlight {
+-		hdr = stackHeaderStyle.Foreground(accent).Underline(true).Width(w).Render(headerText)
+-	}
+-
+-	if len(visible) == 0 {
+-		return columnWrapStyle.Width(w + kanbanColPadH).Render(hdr)
++		border = accent
+ 	}
+ 
+ 	rendered := make([]string, len(visible))
+ 	heights := make([]int, len(visible))
+ 	for i, c := range visible {
+ 		sel := focused && i == k.cardIdx
+-		rendered[i] = renderCard(c, w-kanbanColPadH, sel, accent)
++		rendered[i] = renderCard(c, w-4, sel, accent)
+ 		heights[i] = lipgloss.Height(rendered[i])
+ 	}
+ 
+-	avail := h - lipgloss.Height(hdr) - kanbanScrollHintRows
+-	if avail < kanbanMinAvailRows {
+-		avail = kanbanMinAvailRows
+-	}
+-
++	// Borders and both "more" rows.
++	avail := max(h-4, kanbanMinAvailRows)
+ 	var start, end int
+-	if focused {
+-		var newTop int
+-		newTop, start, end = pickFocusedWindow(k.topIdx, k.cardIdx, heights, avail)
+-		k.topIdx = newTop
++	if focused && len(visible) > 0 {
++		k.topIdx, start, end = pickFocusedWindow(k.topIdx, k.cardIdx, heights, avail)
+ 	} else {
+ 		end = pickTopWindow(heights, avail)
+ 	}
+ 
+-	parts := []string{hdr}
++	var rows []string
+ 	if start > 0 {
+-		parts = append(parts, subtleStyle.Render(fmt.Sprintf("  ↑ %d more", start)))
++		rows = append(rows, fg(colFaint).Render(fmt.Sprintf("  ↑ %d more", start)))
+ 	}
+-	parts = append(parts, rendered[start:end]...)
++	if start < end {
++		rows = append(rows, strings.Split(strings.Join(rendered[start:end], "\n"), "\n")...)
++	}
++	// A card taller than the list is cut so the last row stays free.
++	rows = rows[:min(len(rows), max(h-3, 1))]
+ 	if end < len(rendered) {
+-		parts = append(parts, subtleStyle.Render(fmt.Sprintf("  ↓ %d more", len(rendered)-end)))
++		for len(rows) < h-3 {
++			rows = append(rows, "")
++		}
++		rows = append(rows, fg(colFaint).Render(fmt.Sprintf("  ↓ %d more", len(rendered)-end)))
+ 	}
+-
+-	return columnWrapStyle.Width(w + kanbanColPadH).Render(lipgloss.JoinVertical(lipgloss.Left, parts...))
++	return titledBox(s.Title, count, rows, w, h, border)
+ }
+ 
++// renderCard draws a card w cells wide inside its border.
+ func renderCard(c api.Card, w int, selected bool, accent lipgloss.Color) string {
+-	style := cardStyle
++	style := cardStyle.Width(w)
++	title := fg(colText)
+ 	if selected {
+-		style = cardStyle.BorderForeground(accent).Bold(true)
++		style = style.BorderForeground(accent)
++		title = title.Bold(true)
+ 	}
+-	style = style.Width(w)
++	inner := w - style.GetHorizontalPadding()
+ 
+-	title := c.Title
++	name := c.Title
+ 	if c.Done != nil && *c.Done != "" {
+-		title = "✓ " + title
+-	}
+-	parts := []string{lipgloss.NewStyle().Bold(true).Render(title)}
+-
+-	if len(c.Labels) > 0 {
+-		chips := make([]string, 0, len(c.Labels))
+-		for _, l := range c.Labels {
+-			chips = append(chips, chipStyle.Background(lipgloss.Color("#"+l.Color)).Foreground(lipgloss.Color("16")).Render(l.Title))
++		name = "✓ " + name
++		if !selected {
++			title = fg(colSubtle)
+ 		}
+-		parts = append(parts, lipgloss.JoinHorizontal(lipgloss.Top, chips...))
++	}
++	parts := []string{title.Width(inner).Render(name)}
++	if len(c.Labels) > 0 {
++		parts = append(parts, ansi.Wrap(labelTags(c.Labels), inner, ""))
+ 	}
+ 
+ 	var meta []string
+-	if c.DueDate != nil && *c.DueDate != "" {
+-		t, err := time.Parse(time.RFC3339, *c.DueDate)
+-		if err == nil {
+-			s := t.Format("Jan 2")
+-			if t.Before(time.Now()) {
+-				meta = append(meta, dueOverdueStyle.Render("⏰ "+s))
+-			} else {
+-				meta = append(meta, subtleStyle.Render("⏰ "+s))
+-			}
++	if t, ok := parseDue(c.DueDate); ok {
++		st := subtleStyle
++		if t.Before(time.Now()) && c.Done == nil {
++			st = dueOverdueStyle
+ 		}
++		meta = append(meta, st.Render("due "+t.Format("Jan 2")))
+ 	}
+-	if len(c.AssignedUsers) > 0 {
+-		ids := make([]string, 0, len(c.AssignedUsers))
+-		for _, a := range c.AssignedUsers {
+-			ids = append(ids, "@"+a.UID)
+-		}
+-		meta = append(meta, subtleStyle.Render(strings.Join(ids, " ")))
++	for _, a := range c.AssignedUsers {
++		meta = append(meta, subtleStyle.Render("@"+a.UID))
+ 	}
+ 	if c.CommentsCount > 0 {
+-		meta = append(meta, subtleStyle.Render(fmt.Sprintf("💬 %d", c.CommentsCount)))
++		meta = append(meta, subtleStyle.Render(plural(c.CommentsCount, "comment")))
+ 	}
+ 	if c.AttachmentCount > 0 {
+-		meta = append(meta, subtleStyle.Render(fmt.Sprintf("📎 %d", c.AttachmentCount)))
++		meta = append(meta, subtleStyle.Render(plural(c.AttachmentCount, "file")))
+ 	}
+ 	if len(meta) > 0 {
+-		parts = append(parts, strings.Join(meta, "  "))
++		parts = append(parts, ansi.Wrap(strings.Join(meta, fg(colFaint).Render(" · ")), inner, ""))
++	}
++	if items := parseChecklist(c.Description); len(items) > 0 {
++		parts = append(parts, renderChecklist(items, inner))
+ 	}
+-
+ 	return style.Render(lipgloss.JoinVertical(lipgloss.Left, parts...))
+ }
++
++func plural(n int, noun string) string {
++	if n != 1 {
++		noun += "s"
++	}
++	return fmt.Sprintf("%d %s", n, noun)
++}
++
++func parseDue(s *string) (time.Time, bool) {
++	if s == nil || *s == "" {
++		return time.Time{}, false
++	}
++	t, err := time.Parse(time.RFC3339, *s)
++	return t.Local(), err == nil
++}
+diff --git a/internal/tui/label_dialog.go b/internal/tui/label_dialog.go
+index 7003e7b..517170b 100644
+--- a/internal/tui/label_dialog.go
++++ b/internal/tui/label_dialog.go
+@@ -124,8 +124,7 @@ func (d *labelDialog) adoptCreated(l api.Label) {
+ }
+ 
+ func (d labelDialog) view() string {
+-	title := lipgloss.NewStyle().Foreground(d.accent).Bold(true).Render("Labels")
+-	parts := []string{title, inputBoxStyle.Render(d.input.View()), ""}
++	parts := []string{inputBoxStyle.Render(d.input.View()), ""}
+ 
+ 	if len(d.filtered) == 0 && !d.canCreate() {
+ 		empty := "(no matching labels)"
+@@ -142,12 +141,9 @@ func (d labelDialog) view() string {
+ 			}
+ 			check := "[ ]"
+ 			if d.assigned[l.ID] {
+-				check = lipgloss.NewStyle().Foreground(d.accent).Bold(true).Render("[✓]")
++				check = lipgloss.NewStyle().Foreground(d.accent).Bold(true).Render("[x]")
+ 			}
+-			chip := chipStyle.
+-				Background(lipgloss.Color("#"+l.Color)).
+-				Foreground(lipgloss.Color("16")).
+-				Render(l.Title)
++			chip := labelTag(l)
+ 			parts = append(parts, marker+check+" "+chip)
+ 		}
+ 		if d.canCreate() {
+@@ -161,6 +157,6 @@ func (d labelDialog) view() string {
+ 		}
+ 	}
+ 
+-	parts = append(parts, "", helpStyle.Render("type to filter / create   ↑/↓ navigate   ⏎ toggle or create   esc close"))
+-	return modalStyle.BorderForeground(d.accent).Padding(1, 3).Render(lipgloss.JoinVertical(lipgloss.Left, parts...))
++	parts = append(parts, "", hintLine("type to filter / create   ↑/↓ navigate   ⏎ toggle or create   esc close"))
++	return dialogBox("Labels", lipgloss.JoinVertical(lipgloss.Left, parts...), d.accent)
+ }
+diff --git a/internal/tui/label_manager.go b/internal/tui/label_manager.go
+index 83f26cd..2b61c64 100644
+--- a/internal/tui/label_manager.go
++++ b/internal/tui/label_manager.go
+@@ -311,24 +311,20 @@ func (m labelManager) view() string {
+ 			title = "Rename label"
+ 		}
+ 		body := lipgloss.JoinVertical(lipgloss.Left,
+-			lipgloss.NewStyle().Foreground(m.accent).Bold(true).Render(title),
+-			"",
+ 			inputBoxStyle.Render(m.nameIn.View()),
+ 			"",
+-			helpStyle.Render("⏎ next   esc cancel"),
++			hintLine("⏎ next   esc cancel"),
+ 		)
+-		return modalStyle.BorderForeground(m.accent).Padding(1, 3).Render(body)
++		return dialogBox(title, body, m.accent)
+ 	case lmgrModeColor:
+ 		title := "Pick a colour"
+ 		if m.intent == lmgrIntentCreate {
+ 			title = fmt.Sprintf("Colour for %q", m.pendingName)
+ 		}
+ 		body := lipgloss.JoinVertical(lipgloss.Left,
+-			lipgloss.NewStyle().Foreground(m.accent).Bold(true).Render(title),
+-			"",
+ 			m.picker.view(),
+ 		)
+-		return modalStyle.BorderForeground(m.accent).Padding(1, 3).Render(body)
++		return dialogBox(title, body, m.accent)
+ 	case lmgrModeConfirmDel:
+ 		l := m.current()
+ 		var name string
+@@ -336,20 +332,17 @@ func (m labelManager) view() string {
+ 			name = l.Title
+ 		}
+ 		body := lipgloss.JoinVertical(lipgloss.Left,
+-			lipgloss.NewStyle().Foreground(colDanger).Bold(true).Render("Delete label?"),
+-			"",
+ 			fmt.Sprintf("This will remove %q from every card on the board.", name),
+ 			"",
+-			helpStyle.Render("y confirm   n / esc / ⏎ cancel"),
++			hintLine("y confirm   n / esc / ⏎ cancel"),
+ 		)
+-		return modalStyle.BorderForeground(colDanger).Padding(1, 3).Render(body)
++		return dialogBox("Delete label?", body, colDanger)
+ 	}
+ 	return m.viewList()
+ }
+ 
+ func (m labelManager) viewList() string {
+-	title := lipgloss.NewStyle().Foreground(m.accent).Bold(true).Render("Manage labels")
+-	parts := []string{title, ""}
++	var parts []string
+ 
+ 	if filtered := len(m.filter); filtered > 0 {
+ 		noun := "label"
+@@ -372,14 +365,11 @@ func (m labelManager) viewList() string {
+ 			if m.filter[l.ID] {
+ 				check = lipgloss.NewStyle().Foreground(m.accent).Bold(true).Render("[F]")
+ 			}
+-			chip := chipStyle.
+-				Background(lipgloss.Color("#"+l.Color)).
+-				Foreground(foregroundFor(lipgloss.Color("#"+l.Color))).
+-				Render(l.Title)
++			chip := labelTag(l)
+ 			parts = append(parts, marker+check+" "+chip)
+ 		}
+ 	}
+ 
+-	parts = append(parts, "", helpStyle.Render("↑/↓ navigate   space filter   n new   e rename   c color   x delete   esc close"))
+-	return modalStyle.BorderForeground(m.accent).Padding(1, 3).Render(lipgloss.JoinVertical(lipgloss.Left, parts...))
++	parts = append(parts, "", hintLine("↑/↓ navigate   space filter   n new   e rename   c color   x delete   esc close"))
++	return dialogBox("Manage labels", lipgloss.JoinVertical(lipgloss.Left, parts...), m.accent)
+ }
+diff --git a/internal/tui/markdown.go b/internal/tui/markdown.go
+index 471fe37..3ead069 100644
+--- a/internal/tui/markdown.go
++++ b/internal/tui/markdown.go
+@@ -8,6 +8,9 @@ import (
+ 	"sync"
+ 
+ 	"github.com/charmbracelet/glamour"
++	"github.com/charmbracelet/glamour/ansi"
++	"github.com/charmbracelet/glamour/styles"
++	"github.com/charmbracelet/lipgloss"
+ )
+ 
+ // glamour.WithAutoStyle() issues an OSC 11 terminal query that blocks for
+@@ -37,6 +40,22 @@ var (
+ 	mdStyle  = pickStyle()
+ )
+ 
++// themedMarkdown is glamour's dark style in the theme palette, without margins.
++func themedMarkdown() ansi.StyleConfig {
++	c := styles.DarkStyleConfig
++	str := func(v lipgloss.Color) *string { s := string(v); return &s }
++	var margin uint
++	c.Document.Margin = &margin
++	c.Document.Color = str(colText)
++	c.Heading.Color = str(colGold)
++	c.H1.Prefix, c.H1.Suffix = "", ""
++	c.H1.Color, c.H1.BackgroundColor = str(colGold), nil
++	c.H6.Color = str(colGold)
++	c.Link.Color, c.LinkText.Color = str(colTeal), str(colSelected)
++	c.Code.Color, c.Code.BackgroundColor = str(colPeach), str(colFill)
++	return c
++}
++
+ func renderMarkdown(s string, width int) string {
+ 	if width < 20 {
+ 		width = 80
+@@ -45,8 +64,12 @@ func renderMarkdown(s string, width int) string {
+ 	r, ok := mdCache[width]
+ 	if !ok {
+ 		var err error
++		style := glamour.WithStandardStyle(mdStyle)
++		if mdStyle == "dark" {
++			style = glamour.WithStyles(themedMarkdown())
++		}
+ 		r, err = glamour.NewTermRenderer(
+-			glamour.WithStandardStyle(mdStyle),
++			style,
+ 			glamour.WithWordWrap(width),
+ 			glamour.WithEmoji(),
+ 		)
+diff --git a/internal/tui/messages.go b/internal/tui/messages.go
+index 65b8fae..889036b 100644
+--- a/internal/tui/messages.go
++++ b/internal/tui/messages.go
+@@ -10,11 +10,13 @@ type boardsLoadedMsg struct {
+ 
+ type boardOpenedMsg struct {
+ 	boardID int
++	title   string
+ 	color   string // empty when launched directly without going through the picker
+ }
+ 
+ type boardInfoMsg struct {
+ 	boardID int
++	title   string
+ 	color   string
+ 	labels  []api.Label
+ }
+@@ -33,6 +35,7 @@ type cardLoadedMsg struct {
+ // for the kanban view.
+ type openCardMsg struct {
+ 	boardID int
++	full    bool // skip the popup and open the full page
+ 	card    *api.Card
+ }
+ 
+@@ -46,10 +49,24 @@ type attachmentsLoadedMsg struct {
+ 	attachments []api.Attachment
+ }
+ 
++type activityLoadedMsg struct {
++	cardID   int
++	activity []api.Activity
++}
++
++type uploadedMsg struct{}
++
+ type errMsg struct{ err error }
+ 
+ func (e errMsg) Error() string { return e.err.Error() }
+ 
++// cardSavedMsg reports an optimistic card edit (ticked box, priority) landing.
++type cardSavedMsg struct {
++	cardID int
++	card   *api.Card // nil when the call returns no card
++	err    error
++}
++
+ type backMsg struct{}
+ 
+ type refreshMsg struct{}
+diff --git a/internal/tui/styles.go b/internal/tui/styles.go
+index 58e59f0..369b740 100644
+--- a/internal/tui/styles.go
++++ b/internal/tui/styles.go
+@@ -31,55 +31,42 @@ func foregroundFor(bg lipgloss.Color) lipgloss.Color {
+ 	return lipgloss.Color("230")
+ }
+ 
+-// colSelected is the fallback accent until the board colour loads.
++// Catppuccin Frappe, matching the rest of the desktop's TUIs.
+ var (
+-	colPrimary  = lipgloss.Color("#0082c9")
+-	colMuted    = lipgloss.Color("240")
+-	colSelected = lipgloss.Color("#ffe066")
+-	colDanger   = lipgloss.Color("#d9534f")
+-	colSubtle   = lipgloss.Color("245")
+-	colText     = lipgloss.Color("252")
++	colSelected = lipgloss.Color("#babbf1") // lavender: focus and keys
++	colGold     = lipgloss.Color("#e5c890") // titles
++	colText     = lipgloss.Color("#c6d0f5")
++	colSubtle   = lipgloss.Color("#838ba7")
++	colFaint    = lipgloss.Color("#626880")
++	colLine     = lipgloss.Color("#51576d") // unfocused borders
++	colFill     = lipgloss.Color("#414559") // selected row
++	colInk      = lipgloss.Color("#232634") // text on coloured blocks
++	colPeach    = lipgloss.Color("#ef9f76")
++	colTeal     = lipgloss.Color("#81c8be")
++	colGreen    = lipgloss.Color("#a6d189")
++	colDanger   = lipgloss.Color("#e78284")
+ )
+ 
+ var (
+-	titleStyle = lipgloss.NewStyle().
+-			Foreground(lipgloss.Color("230")).
+-			Background(colPrimary).
+-			Padding(0, 1).
+-			Bold(true)
+-
+ 	subtleStyle = lipgloss.NewStyle().Foreground(colSubtle)
+ 
+-	// renderStack chains .Foreground() to derive a focused variant; lipgloss
+-	// copies on each chain so the package-level value isn't mutated.
+-	stackHeaderStyle = lipgloss.NewStyle().
+-				Foreground(lipgloss.Color("230")).
+-				Background(colMuted).
+-				Padding(0, 1).
+-				Bold(true)
+-
+ 	cardStyle = lipgloss.NewStyle().
+ 			Border(lipgloss.RoundedBorder()).
+-			BorderForeground(colMuted).
++			BorderForeground(colLine).
+ 			Padding(0, 1).
+-			Margin(0, 0, 1, 0).
+ 			Foreground(colText)
+ 
+ 	chipStyle = lipgloss.NewStyle().Padding(0, 1).Bold(true)
+ 
+-	helpStyle = lipgloss.NewStyle().Foreground(colSubtle).Italic(true)
+-
+ 	dueOverdueStyle = lipgloss.NewStyle().Foreground(colDanger).Bold(true)
+ 
+ 	modalStyle = lipgloss.NewStyle().
+ 			Border(lipgloss.RoundedBorder()).
+-			BorderForeground(colPrimary).
++			BorderForeground(colSelected).
+ 			Padding(1, 2)
+ 
+ 	inputBoxStyle = lipgloss.NewStyle().
+ 			Border(lipgloss.RoundedBorder()).
+-			BorderForeground(colPrimary).
++			BorderForeground(colLine).
+ 			Padding(0, 1)
+-
+-	columnWrapStyle = lipgloss.NewStyle().Padding(0, 1)
+ )
