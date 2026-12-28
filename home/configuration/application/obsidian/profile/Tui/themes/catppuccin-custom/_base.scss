@@ -133,6 +133,11 @@ $border-width: 3px;
   display: none;
 }
 
+// Active buttons get the lavender background of hovered ones, so they need the dark icon too
+.clickable-icon.is-active:not(.input-right-decorator) {
+  color: var(--ctp-mantle);
+}
+
 .app-container {
   padding: 20px;
   display: grid;

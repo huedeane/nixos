@@ -144,10 +144,6 @@ module.exports = class NvimEditToggle extends Plugin {
     const actions = view.containerEl && view.containerEl.querySelector(".view-header .view-actions");
     if (!actions) return;
     const btn = this.addToggleButton(actions, "nvim-edit-toggle", "terminal", () => this.toggle(view));
-    const rightToggle = actions.querySelector(".hdr-sidebar-toggle.mod-right");
-    if (rightToggle && rightToggle.nextElementSibling !== btn) {
-      rightToggle.insertAdjacentElement("afterend", btn);
-    }
     const nvimOpen = view.file && this.sessions.has(view.file.path);
     btn.toggleClass("is-active", !!nvimOpen);
     btn.setAttribute("aria-label", nvimOpen ? "Close Neovim" : "Edit in Neovim");
@@ -162,7 +158,7 @@ module.exports = class NvimEditToggle extends Plugin {
     const actions = leaf.view && leaf.view.containerEl && leaf.view.containerEl.querySelector(".view-header .view-actions");
     if (!actions) return;
     const btn = this.addToggleButton(actions, "claude-code-toggle", "square-terminal", () => this.toggleClaude(leaf));
-    const before = actions.querySelector(".nvim-edit-toggle") || actions.querySelector(".hdr-sidebar-toggle.mod-right");
+    const before = actions.querySelector(".nvim-edit-toggle");
     if (before && before.nextElementSibling !== btn) before.insertAdjacentElement("afterend", btn);
     btn.toggleClass("is-active", !!session);
     btn.setAttribute("aria-label", session ? "Close Claude Code" : "Open Claude Code");

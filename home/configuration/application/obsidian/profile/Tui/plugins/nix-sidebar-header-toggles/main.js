@@ -12,7 +12,7 @@ module.exports = class SidebarHeaderToggles extends Plugin {
     const header = this.app.workspace.activeLeaf?.view?.containerEl?.querySelector(".view-header");
     if (header) {
       this.addBtn(header, "left", "panel-left", ".view-header-nav-buttons", "append");
-      this.addBtn(header, "right", "panel-right", ".view-actions", "prepend");
+      this.addBtn(header, "right", "panel-right", ".view-actions", "append");
     }
     this.addLeftPanelToggle();
     this.app.workspace.getLeavesOfType("file-explorer").forEach((leaf) => this.openFolderNotesOnEnter(leaf.view));
@@ -50,8 +50,11 @@ module.exports = class SidebarHeaderToggles extends Plugin {
   }
 
   addBtn(header, side, icon, targetSel, where) {
-    if (header.querySelector(`.hdr-sidebar-toggle.mod-${side}`)) return;
     const target = header.querySelector(targetSel) || header;
+    const existing = header.querySelector(`.hdr-sidebar-toggle.mod-${side}`);
+    // Keep it at the outer edge if another button was added after it
+    if (existing && existing === target.lastElementChild) return;
+    if (existing) return target[where](existing);
     const btn = createEl("button", { cls: `clickable-icon hdr-sidebar-toggle mod-${side}` });
     setIcon(btn, icon);
     btn.setAttribute("aria-label", side === "left" ? "Toggle left sidebar" : "Toggle right sidebar");

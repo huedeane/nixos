@@ -57,6 +57,7 @@ var CLICKABLE_SELECTOR_LIST = [
   "[tabindex]"
 ];
 var CLICKABLE_SELECTOR = CLICKABLE_SELECTOR_LIST.join(", ");
+var TEXT_FIELD_SELECTOR = "[contenteditable='true'], textarea, input:not([type='button'], [type='submit'], [type='reset'], [type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file'])";
 
 // src/settings.ts
 var DEFAULT_SETTINGS = {
@@ -960,7 +961,8 @@ var Vimium = class extends import_obsidian2.Plugin {
         const result = findMarkerMatch(this.input, this.markers);
         if (result) {
           const clickableEl = result.parentEl;
-          if (clickableEl.getAttribute("contenteditable") === "true") {
+          // Local change: text fields need focus, a scripted click doesn't give it (the terminal is one)
+          if (clickableEl.matches(TEXT_FIELD_SELECTOR)) {
             clickableEl.focus();
           } else {
             clickableEl.click();
@@ -973,7 +975,9 @@ var Vimium = class extends import_obsidian2.Plugin {
         }
       }
       event.preventDefault();
-    });
+      // Local change: caught before a focused terminal, which would type the marker's letters
+      if (!event.ctrlKey && !event.altKey && !event.metaKey) event.stopPropagation();
+    }, { capture: true });
     this.registerDomEvent(document, "mousedown", () => {
       if (!this.showMarkers) {
         return;

@@ -101,6 +101,10 @@
   display: none;
 }
 
+.clickable-icon.is-active:not(.input-right-decorator) {
+  color: var(--ctp-mantle);
+}
+
 .app-container {
   padding: 20px;
   display: grid;
