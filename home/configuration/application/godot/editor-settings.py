@@ -39,6 +39,8 @@ values = {
     "editors/2d/grid_color": color("babbf1", 0.07),
     # Short enough to keep up with the 165 Hz monitors (6900 skips every other frame)
     "interface/editor/timers/low_processor_mode_sleep_usec": "4000",
+    # On X11 the embedded game is a floating window that Hyprland leaves behind when the columns scroll
+    "run/platforms/linuxbsd/prefer_wayland": "true",
 }
 
 # Script editor colours; the "Default" preset would replace them with colours generated from the editor theme

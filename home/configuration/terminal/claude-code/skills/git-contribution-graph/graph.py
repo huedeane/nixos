@@ -88,20 +88,25 @@ print("|" + "|".join("-" * (w + 2) for w in widths) + "|")
 for r in rows:
     print(fmt(r))
 
-# Summary: total, days behind (empty days before today), current streak, busiest day
+# Summary: total, days behind (empty days before today), longest streak in GitHub's year, busiest day
 window = [d for d in days if first <= d <= last]
 total = sum(days[d] for d in window)
 behind = sorted(
     d for d in window if d < today and days[d] == 0 and d not in targets and d not in pending
 )
-streak, d = 0, today if days.get(today) else today - timedelta(days=1)
-while days.get(d, 0) > 0:
-    streak += 1
-    d -= timedelta(days=1)
+streak, streak_end, run = 0, None, 0
+for d in sorted(days):
+    run = run + 1 if days[d] else 0
+    if run > streak:
+        streak, streak_end = run, d
+span = ""
+if streak:
+    start = streak_end - timedelta(days=streak - 1)
+    span = f" ({start:%b} {start.day} – {streak_end:%b} {streak_end.day})"
 best = max(window, key=lambda d: days[d])
 print(
     f"\n{total} contributions from {first:%b} {first.day} to {last:%b} {last.day} · "
-    f"streak {streak} day{'' if streak == 1 else 's'} · busiest {best:%b} {best.day} ({days[best]})"
+    f"longest streak {streak} day{'' if streak == 1 else 's'}{span} · busiest {best:%b} {best.day} ({days[best]})"
 )
 shown = sorted(d for d in pending if first <= d <= last)
 if shown:

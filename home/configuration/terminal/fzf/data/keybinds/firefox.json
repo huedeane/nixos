@@ -112,14 +112,14 @@
     "tags": ["essential", "link", "open", "tab", "hint"]
   },
   {
-    "keys": "'Ctrl-Shift-J' / 'Ctrl-Tab'",
+    "keys": "'Ctrl-Shift-J' / 'Ctrl-Shift-Down' / 'Ctrl-Tab'",
     "group": "firefox",
     "mode": "Tabs",
     "description": "Next tab, works on every page",
     "tags": ["essential", "tab", "next"]
   },
   {
-    "keys": "'Ctrl-Shift-K' / 'Ctrl-Shift-Tab'",
+    "keys": "'Ctrl-Shift-K' / 'Ctrl-Shift-Up' / 'Ctrl-Shift-Tab'",
     "group": "firefox",
     "mode": "Tabs",
     "description": "Previous tab, works on every page",

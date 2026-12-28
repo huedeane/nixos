@@ -109,6 +109,31 @@ if [ "${1:-}" = --preview ]; then
   exit
 fi
 
+# --copy <id>: back to the clipboard, with links to existing files as files so apps attach them instead of pasting the path
+if [ "${1:-}" = --copy ]; then
+  f=$(mktemp) || exit
+  trap 'rm -f "$f"' EXIT
+  printf %s "${2:-}" | clipvault get >"$f" 2>/dev/null || exit
+  files=$(tr -d '\0\r' <"$f" | {
+    n=0
+    while IFS= read -r l || [ -n "$l" ]; do
+      case $l in
+        '') continue ;;
+        file:///*) [ -e "$(printf '%b' "$(printf %s "${l#file://}" | sed 's/\\/\\\\/g; s/%/\\x/g')")" ] || { n=0; break; } ;;
+        *) n=0; break ;;
+      esac
+      n=$((n + 1))
+    done
+    echo "$n"
+  })
+  if [ "$files" -gt 0 ] && [ "$COPY" = wl-copy ]; then
+    wl-copy --type text/uri-list <"$f"
+  else
+    $COPY <"$f"
+  fi
+  exit
+fi
+
 # Clipboard text is untrusted (web pages, KDE Connect), so EDIT expands a leading ~ by hand
 # instead of eval, which would run any $(...) in it. Keep comments out of these strings:
 # fzf ends an execute(...) action at a ")" followed by "," or "+", so prose inside breaks the bind.
@@ -173,8 +198,8 @@ sh "$SELF" --list | fzf \
   --bind='focus:transform-preview-label:case {2} in img*) echo " Preview · Image " ;; file*) echo " Preview · File " ;; *) echo " Preview · Text " ;; esac' \
   --bind='focus:+execute-silent(eval "$DRAW_HINTS")' \
   --bind="esc:become(true)" \
-  --bind="enter:execute-silent(printf %s {1} | clipvault get | $COPY)+accept" \
-  --bind="left-click:execute-silent(printf %s {1} | clipvault get | $COPY)+accept" \
+  --bind='enter:execute-silent(sh "$SELF" --copy {1})+accept' \
+  --bind='left-click:execute-silent(sh "$SELF" --copy {1})+accept' \
   --bind='ctrl-d:execute-silent(printf %s {1} | clipvault delete)+reload(sh "$SELF" --list)' \
   --bind="ctrl-e:execute($EDIT)+execute-silent(eval \"\$DRAW_HINTS\")" \
   --bind="ctrl-x:execute($CLEAR)"+reload'(sh "$SELF" --list)+execute-silent(eval "$DRAW_HINTS")'

@@ -18,6 +18,8 @@ android-file-transfer = true
 usbutils = true
 mosh = true
 playerctl = true
+yt-dlp = true
+blender = true
 sops = true
 # Quick Settings panel: Night Light and Bluetooth Settings
 hyprsunset = true

@@ -28,6 +28,7 @@ let
           libXi
           libXext
           libGL
+          vulkan-loader
           alsa-lib
           libpulseaudio
           wayland

@@ -127,7 +127,7 @@ help() {
   echo "Aliases"
   echo "  f --> yazi file manager"
   echo "  m --> rmpc music player"
-  echo "  tmux ssh --> attach/create the \"ssh\" tmux session"
+  echo "  tmux <name> --> open that tmux session if it exists (over SSH, plain tmux opens \"ssh\")"
   echo "  bash-update --> reload bashrc"
   echo "  secret-edit --> edit sops age key (keys.txt)"
   echo "  hypr-update --> edit hyprland.lua"
@@ -140,12 +140,18 @@ help() {
   echo ""
 }
 
-# `tmux ssh` attaches to (or creates) the "ssh" session; anything else goes to tmux as usual
+# `tmux <name>` opens that session if it exists; `tmux ssh`, or plain `tmux` over SSH, also creates "ssh"; the rest goes to tmux
 tmux() {
-  if [ "$#" -eq 1 ] && [ "$1" = "ssh" ]; then
-    command tmux new-session -A -s ssh
-  else
+  local name="$1"
+  [[ $# -eq 0 && -n "$SSH_CONNECTION" && -z "$TMUX" ]] && name=ssh
+  if [[ $# -gt 1 || -z "$name" || "$name" == -* ]]; then
     command tmux "$@"
+  elif ! command tmux has-session -t "=$name" 2>/dev/null; then
+    if [[ "$name" == ssh && -z "$TMUX" ]]; then command tmux new-session -s ssh; else command tmux "$@"; fi
+  elif [[ -n "$TMUX" ]]; then
+    command tmux switch-client -t "=$name"
+  else
+    command tmux attach-session -t "=$name"
   fi
 }
 

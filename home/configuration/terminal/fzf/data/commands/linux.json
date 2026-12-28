@@ -198,5 +198,10 @@
     "command": "bluetoothctl power on",
     "description": "Turn Bluetooth On",
     "tags": ["bluetooth", "bluetoothctl"]
+  },
+  {
+    "command": "read -rp 'YouTube link: ' url && yt-dlp -t mp4 -P ~/Videos -- \"$url\"",
+    "description": "Download YouTube Video As MP4 (Saved In Videos)",
+    "tags": ["youtube", "yt-dlp", "video", "mp4", "download"]
   }
 ]

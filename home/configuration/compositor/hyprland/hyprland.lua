@@ -495,10 +495,12 @@ end, { non_consuming = true })
 
 hl.bind("Escape", hl.dsp.exec_cmd("ags request close-popups"), { non_consuming = true })
 
--- Firefox: next / previous tab on Ctrl+Shift+J / K, as its own Ctrl+Tab can't be moved to other keys
+-- Firefox: next / previous tab on Ctrl+Shift+J / K or Down / Up, as its own Ctrl+Tab can't be moved to other keys
 local firefox_binds = {
   hl.bind("CTRL + SHIFT + J", hl.dsp.send_shortcut({ mods = "CTRL", key = "Tab" })),
   hl.bind("CTRL + SHIFT + K", hl.dsp.send_shortcut({ mods = "CTRL + SHIFT", key = "Tab" })),
+  hl.bind("CTRL + SHIFT + DOWN", hl.dsp.send_shortcut({ mods = "CTRL", key = "Tab" })),
+  hl.bind("CTRL + SHIFT + UP", hl.dsp.send_shortcut({ mods = "CTRL + SHIFT", key = "Tab" })),
 }
 
 -- Only on while Firefox is focused, so other apps keep these keys

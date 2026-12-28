@@ -97,7 +97,7 @@
           (size: "1", pane: Pane(Property(content: [(kind: Text(""))]))),
         ])),
         (size: "3", borders: "ALL", border_symbols: Rounded, pane: Component("progress")),
-        (size: "2", borders: "TOP", border_symbols: Inherited(parent: Plain, horizontal_top: "╌", horizontal_bottom: "╌"), pane: Component("hints")),
+        (size: "2", borders: "TOP", border_symbols: Plain, pane: Component("hints")),
       ]),
     browser_song_format: [
       (kind: Group([
@@ -268,7 +268,7 @@
         ])),
         (size: "1", pane: Pane(Property(content: [(kind: Text(" "))]))),
         (size: "30%", pane: Split(direction: Vertical, panes: [
-          (size: "0.33r", borders: "ALL", border_symbols: Rounded, pane: Pane(AlbumArt)),
+          (size: "0.29r", borders: "ALL", border_symbols: Rounded, pane: Pane(AlbumArt)),
           (size: "100%", borders: "ALL", border_symbols: Rounded, pane: Pane(Cava)),
         ])),
       ]),
