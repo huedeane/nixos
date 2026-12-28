@@ -43,6 +43,7 @@
     (configHomeDir + "/application/puddletag/puddletag.nix")
     (configHomeDir + "/application/waydroid/waydroid.nix")
     (configHomeDir + "/application/edopro/edopro.nix")
+    (configHomeDir + "/application/sc-controller/sc-controller.nix")
     (configHomeDir + "/widget/rofi/rofi.nix")
     (configHomeDir + "/widget/ags/ags.nix")
     (configHomeDir + "/security/sops/sops.nix")
