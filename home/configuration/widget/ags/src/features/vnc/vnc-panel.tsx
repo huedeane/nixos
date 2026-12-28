@@ -133,20 +133,24 @@ const targetViewer = (panel: Gtk.Widget) => {
   return w ? w.get_name().slice("viewer-".length) : viewers.get()[0]?.id
 }
 
-export function VncPanel() {
+// Tab switches the monitor viewers see, Delete disconnects one
+export const panelKey = (panel: Gtk.Widget, keyval: number) => {
+  if (keyval === Gdk.KEY_Tab) return cycleOutput(), true
+  if (keyval === Gdk.KEY_Delete) {
+    const id = targetViewer(panel)
+    if (id) kick(id)
+    return true
+  }
+  return false
+}
+
+// lockScreen: without the log button, as its terminal would open behind the lock
+export function VncPanel({ lockScreen = false }: { lockScreen?: boolean } = {}) {
   return (
     <box cssClasses={["vnc-panel"]} orientation={Gtk.Orientation.VERTICAL}>
       <Gtk.EventControllerKey
         propagationPhase={Gtk.PropagationPhase.CAPTURE}
-        onKeyPressed={(ctl, keyval) => {
-          if (keyval === Gdk.KEY_Tab) return cycleOutput(), true
-          if (keyval === Gdk.KEY_Delete) {
-            const id = targetViewer(ctl.get_widget()!)
-            if (id) kick(id)
-            return true
-          }
-          return false
-        }}
+        onKeyPressed={(ctl, keyval) => panelKey(ctl.get_widget()!, keyval)}
       />
 
       <box cssClasses={["header"]} spacing={8}>
@@ -169,7 +173,7 @@ export function VncPanel() {
 
       <box cssClasses={["actions"]} spacing={8}>
         <Action icon={ICON_RESTART} label="Restart VNC" onClicked={restart} />
-        <Action icon={ICON_LOG} label="Log" onClicked={openLog} />
+        {!lockScreen && <Action icon={ICON_LOG} label="Log" onClicked={openLog} />}
         <Action
           icon={ICON_DETACH}
           label={detached((d) => colored(d ? "Attach" : "Detach", d ? RED : SUBTEXT))}

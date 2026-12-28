@@ -13,7 +13,7 @@ One folder per feature: `<name>.tsx`, its `style/` and its `service/` (everythin
 | [datetime](#datetime) | Bar, center | Clock and calendar |
 | [notification](#notification) | Bar, center; lock screen | Notification history |
 | [record-border](#record-border) | Bar, right; over the screen | GIF recording outline and controls |
-| [vnc](#vnc) | Bar, right | Who is viewing this desktop |
+| [vnc](#vnc) | Bar, right; lock screen | Who is viewing this desktop |
 | [tailscale](#tailscale) | Bar, right | Devices and exit nodes |
 | [quick-settings](#quick-settings) | Bar, right | Sliders, network, power and capture |
 | [battery](#battery) | Lock screen, greeter | Battery level |
@@ -81,7 +81,7 @@ Red outline around the area being recorded, and a bar pill with the elapsed time
 
 ### vnc
 
-Red pulsing pill, only there while someone is connected through wayvnc. The panel lists the viewers and can disconnect them, change which monitor they see, or rename the desktop. The lock screen uses the same service to know which monitor is being viewed.
+Red pulsing pill, only there while someone is connected through wayvnc. The panel lists the viewers and can disconnect them, change which monitor they see, or rename the desktop. The lock screen has both too (without the log button), and uses the same service to know which monitor is being viewed.
 
 ### tailscale
 

@@ -14,6 +14,64 @@ window.lock-screen {
     @include rise(80ms);
   }
 
+  // Who's watching over VNC: red like its pill in the bar
+  .bar-widgets.top .vnc.component {
+    margin-left: 0;
+    border-color: $red;
+
+    label:not(.who) {
+      color: $red;
+    }
+
+    // The row's own spacing is enough; the font draws the monitor smaller than the other icons
+    label.icon {
+      margin-right: 0;
+      font-size: px(24);
+    }
+
+    .pulse {
+      min-width: px(8);
+      min-height: px(8);
+      border-radius: px(4);
+      background: $red;
+      animation: vnc-pulse 2000ms ease-in-out infinite;
+    }
+
+    &:hover {
+      border-color: $yellow;
+    }
+
+    // Fills red while its panel is open
+    &.open {
+      border-color: $red;
+      background: $red;
+
+      label {
+        color: $mantle;
+      }
+
+      .pulse {
+        background: $mantle;
+      }
+    }
+  }
+
+  // The VNC panel, framed like its popover in the bar
+  .vnc-popup {
+    margin-top: px(14);
+    background: $base;
+    border: $border-width solid $lavender;
+    border-radius: $radius;
+    box-shadow: 0 px(8) px(24) rgba($black, 0.45);
+    animation: slide-down 250ms ease-out both;
+
+    // Not the lock screen's own bottom row
+    .actions {
+      margin: 0;
+      animation: none;
+    }
+  }
+
   // Machine info, bottom left: a pill body like reboot and shutdown, but nothing to click
   .actions .machine {
     @include pill-box($accent);

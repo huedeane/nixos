@@ -23,6 +23,7 @@ import Notification from "@features/notification/notification"
 import Battery from "@features/battery/battery"
 import Microphone from "@features/microphone/microphone"
 import Volume from "@features/volume/volume"
+import Vnc, { lockPanelKey } from "@features/vnc/vnc"
 import MachineInfo from "./machine-info"
 
 // Styles
@@ -57,6 +58,7 @@ function LockWindow({ monitor, main, lockedAt, notifications, keyInputs, onUnloc
   const focused = createState(true)[0]
 
   let window: Gtk.Window
+  let focusField = () => {}
 
   const submit = async (password: string) => {
     setFailed(false)
@@ -121,6 +123,10 @@ function LockWindow({ monitor, main, lockedAt, notifications, keyInputs, onUnloc
               )}
             </MonitorFocusContext>
           </box>
+          {/* On its own top left, as the row on the right would run into the clock */}
+          <box $type="overlay" cssClasses={["bar-widgets", "top"]} halign={Gtk.Align.START} valign={Gtk.Align.START}>
+            <MonitorFocusContext value={focused}>{() => <Vnc lockScreen onPanelClosed={() => focusField()} />}</MonitorFocusContext>
+          </box>
           <LoginCard
             $type="overlay"
             user={user}
@@ -131,6 +137,7 @@ function LockWindow({ monitor, main, lockedAt, notifications, keyInputs, onUnloc
             title="Locked"
             action="Unlock"
             note={note}
+            onFocusField={(focus) => (focusField = focus)}
             onKeyInput={(type) => keyInputs.set(monitor.connector ?? "", (...key) => relayKey(window, type, ...key))}
           />
           <box $type="overlay" cssClasses={["actions"]} valign={Gtk.Align.END}>
@@ -157,6 +164,8 @@ const ARROWS = new Map([
 // Does what GTK would with a key if the window had the keyboard: Tab and arrows move focus, Enter
 // and Space press the focused button, and anything else goes to the password field
 function relayKey(window: Gtk.Window, type: KeyInput, keyval: number, state: Gdk.ModifierType) {
+  const pressed = window.get_focus() instanceof Gtk.Button && [Gdk.KEY_Return, Gdk.KEY_KP_Enter, Gdk.KEY_space].includes(keyval)
+  if (!pressed && lockPanelKey(window.get_focus(), keyval)) return true
   if (keyval === Gdk.KEY_Tab || keyval === Gdk.KEY_ISO_Left_Tab) {
     const back = keyval === Gdk.KEY_ISO_Left_Tab || (state & Gdk.ModifierType.SHIFT_MASK) !== 0
     window.set_focus_visible(true)

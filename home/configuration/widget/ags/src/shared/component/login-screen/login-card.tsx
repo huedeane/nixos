@@ -41,6 +41,8 @@ type Props = {
   note?: Accessor<string>
   // Hands out a function that types a key into the field from another window (lock screen)
   onKeyInput?: (type: KeyInput) => void
+  // Hands out a function that focuses the field
+  onFocusField?: (focus: () => void) => void
 }
 
 export default function LoginCard({
@@ -54,6 +56,7 @@ export default function LoginCard({
   action = "Login",
   note,
   onKeyInput,
+  onFocusField,
 }: Props) {
   const [shown, setShown] = createState(false)
   const keyboard = Gdk.Display.get_default()?.get_default_seat()?.get_keyboard()
@@ -114,6 +117,8 @@ export default function LoginCard({
     setText(entry.get_text() + String.fromCodePoint(code))
     return true
   })
+
+  onFocusField?.(() => entry.grab_focus())
 
   return (
     // Shakes on a wrong password; a wrapper, as a second animation on the card would replace its rise-in
